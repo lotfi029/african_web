@@ -1,0 +1,21 @@
+/* ===== tokens — taken from the logo: teal #304F50 + sand #BAA87E =====
+   The mark is square-Kufic: a grid of squares. So the UI is built on a calm grid:
+   hairlines instead of boxes, small square radii, flat surfaces, one accent. */
+:root{
+  --teal:#304F50; --teal-600:#3D6161; --teal-800:#24403F; --teal-900:#1B2E2E;
+  --sand:#BAA87E; --sand-600:#A08D62; --sand-700:#7E6C43; --sand-100:#F1EADA; --sand-50:#FAF7EF;
+  --ink:#1E2A29; --ink-2:#44514F; --muted:#6E7875;
+  --bg:#FFFFFF; --paper:#FAF9F6; --line:#E4E4DC; --line-2:#F0EFE9;
+  --ok:#2E7D5B; --warn:#9A6A1C; --danger:#A8433C;
+  --r:10px; --r2:16px; --r3:24px;
+  --sh-1:0 1px 2px rgba(27,46,46,.045);
+  --sh-2:0 2px 6px rgba(27,46,46,.05),0 14px 30px -16px rgba(27,46,46,.22);
+  --sh-3:0 4px 12px rgba(27,46,46,.06),0 30px 60px -24px rgba(27,46,46,.3);
+  --ring:0 0 0 4px rgba(48,79,80,.12);
+  --fa:"IBM Plex Sans Arabic","Segoe UI",Tahoma,sans-serif;
+  --fe:"IBM Plex Sans","Segoe UI",Helvetica,Arial,sans-serif;
+  --fm:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+  --ease:cubic-bezier(.22,1,.36,1);
+  --ease-2:cubic-bezier(.4,0,.2,1);
+  color-scheme:light;
+}

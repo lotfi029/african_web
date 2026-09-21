@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <title>البيت الأفريقي | Home African</title>
+  <base href="/">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" type="image/x-icon" href="favicon.ico">
+  <!--
+    Self-hosted (plan W2-1 / NFR-01, NFR-09) — see src/styles/fonts.css for
+    the full @font-face set. These two preloads are the only above-the-fold
+    faces for the default `ar` locale this static shell renders: the hero
+    heading (weight 600) and body copy (weight 400), both in the Arabic
+    unicode-range subset. Everything else loads on demand as the page
+    actually needs it.
+  -->
+  <link rel="preload" href="/fonts/ibm-plex-sans-arabic-400-arabic.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/ibm-plex-sans-arabic-600-arabic.woff2" as="font" type="font/woff2" crossorigin>
+</head>
+<body>
+  <!--
+    Plan W1-2b — a per-request CSP nonce. `__CSP_NONCE__` is a build-time
+    placeholder; src/server.ts replaces every occurrence of it in the
+    rendered HTML with a fresh random value per request, and sets the same
+    value in the response's script-src/style-src. Angular looks this
+    attribute up automatically (no CSP_NONCE DI provider needed anywhere in
+    this app): this is also exactly how Beasties' critical-CSS inliner
+    finds a nonce to stamp onto the <style> block it extracts during SSR —
+    see the "conditionallyInsertCspLoadingScript"/"findCspNonce" path in
+    @angular/ssr.
+
+    Correction (closing pass, 2026-09-19): this used to say no component in
+    this app has its own styles. That stopped being true once
+    admin-shell.component.ts (Session B) set `encapsulation:
+    ViewEncapsulation.None` and `styleUrl: './admin.css'` — one shared
+    stylesheet for the whole client-rendered `/admin` tree
+    (app.routes.server.ts pins `admin/**` to RenderMode.Client, so it's
+    injected by Angular's runtime style host after bootstrap, never
+    server-rendered). It reads this same `ngCspNonce` attribute and stamps
+    it onto the `<style>` it inserts — verified in a real browser: the
+    injected admin stylesheet carries a `nonce` matching this one, and
+    `/admin` loads with no style-src violation. (The `nonce` DOM attribute
+    itself reads back empty once set — the HTML spec hides it from
+    `getAttribute` for security — so checking this needs the element's
+    `.nonce` IDL property, not `getAttribute('nonce')`.)
+
+    That mechanism only covers <style> elements, not `style="…"` attributes
+    — CSP has no nonce story for those. Admin's templates had ~48 static
+    ones, found by loading the built app and reading the console, not by
+    inspecting source. All were moved into admin.css classes.
+
+    So: the critical-CSS block, the admin stylesheet, and event-replay's
+    bootstrap script are the inline content script-src/style-src need to
+    cover — the first and third are build-time and SSR-injected, the second
+    is client-injected, and all three carry this same per-request nonce.
+  -->
+  <app-root ngCspNonce="__CSP_NONCE__"></app-root>
+</body>
+</html>

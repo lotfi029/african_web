@@ -1,0 +1,293 @@
+/*
+ * Admin dashboard styles (plan B2/B3) — ported from
+ * homeafrican-site/src/01-head.html:433-533 (the approved prototype's own
+ * `.adm*` rules), reusing the same design tokens as the public site
+ * (src/styles/tokens.css) so the two surfaces read as one system. Loaded
+ * only through admin-shell.component.ts's `styleUrl` with
+ * `ViewEncapsulation.None` — see that file's doc comment for why. Never
+ * added to angular.json's global `styles` array: that would put every rule
+ * below into the public site's initial bundle for zero benefit (B0's
+ * check: the admin route must stay a distinct lazy chunk).
+ *
+ * Deliberate departure from the prototype (plan B3's responsive decision):
+ * the prototype's `.tblw{overflow-x:auto}` — a horizontally scrolled table
+ * — is dropped entirely. In RTL that scrolls from the wrong edge, the same
+ * defect Session A's probe caught on the public side-nav. `.tbl` below is
+ * real only at >=760px; `.rows` is the <760px stacked-card replacement,
+ * used by kernel/collection-table.component.ts to render the identical
+ * data as label/value cards instead of columns.
+ */
+
+/* ---- shell layout ----
+ * Below 940px the side nav is an off-canvas drawer, opened by the
+ * `<app-header>`-adjacent "Menu" button (`navOpen`) — not stacked in
+ * normal flow above the content, which is what a plain
+ * `grid-template-columns:1fr` would do and would otherwise push every
+ * screen below a full-height nav list on a phone.
+ *
+ * The drawer is toggled with `display:none`/`.open{display:block}` (the
+ * public site's `.mnav` pattern), not `position:fixed` + a parked
+ * `transform`. A translated-off-screen fixed element still contributes to
+ * the document's scrollable-overflow region even while invisible, which
+ * was the cause of a real horizontal-overflow bug at narrow widths
+ * (docs/35) — `display:none` removes it from layout entirely while
+ * closed. The trade-off is no slide-in transition; not worth chasing with
+ * `@starting-style` for an admin-only surface. */
+.adm{display:grid;grid-template-columns:1fr;min-height:74vh;background:var(--paper)}
+.adm-side{background:var(--teal-900);color:#9FB0AD;padding:20px 12px}
+@media(max-width:939.98px){
+  .adm-side{display:none;position:fixed;inset-block:0;inset-inline-start:0;width:min(84vw,300px);z-index:120;overflow-y:auto}
+  .adm-side.open{display:block}
+}
+@media(min-width:940px){.adm{grid-template-columns:268px minmax(0,1fr)}}
+.adm-side-scrim{display:none}
+.adm-side-scrim.open{display:block;position:fixed;inset:0;background:rgba(27,46,46,.45);z-index:110}
+@media(min-width:940px){.adm-side-scrim{display:none!important}}
+.adm-side .who{display:flex;align-items:center;gap:10px;padding:6px 10px 16px;border-bottom:1px solid rgba(255,255,255,.12);margin-bottom:10px}
+.adm-side .who .av{width:34px;height:34px;border-radius:50%;background:var(--sand);color:var(--teal-900);display:grid;place-items:center;font-weight:700;flex:none}
+.adm-side .who b{display:block;color:#fff;font-size:.95rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.adm-side .who span{font-size:.78rem}
+.adm-side .grp{font-size:.68rem;letter-spacing:.1em;text-transform:uppercase;color:#6C817E;padding:14px 12px 6px;font-family:var(--fe)}
+html[dir=rtl] .adm-side .grp{letter-spacing:0;text-transform:none;font-family:var(--fa);font-size:.78rem}
+.adm-side a{display:flex;align-items:center;gap:10px;color:#9FB0AD;text-decoration:none;padding:9px 12px;border-radius:var(--r);font-size:.92rem;transition:background .25s var(--ease),color .25s var(--ease)}
+.adm-side a:hover{background:rgba(255,255,255,.07);color:#fff}
+.adm-side a.on{background:var(--sand);color:var(--teal-900);font-weight:600}
+.adm-side a .n{margin-inline-start:auto;font-family:var(--fm);font-size:.74rem;opacity:.75}
+.adm-side a .ico{width:16px;height:16px;flex:none;opacity:.8}
+.adm-side .logout-link{margin-top:18px;cursor:pointer;border:0;background:none;font:inherit;width:100%;text-align:start}
+/* `.sidenav` (shared/ui/side-nav) is also styled globally by
+ * src/styles/components.css for the public library/governance pages,
+ * including a <900px override that turns it into a horizontally-scrolling
+ * chip row with group headings hidden (components.css:239) — wrong here,
+ * where the admin drawer already handles small widths on its own terms.
+ * Re-assert a vertical, grouped list inside `.adm-side` at every width,
+ * and keep it sticky only once it's a real grid column (>=940px). */
+.adm-side .sidenav{position:sticky;top:20px}
+@media(max-width:939.98px){.adm-side .sidenav{position:static}}
+@media(max-width:899px){
+  .adm-side .sidenav{flex-direction:column;overflow-x:visible;padding-bottom:0}
+  .adm-side .sidenav .grp{display:block}
+  .adm-side .sidenav a{white-space:normal;border:0}
+}
+/* Opens the drawer below 940px — the only thing left of the deleted admin
+ * topbar (plan P2.2 moved everything else, the public header and the
+ * `.who`/`.logout-link` block, elsewhere). Hidden once the drawer is a
+ * real grid column and doesn't need opening. */
+.adm-mobile-toggle{display:inline-flex;margin:16px 16px 0}
+@media(min-width:940px){.adm-mobile-toggle{display:none}}
+.adm-main{padding:22px 16px 60px;animation:fadeIn .4s var(--ease) both;min-width:0}
+@media(min-width:940px){.adm-main{padding:32px 38px 72px}}
+
+/* ---- page header ---- */
+.adm-h{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:14px;margin-bottom:24px}
+.adm-h h1{font-size:1.5rem;overflow-wrap:anywhere}
+.adm-h p{color:var(--muted);font-size:.92rem;margin-top:6px;max-width:70ch;overflow-wrap:anywhere}
+.adm-h .where{font-family:var(--fm);font-size:.74rem;color:var(--teal);display:block;margin-bottom:6px}
+/* Static replacement for a `style="color:var(--muted);font-size:.92rem"`
+   attribute (CSP §style-src blocks static inline `style="…"`, nonces only
+   cover <style> elements) — reused wherever muted small print is needed. */
+.hint{color:var(--muted);font-size:.92rem}
+
+/* ---- panels, cards ---- */
+.panel{background:#fff;border:1px solid var(--line);border-radius:var(--r2);padding:22px;margin-bottom:18px;box-shadow:var(--sh-1);min-width:0}
+.panel h3{font-size:1.02rem;margin-bottom:14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.kcards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-bottom:20px}
+@media(min-width:940px){.kcards{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.kc{background:#fff;border:1px solid var(--line);border-radius:var(--r2);padding:20px;text-decoration:none;color:inherit;display:block;box-shadow:var(--sh-1);min-width:0}
+.kc b{display:block;font-size:1.8rem;font-weight:600;color:var(--teal);font-variant-numeric:tabular-nums;font-family:var(--fe)}
+.kc span{font-size:.86rem;color:var(--muted)}
+.kc--static{cursor:default}
+.map{display:grid;grid-template-columns:1fr;gap:10px}
+.map a{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:var(--r2);padding:14px 16px;text-decoration:none;color:inherit}
+.map .num{font-family:var(--fm);font-size:.76rem;color:var(--muted)}
+.map b{display:block;font-weight:600;overflow-wrap:anywhere}
+.map span{font-size:.82rem;color:var(--muted)}
+.mapgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
+.mapgrid a{background:#fff;border:1px solid var(--line);border-radius:var(--r2);padding:16px;text-decoration:none;color:inherit;display:flex;flex-direction:column;gap:4px;min-width:0}
+.mapgrid b{font-weight:600;overflow-wrap:anywhere}
+.mapgrid span{font-size:.8rem;color:var(--muted);font-family:var(--fm)}
+.mapgrid .go{font-size:.8rem;color:var(--teal);margin-top:6px;font-weight:600}
+.adm-note{background:#fff;border:1px solid var(--line);border-inline-start:3px solid var(--sand);border-radius:var(--r);padding:12px 16px;font-size:.88rem;color:var(--ink-2);margin-bottom:18px;overflow-wrap:anywhere}
+.adm-note.warn{border-inline-start-color:var(--warn);background:#FDF8F0}
+.actlog div{display:flex;gap:12px;padding:9px 0;border-bottom:1px solid var(--line-2);font-size:.9rem;flex-wrap:wrap}
+.actlog .when{font-family:var(--fm);font-size:.76rem;color:var(--muted);white-space:nowrap}
+
+/* ---- login / guest screens ---- */
+/* Ported verbatim from the prototype (r4:493-499) — the one block plan
+ * 37 found genuinely missing, not re-invented. `.lg .pen`/`.lg .name`
+ * target <app-logo>'s own `.pen`/`.name` SVGs (shared/ui/logo) by
+ * descendant selector, at a smaller size than the public header's
+ * `.brand .pen`/`.brand .name` — three classes beats two, so this wins
+ * without `!important`. Rendered by `admin-guest-shell.component.ts`,
+ * the parent of `login`/`forgot`/`reset`/`accept` (plan P7). */
+.login{min-height:74vh;display:grid;place-items:center;padding:40px 20px;background:var(--paper)}
+.login .box{background:#fff;border:1px solid var(--line);border-radius:var(--r2);padding:36px;width:min(420px,100%);box-shadow:var(--sh-2);animation:hin .7s var(--ease) both}
+.login .lg{display:flex;align-items:center;gap:12px;margin-bottom:22px}
+.login .lg .pen{width:16px;height:52px}
+.login .lg .name{width:128px;height:48px}
+.login h1{font-size:1.35rem;margin-bottom:6px}
+.login p{font-size:.92rem;color:var(--muted);margin-bottom:22px}
+
+/* ---- pills, tags, buttons-in-rows ---- */
+.pill{display:inline-block;font-size:.74rem;font-weight:600;padding:2px 9px;border-radius:4px;white-space:nowrap}
+.pill.ok{background:#E6F1EB;color:var(--ok)}
+.pill.draft{background:var(--line-2);color:var(--muted)}
+.pill.warn{background:#FAF1E2;color:var(--warn)}
+.tagx{display:inline-block;font-size:.8rem;background:var(--paper);border-radius:4px;padding:2px 8px;color:var(--ink-2)}
+.mono{font-family:var(--fm)}
+
+/* ---- utilities ---- */
+/* Replace static `style="…"` attributes across the admin screens — CSP's
+   style-src blocks those (the per-request nonce only covers <style>
+   elements, not attributes; found while verifying C1's nonce fix actually
+   reaches every admin screen, not just this one). Same values as the
+   inline styles they replace; no visual change. `.mt-16` already exists
+   globally in components.css and is reused as-is. */
+.row{display:flex;gap:10px}
+.row.g4{gap:4px}
+.row.g6{gap:6px}
+.row.g8{gap:8px}
+.row.g12{gap:12px}
+.row.center{align-items:center}
+.row.wrap{flex-wrap:wrap}
+/* Plan P6 — `inline-editor.component.ts`'s save/cancel row, styled to sit
+ * like `.modal .ft` without touching `DialogComponent`'s single content
+ * slot (adding a real footer slot there would put an empty `.ft` bar on
+ * every one of its other 11 call sites). Sticks to the bottom of `.modal
+ * .body`'s own scroll area (`overflow-y:auto`, 22px padding — the
+ * negative margins cancel exactly that padding so the bar reaches the
+ * dialog's edges and sits flush at the bottom). */
+.ed-foot{position:sticky;bottom:-22px;margin:16px -22px -22px;padding:16px 22px;display:flex;gap:10px;justify-content:flex-end;background:var(--paper);border-top:1px solid var(--line)}
+.ed-foot-preview{margin-inline-end:auto}
+.mt-4{margin-top:4px}
+.mt-6{margin-top:6px}
+.mt-10{margin-top:10px}
+.mt-12{margin-top:12px}
+.mt-18{margin-top:18px}
+.mw-320{max-width:320px}
+.fw-600{font-weight:600}
+.muted{color:var(--muted)}
+.fs-80{font-size:.8rem}
+.fs-82{font-size:.82rem}
+.fs-84{font-size:.84rem}
+.fs-86{font-size:.86rem}
+.td-empty{color:var(--muted);padding:14px 10px}
+.ta-tall{min-height:160px}
+.is-static{cursor:default}
+.thumb-box{width:92px;height:62px;border-radius:var(--r);overflow:hidden;background:var(--paper);border:1px solid var(--line);flex:none}
+.file-badge{display:grid;place-items:center;height:100%;font-size:.7rem}
+.img-preview{max-width:260px;margin-bottom:16px;border-radius:var(--r);overflow:hidden}
+.ul-indent{padding-inline-start:1.2em}
+
+/* ---- responsive collection table (plan B3's own decision) ----
+ * >=760px: a real <table>, `table-layout:fixed` so long Arabic titles and
+ * URLs wrap in place (overflow-wrap below) instead of stretching the row —
+ * same N4/N5 reasoning as the public site, applied here because admin
+ * content (titles, filenames) runs long just as often.
+ * <760px: `.rows`/`.row-card`, a stacked label/value card per record —
+ * never a horizontally-scrolled table, which in RTL starts at the wrong
+ * edge (the defect Session A's probe caught on the public side-nav). */
+/* `overflow-x:auto` here is a defensive fallback, not the <760px
+ * experience D2 rejected above (that's still `.rows`/`.row-card`
+ * exclusively, `.tblw` doesn't render below 760px at all) — a rare
+ * safety net for a row wide enough that even `table-layout:fixed` can't
+ * make it fit its container, so any leftover overflow scrolls inside the
+ * table wrapper instead of leaking into page-level horizontal scroll. */
+.tblw{width:100%;overflow-x:auto}
+.tbl{width:100%;table-layout:fixed;border-collapse:collapse;font-size:.93rem}
+.tbl th{text-align:start;font-size:.76rem;color:var(--muted);font-weight:600;padding:8px 10px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+.tbl td{padding:11px 10px;border-bottom:1px solid var(--line-2);vertical-align:middle;overflow-wrap:anywhere;min-width:0}
+.tbl tr:last-child td{border-bottom:0}
+.tbl tr:hover td{background:var(--paper)}
+.tbl .acts{display:flex;gap:5px;flex-wrap:wrap}
+.tbl .th{width:52px;height:38px;border-radius:var(--r);background:var(--paper);overflow:hidden;display:block}
+.tbl .th img,.tbl .th svg{width:100%;height:100%;object-fit:cover}
+/* Fixed pixel widths, not the `width:1%` shrink-to-content trick — under
+ * `table-layout:fixed` (this table, deliberately, for predictable RTL
+ * column sizing) an explicit width is taken literally regardless of
+ * content, so `1%` genuinely renders as ~1% and clips a multi-button
+ * actions cell or a thumbnail to a few px (found live, at 768px, once
+ * this rule started matching at all — see the P5 dead-rule fix note
+ * above; it needed a real width, not just a working selector). These
+ * two are the only columns with knowable, roughly-fixed content widths;
+ * every other column shares whatever space is left. */
+.tbl th.col-actions{width:120px}
+.tbl th.col-thumb{width:70px}
+.tbl col.col-narrow{width:90px}
+
+.rows{display:flex;flex-direction:column;gap:10px}
+.row-card{background:#fff;border:1px solid var(--line);border-radius:var(--r2);padding:14px 16px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.row-card .rc-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.row-card .rc-title{font-weight:600;overflow-wrap:anywhere;min-width:0}
+.row-card .rc-field{display:flex;gap:6px;font-size:.86rem;flex-wrap:wrap}
+.row-card .rc-field .rc-label{color:var(--muted);flex:none}
+.row-card .rc-field .rc-value{overflow-wrap:anywhere;min-width:0}
+.row-card .rc-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-top:8px;border-top:1px solid var(--line-2);flex-wrap:wrap}
+.row-card .rc-move{display:flex;gap:4px}
+
+@media(min-width:760px){ .rows{display:none} }
+@media(max-width:759.98px){ .tblw{display:none} }
+
+/* ---- editor / form ---- */
+.edbox{background:#fff;border:1px solid rgba(48,79,80,.35);border-radius:var(--r2);padding:24px;margin-bottom:18px;box-shadow:var(--sh-2);animation:fadeIn .35s var(--ease) both;min-width:0}
+.edbox h3{font-size:1.05rem;margin-bottom:16px}
+.edgrid{display:grid;gap:16px;grid-template-columns:1fr;min-width:0}
+@media(min-width:780px){.edgrid{grid-template-columns:1fr 1fr}}
+.edgrid .full{grid-column:1/-1}
+.edgrid .field{min-width:0}
+
+/* ---- markdown field ---- */
+.md-wrap{border:1px solid var(--line);border-radius:var(--r);overflow:hidden;background:#fff}
+.md-bar{display:flex;flex-wrap:wrap;gap:2px;padding:6px;background:var(--paper);border-bottom:1px solid var(--line)}
+.md-bar button{font:inherit;font-size:.82rem;font-weight:600;padding:5px 10px;border:0;background:none;border-radius:4px;cursor:pointer;color:var(--ink-2)}
+.md-bar button:hover{background:var(--line-2)}
+.md-split{display:grid;grid-template-columns:1fr;min-width:0}
+@media(min-width:820px){.md-split{grid-template-columns:1fr 1fr}}
+.md-split textarea{border:0;border-radius:0;min-height:220px;font-family:var(--fm);font-size:.86rem;line-height:1.7}
+.md-split textarea:focus{box-shadow:none}
+.md-prev{padding:14px 16px;border-inline-start:1px solid var(--line);max-height:400px;overflow-y:auto;font-size:.92rem;overflow-wrap:anywhere}
+@media(max-width:819px){.md-prev{border-inline-start:0;border-top:1px solid var(--line)}}
+.md-foot{padding:6px 12px;background:var(--paper);border-top:1px solid var(--line);font-family:var(--fm);font-size:.72rem;color:var(--muted)}
+
+/* ---- asset picker / upload / media grid ---- */
+.drop{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border:2px dashed var(--line);border-radius:var(--r2);padding:28px 16px;text-align:center;cursor:pointer;color:var(--ink-2)}
+.drop input{display:none}
+.drop.over{border-color:var(--teal);background:var(--paper)}
+.mgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px}
+.masset{border:1px solid var(--line);border-radius:var(--r2);overflow:hidden;background:#fff;cursor:pointer;position:relative;text-align:start;padding:0;font:inherit;color:inherit}
+.masset:hover{border-color:rgba(48,79,80,.3)}
+.masset .pv{aspect-ratio:4/3;background:var(--paper);display:grid;place-items:center;overflow:hidden}
+.masset .pv img,.masset .pv svg{width:100%;height:100%;object-fit:cover}
+.masset .mt{padding:9px 11px;font-size:.78rem;line-height:1.45;border-top:1px solid var(--line-2)}
+.masset .mt b{display:block;font-weight:600;overflow-wrap:anywhere}
+.masset .mt span{color:var(--muted);font-family:var(--fm);font-size:.72rem}
+.masset .kb{position:absolute;top:8px;inset-inline-start:8px;background:rgba(27,46,46,.82);color:#fff;font-size:.66rem;padding:2px 7px;border-radius:4px;font-family:var(--fm);z-index:1}
+.masset .noalt{position:absolute;top:8px;inset-inline-end:8px;background:var(--danger);color:#fff;font-size:.66rem;padding:2px 6px;border-radius:4px;z-index:1}
+
+/* ---- attachments ---- */
+.atts{display:flex;flex-direction:column;gap:8px}
+.att{display:flex;align-items:center;gap:12px;background:var(--paper);border-radius:var(--r);padding:10px 12px;flex-wrap:wrap}
+.att .pv{width:52px;height:40px;border-radius:4px;background:#fff;overflow:hidden;flex:none}
+.att .pv img,.att .pv svg{width:100%;height:100%;object-fit:cover}
+.att .in{flex:1;min-width:0}
+.att .in b{display:block;font-weight:600;font-size:.9rem;overflow-wrap:anywhere}
+.att .in span{font-size:.76rem;color:var(--muted);font-family:var(--fm)}
+
+/* Opacity-only, deliberately: a `transform` value anywhere in this
+ * keyframe — even one that resolves to an identity matrix at the end —
+ * makes the browser treat `.adm-main`/`.edbox` as an established
+ * containing block for any `position:fixed` descendant for as long as
+ * the animation instance is considered active/filling (`both`). Every
+ * dialog on every admin screen is a fixed-position descendant of
+ * `.adm-main` (DialogComponent, reused as-is from the public site) —
+ * with a transform in this keyframe, `.modal{position:fixed;inset:0}`
+ * stopped covering the actual viewport and instead sized itself to
+ * `.adm-main`'s full scrollable content box, which centers a dialog
+ * hundreds to thousands of pixels below the fold on any screen with a
+ * tall list (found live on the ~100-item media library: the confirm
+ * dialog rendered, but its box sat far outside the visible viewport).
+ * Confirmed via computed `.adm-main` transform reading a `matrix(...)`,
+ * never the literal keyword `none`, while this rule had `transform` in
+ * it — removing it here is the fix, not touching DialogComponent. */
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}

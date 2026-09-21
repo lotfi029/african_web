@@ -1,0 +1,561 @@
+import { AngularNodeAppEngine, createNodeRequestHandler, isMainModule, writeResponseToNodeResponse } from '@angular/ssr/node';
+import express from 'express';
+import helmet from 'helmet';
+import { createProxyMiddleware } from 'http-proxy-middleware';
+import { randomBytes } from 'node:crypto';
+import { join } from 'node:path';
+import { SITE_ORIGIN } from './site-config';
+import { LEGACY_REDIRECTS, UNCONFIRMED_LEGACY_KEYS } from './redirect-map';
+
+const browserDistFolder = join(import.meta.dirname, '../browser');
+const API_ORIGIN = process.env['API_ORIGIN'] ?? 'http://localhost:3900';
+// C6 (closing pass, 2026-09-19): a staging box built with the production
+// SITE_ORIGIN baked in (site-config.ts is a build-time constant, not an
+// env var — see that file) would otherwise publish production canonicals,
+// hreflang alternates and a real sitemap to any crawler that finds it
+// before the domain answer and the association's content are in
+// (../../docs/36-closing-and-deploy-prompt.md, this repo has no docs/ of
+// its own — see the README). Gated on this flag alone, never inferred
+// from the hostname: the hostname is exactly what changes at cutover.
+const SITE_STAGING = process.env['SITE_STAGING'] === '1';
+// Read once, at module scope, so both the `app.listen()` call at the
+// bottom of this file and the SSR handler's self-referential host
+// override below (plan B4) agree on the same value — and so it matches
+// `SSR_PORT` in app.config.server.ts, which needs it to keep the HTTP
+// transfer-cache's keys matching between server and client (see that
+// file for why).
+const PORT = Number(process.env['PORT']) || 4000;
+
+const app = express();
+const angularApp = new AngularNodeAppEngine();
+
+// Behind Nginx/any TLS-terminating reverse proxy in production: without
+// this, req.protocol is always 'http' and req.ip is the proxy's own
+// address rather than the visitor's. A number (hop count), not `true` —
+// trusting every hop blindly would let a client spoof X-Forwarded-For by
+// prepending to it. Nothing in this file currently branches on
+// req.protocol/req.secure/req.ip, so this is latent hardening rather than
+// a fix for an active bug — but it's the correct posture for the deploy
+// target and cheap to have in place before something does depend on it.
+app.set('trust proxy', Number(process.env['TRUST_PROXY_HOPS'] ?? 1));
+
+// C6: belt and braces, deliberately redundant with the /robots.txt and
+// /sitemap.xml handling further down — robots.txt is a request a crawler
+// can choose to ignore, this header is a standing instruction attached to
+// every single response, including the static assets and the SSR-rendered
+// pages robots.txt itself can't cover per-page. Mounted here, before the
+// `.html` gate and the static-asset middleware below, so it applies
+// uniformly to every response this process serves, not just the ones the
+// SSR handler produces.
+if (SITE_STAGING) {
+  app.use((_req, res, next) => {
+    res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+    next();
+  });
+}
+
+// The build-time placeholder src/index.html's <app-root ngCspNonce="…">
+// carries — replaced with the real per-request value further down, once
+// the rendered HTML text is in hand (plan W1-2b).
+const CSP_NONCE_PLACEHOLDER = '__CSP_NONCE__';
+
+// One random nonce per request, generated before helmet needs it (its CSP
+// directive functions below read it back off `res.locals`) and reused
+// again in the SSR handler to patch the placeholder into the real value —
+// generating it once here, rather than in both places separately, is what
+// keeps the header and the HTML in agreement.
+app.use((req, res, next) => {
+  res.locals['cspNonce'] = randomBytes(16).toString('base64');
+  next();
+});
+
+/**
+ * CSP (plan W1-2a/W1-2b — FR-L-16 / architecture §8). The application-level
+ * defence (iframes built from `LibraryItem.embedUrl` /
+ * `SiteSettings.introEmbedUrl` only, never `sourceUrl`) was, until W1-2a,
+ * the *only* defence — one bad `embed_url` row could frame anything.
+ * `frame-src` locks that down to D-12's three providers.
+ *
+ * `useDefaults: false` means helmet emits *only* the directives listed
+ * below — none of its own presets get merged in. That does **not** mean an
+ * unlisted directive is unrestricted, though: per the CSP spec, every fetch
+ * directive (script-src, style-src, font-src, …) that isn't explicitly set
+ * falls back to `default-src`, which is `'self'` here.
+ *
+ * `script-src`/`style-src` use a per-request nonce (the middleware above
+ * generates it; helmet's directive functions read it back off
+ * `res.locals`) rather than `'unsafe-inline'`. Nothing in this app has its
+ * own component styles (no component anywhere sets `styles`/`styleUrls`/
+ * `styleUrl` — every rule comes from the one global stylesheet link), so
+ * the only inline content either directive ever needs to cover is: the
+ * critical-CSS `<style>` block Angular's build (Beasties) extracts during
+ * SSR, and the inline bootstrap script
+ * `provideClientHydration(withEventReplay())` (`app.config.ts`) emits.
+ * Both read their nonce from the `ngCspNonce` attribute on `<app-root>`
+ * automatically — Angular's own documented mechanism, requiring no
+ * `CSP_NONCE` DI provider anywhere in this app — which is why
+ * `src/index.html` carries `CSP_NONCE_PLACEHOLDER` there for the SSR
+ * handler below to replace with this same per-request value.
+ */
+app.use(
+  helmet({
+    contentSecurityPolicy: {
+      useDefaults: false,
+      directives: {
+        'default-src': ["'self'"],
+        'frame-src': ['https://www.youtube-nocookie.com', 'https://w.soundcloud.com', 'https://open.spotify.com'],
+        'img-src': ["'self'", 'data:'],
+        'connect-src': ["'self'"],
+        'object-src': ["'none'"],
+        'base-uri': ["'self'"],
+        'form-action': ["'self'"],
+        'frame-ancestors': ["'none'"],
+        'script-src': ["'self'", (_req, res) => `'nonce-${(res as express.Response).locals['cspNonce']}'`],
+        'style-src': ["'self'", (_req, res) => `'nonce-${(res as express.Response).locals['cspNonce']}'`],
+        'font-src': ["'self'"],
+      },
+    },
+  }),
+);
+
+/**
+ * Proxy `/api` and `/files` straight through to the backend, ahead of
+ * everything else. Two independent reasons this has to live here, not just
+ * in `proxy.conf.json` (which only wires into `ng serve`):
+ *
+ * 1. A real browser hitting this Node process directly (no separate Nginx
+ *    in front) needs `/api/v1/...` to actually reach the backend.
+ * 2. More subtly: `ApiService` uses one relative URL (`/api/v1/...`) for
+ *    both server- and client-side HttpClient calls, deliberately, so
+ *    Angular's HTTP transfer-state cache matches and the browser doesn't
+ *    redundantly re-fetch on hydration. That means the SSR process's own
+ *    HttpClient calls resolve back to *this server's own host:port* — a
+ *    real network round-trip back into itself. Without this proxy, that
+ *    self-referential request matches no route, falls through to the SSR
+ *    catch-all, and gets rendered as an Angular page instead of returning
+ *    JSON; the resolver's HttpClient call never resolves, the router keeps
+ *    retrying, and the process eventually OOMs. Node's single-threaded
+ *    event loop handles the self-referential round-trip fine (nothing here
+ *    blocks waiting on itself synchronously) as long as `/api` actually
+ *    goes somewhere real, which this middleware is what provides.
+ */
+// `app.use('/api', ...)` strips the `/api` prefix from what the middleware
+// sees (Express's normal sub-app mounting behaviour) — pathRewrite adds it
+// back on before forwarding, or the backend sees `/v1/home` and 404s.
+app.use('/api', createProxyMiddleware({ target: API_ORIGIN, changeOrigin: true, pathRewrite: { '^/': '/api/' } }));
+app.use('/files', createProxyMiddleware({ target: API_ORIGIN, changeOrigin: true, pathRewrite: { '^/': '/files/' } }));
+
+// LEGACY_REDIRECTS and UNCONFIRMED_LEGACY_KEYS moved to redirect-map.ts
+// (plan W3, doc 31 §10.5) — pure data, no side effects, so the prototype-
+// key-safety spec can import it directly without triggering this file's
+// app.listen() / warmRedirectCache() on load.
+
+/**
+ * The redirects table now has a public read endpoint
+ * (GET /api/v1/redirects/resolve?path=), but it's populated through the
+ * admin dashboard, which doesn't exist yet (Session B) — so it's a
+ * currently-growing, partially-seeded table (verified live: 14 of these
+ * same 15 paths are already registered), not the empty one it was when
+ * LEGACY_REDIRECTS above was written, and not the complete one it will
+ * eventually be either. Three layers, each only able to improve on the
+ * one before it:
+ *
+ *   1. LEGACY_REDIRECTS above — synchronous, always checked first, never
+ *      removed. Works even if the backend is completely unreachable.
+ *   2. RESOLVED_REDIRECTS below, warmed once at process start (not tied
+ *      to any request) for exactly the 15 paths LEGACY_REDIRECTS already
+ *      knows about. A 200 here *overrides* the hardcoded guess; a 404
+ *      leaves it untouched — so this can only ever correct a guess, never
+ *      make one worse. This is where the six unconfirmed English-mirror
+ *      mappings get replaced by an authoritative answer the moment
+ *      content ops registers them, with no deploy.
+ *   3. (optional, env-gated, off by default) a lazy per-request lookup
+ *      for paths neither of the above recognises, populating the same
+ *      cache for next time. Off by default because the *first* visitor
+ *      to such a URL still gets a 404 while the lookup is in flight —
+ *      only worth enabling once the table is populated enough that a
+ *      cold miss is the common case rather than the rare one.
+ */
+interface CachedRedirect {
+  toPath: string;
+  statusCode: number;
+}
+
+// Bounded (FIFO eviction) so crawler noise hitting many distinct
+// nonexistent paths can't grow this without limit — shared by the boot
+// warm and the optional lazy lookup, both of which just call
+// rememberResolution() below.
+const REDIRECT_CACHE_MAX = 1000;
+const RESOLVED_REDIRECTS = new Map<string, CachedRedirect | null>();
+
+function rememberResolution(path: string, resolved: CachedRedirect | null): void {
+  if (RESOLVED_REDIRECTS.size >= REDIRECT_CACHE_MAX && !RESOLVED_REDIRECTS.has(path)) {
+    const oldest = RESOLVED_REDIRECTS.keys().next().value; // Map iteration order is insertion order
+    if (oldest !== undefined) RESOLVED_REDIRECTS.delete(oldest);
+  }
+  RESOLVED_REDIRECTS.set(path, resolved);
+}
+
+// The backend is trusted, but a redirect target sourced from a database
+// row — rather than this file's own hardcoded LEGACY_REDIRECTS literal —
+// is one bad insert away from being an open redirect. Applies only to
+// layers 2/3; LEGACY_REDIRECTS' own targets never pass through this.
+function isSafeRedirectTarget(toPath: string): boolean {
+  return toPath.startsWith('/') && !toPath.startsWith('//');
+}
+
+async function resolveFromApi(path: string): Promise<CachedRedirect | null> {
+  try {
+    const res = await fetch(`${API_ORIGIN}/api/v1/redirects/resolve?path=${encodeURIComponent(path)}`, {
+      signal: AbortSignal.timeout(1500),
+    });
+    if (!res.ok) return null; // 404 (not registered), or any other failure — treated the same as "no answer yet"
+    const body = (await res.json()) as { toPath?: string; statusCode?: number };
+    if (!body.toPath || !isSafeRedirectTarget(body.toPath)) return null;
+    return { toPath: body.toPath, statusCode: body.statusCode ?? 301 };
+  } catch {
+    return null; // timeout, network error, malformed JSON — never let this hold up a response
+  }
+}
+
+// Fired once at process start, awaited by nothing — a slow or
+// unreachable backend here never delays a real request. Only re-runs on
+// the next deploy/restart, not periodically; acceptable here since this
+// process is redeployed per release rather than being long-lived.
+async function warmRedirectCache(): Promise<void> {
+  const outcomes = await Promise.allSettled([...LEGACY_REDIRECTS.keys()].map(async (path) => [path, await resolveFromApi(path)] as const));
+  for (const outcome of outcomes) {
+    if (outcome.status === 'fulfilled' && outcome.value[1]) {
+      rememberResolution(outcome.value[0], outcome.value[1]);
+    }
+  }
+}
+void warmRedirectCache();
+
+// Layer 3 above needs a real table row to have any value; enable once
+// there's enough of the table populated that a cold miss (a 404 for the
+// first visitor, corrected only for the next) is worth the extra request
+// on every otherwise-unmatched path.
+const REDIRECT_LAZY_LOOKUP = process.env['REDIRECT_LAZY_LOOKUP'] === '1';
+
+// A single middleware, not per-route `app.get()` patterns: Express (with
+// this app's default routing config) does not URL-decode `req.path` before
+// matching, so a declarative route pattern containing literal Arabic
+// characters never matches an incoming percent-encoded URL — decoding it
+// ourselves here is the reliable way to match the Arabic-slug legacy paths.
+app.use((req, res, next) => {
+  let decodedPath: string;
+  try {
+    decodedPath = decodeURIComponent(req.path);
+  } catch {
+    // Malformed percent-encoding (e.g. `GET /%zz`) throws a `URIError`.
+    // Not a legacy URL by definition, and NOT safe to hand to `next()`
+    // either: Angular's own SSR router does the identical
+    // `decodeURIComponent` on the same path while matching routes
+    // (`getPathSegments` inside `main.server.mjs`), throws the same
+    // `URIError`, and that rejection lands in the SSR catch-all's
+    // `.catch(next)` below — which resolves to Express's default error
+    // handler and a raw 500 page, stack trace and all. Ending the request
+    // here with a plain 400 is the only point in the chain that has
+    // already proven the path can't be decoded.
+    return res.status(400).type('text/plain').send('Bad Request');
+  }
+  // Keyed on the `p` param alone, not the raw query string (plan smaller
+  // items): every `?p=` entry in LEGACY_REDIRECTS is that one param, so a
+  // link surviving with extra tracking params tacked on —
+  // `?p=7497&utm_source=x`, the kind of URL that actually gets shared —
+  // used to miss the redirect entirely because the full query string no
+  // longer matched the map's key exactly.
+  const pParam = typeof req.query['p'] === 'string' ? req.query['p'] : undefined;
+  const pKey = pParam ? `/?p=${pParam}` : undefined;
+
+  // Layers 2/3: an authoritative backend answer, if one's been cached —
+  // wins over layer 1's hardcoded guess when both exist.
+  for (const key of [pKey, decodedPath, `${decodedPath}/`]) {
+    if (!key) continue;
+    const resolved = RESOLVED_REDIRECTS.get(key);
+    if (resolved) {
+      // Same clamp as layer 1, and for the same reason (plan W1.1): this
+      // cache is warmed from the backend at boot (warmRedirectCache above),
+      // and the backend seeds all six unconfirmed English-mirror keys as
+      // 301 by default (resolveFromApi's `statusCode ?? 301`). Without this
+      // clamp, an unconfirmed guess that happens to already be registered
+      // in the `redirects` table would be served as a permanent redirect
+      // through this layer even though LEGACY_REDIRECTS' own layer-1 entry
+      // for the same key is deliberately a 302 — defeating the whole point
+      // of keeping guesses correctable until confirmed (doc 31 section 10.2, M7).
+      const isUnconfirmed = UNCONFIRMED_LEGACY_KEYS.has(key);
+      return res.redirect(isUnconfirmed ? 302 : resolved.statusCode, resolved.toPath);
+    }
+  }
+
+  // Layer 1: the hardcoded map, always available synchronously.
+  const target = (pKey && LEGACY_REDIRECTS.get(pKey)) ?? LEGACY_REDIRECTS.get(decodedPath) ?? LEGACY_REDIRECTS.get(`${decodedPath}/`);
+  if (target) {
+    const isUnconfirmed = (pKey && UNCONFIRMED_LEGACY_KEYS.has(pKey)) ?? false;
+    return res.redirect(isUnconfirmed ? 302 : 301, target);
+  }
+
+  // Layer 3 (optional): nothing matched. Never block this request on the
+  // lookup — resolve in the background and cache the answer (including a
+  // negative one) for the next visitor to this exact path. Restricted to
+  // document requests so an asset 404 (a missing image, a stray .map
+  // file) doesn't spend an API round trip on a path that was never going
+  // to be a page redirect.
+  if (REDIRECT_LAZY_LOOKUP && req.accepts('html') && !RESOLVED_REDIRECTS.has(decodedPath)) {
+    void resolveFromApi(decodedPath).then((resolved) => rememberResolution(decodedPath, resolved));
+  }
+
+  next();
+});
+
+const LOCALES = ['ar', 'en'];
+const STATIC_ROUTES = [
+  '',
+  'gate',
+  'library/audios',
+  'library/videos',
+  'library/podcasts',
+  'library/images',
+  'governance/assembly-members',
+  'governance/board-members',
+  'governance/assembly-meetings',
+  'governance/board-meetings',
+  'governance/plans',
+  'governance/reports',
+  'governance/policies',
+  'governance/governance',
+];
+
+// One value per process, not per request: there is no per-page revision
+// timestamp anywhere in this stack (no CMS field is plumbed through to the
+// frontend), so "since this deployment" is the most honest `lastmod` this
+// static route list can offer — it's still directionally correct for
+// semi-static marketing content, and better than a fresh timestamp on
+// every request, which would misrepresent every page as having just
+// changed on every single crawl.
+const DEPLOY_TIME = new Date().toISOString();
+
+function localeUrl(locale: string, route: string): string {
+  return `${SITE_ORIGIN}/${locale}${route ? `/${route}` : ''}`;
+}
+
+app.get('/sitemap.xml', (_req, res) => {
+  // C6: a staging box's SITE_ORIGIN is still the production value
+  // (site-config.ts is a build-time constant — see its own header
+  // comment), so a real sitemap here would hand a crawler production URLs
+  // to index off a box nobody has confirmed the domain for yet.
+  if (SITE_STAGING) return res.status(404).end();
+  const entries = STATIC_ROUTES.flatMap((route) =>
+    LOCALES.map((locale) => {
+      const alternates = [...LOCALES, 'x-default']
+        .map((hreflang) => {
+          const href = localeUrl(hreflang === 'x-default' ? 'ar' : hreflang, route);
+          return `    <xhtml:link rel="alternate" hreflang="${hreflang}" href="${href}" />`;
+        })
+        .join('\n');
+      return `  <url>\n    <loc>${localeUrl(locale, route)}</loc>\n    <lastmod>${DEPLOY_TIME}</lastmod>\n${alternates}\n  </url>`;
+    }),
+  );
+  const body = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${entries.join('\n')}\n</urlset>`;
+  return res.type('application/xml').send(body);
+});
+
+app.get('/robots.txt', (_req, res) => {
+  if (SITE_STAGING) return res.type('text/plain').send('User-agent: *\nDisallow: /\n');
+  return res.type('text/plain').send(`User-agent: *\nDisallow: /admin/\nSitemap: ${SITE_ORIGIN}/sitemap.xml\n`);
+});
+
+/**
+ * Static assets, served *ahead of* the SSR handler for exactly the
+ * requests that need to bypass it — not a plain `app.use(express.static
+ * (...))` positioned after it (plan M1's literal ask, and the first
+ * thing tried here, verified broken before shipping it): this app's own
+ * app.routes.server.ts ends in `{path:'**',renderMode:RenderMode.Server}`,
+ * so Angular's router matches *every* path, including a hashed JS
+ * chunk's own filename — the SSR handler below would then always render
+ * something (the SPA shell, which redirects unmatched client-side paths
+ * to /ar) and never call `next()`, so a static middleware registered
+ * strictly after it would never run for anything at all, breaking every
+ * script/style/font request on the site. Calling the static middleware
+ * directly for asset-shaped requests, here, is what actually lets it win
+ * for those specific paths while every page route still reaches the SSR
+ * handler untouched.
+ *
+ * "Asset-shaped" = the URL's last path segment contains a `.` — no real
+ * Angular route in this app (`/ar`, `/en/library/audios`, ...) ever
+ * does, so this is a reliable, cheap distinction for this specific
+ * route table, not a general-purpose content-type sniff.
+ *
+ * Any `.html` file under the asset-shaped branch is rejected outright
+ * (plan W1.4 / N3), not just `dist/*​/browser/index.csr.html`: that one
+ * is the client-only bootstrap artifact Angular's build always emits
+ * alongside the real SSR entry, never a page meant to be requested
+ * directly — it carries `ngCspNonce="__CSP_NONCE__"` verbatim (the SSR
+ * handler below is what replaces that placeholder for a real render) —
+ * but the original fix only matched that one filename by string, which
+ * left every OTHER `.html` reachable through this same branch (a future
+ * prerender output, a vendored demo page) served verbatim, nonce
+ * placeholder and all, on a guessable URL. There is no legitimate reason
+ * for this app to serve a static `.html` file at all — everything real
+ * goes through the SSR handler below.
+ */
+// Plan L7: angular.json's assets glob ({glob:'**/*', input:'public'})
+// copies this handful of files into the browser dist root verbatim —
+// outputHashing:'all' only fingerprints Angular's OWN build output (the
+// JS/CSS chunks below), never a copied asset's filename. The single
+// maxAge:'1y' mount was therefore serving the sprite, the favicon and all
+// 8 self-hosted font files as immutable-for-a-year under names that never
+// change: replace any of them and a visitor's cached copy — and any CDN
+// sitting in front of this app — keeps the old one for up to a year with
+// nothing to invalidate it. Checked first, against a short allowlist
+// rather than a directory listing (this app ships no separate 'public'
+// folder at runtime — angular.json already merged it into the same
+// browserDistFolder above), so an unrelated future addition to
+// dist/*/browser/ doesn't silently inherit the short cache lifetime by
+// accident.
+const UNHASHED_PUBLIC_ASSETS = new Set([
+  'favicon.ico',
+  'logo-sprite.svg',
+  'fonts/ibm-plex-mono-400-latin.woff2',
+  'fonts/ibm-plex-sans-arabic-400-arabic.woff2',
+  'fonts/ibm-plex-sans-arabic-400-latin.woff2',
+  'fonts/ibm-plex-sans-arabic-500-arabic.woff2',
+  'fonts/ibm-plex-sans-arabic-500-latin.woff2',
+  'fonts/ibm-plex-sans-arabic-600-arabic.woff2',
+  'fonts/ibm-plex-sans-arabic-600-latin.woff2',
+  'fonts/ibm-plex-sans-latin-var.woff2',
+]);
+const unhashedPublicAssets = express.static(browserDistFolder, {
+  maxAge: '1h',
+  etag: true,
+  index: false,
+  redirect: false,
+});
+const staticAssets = express.static(browserDistFolder, {
+  maxAge: '1y',
+  index: false,
+  redirect: false,
+});
+app.use((req, res, next) => {
+  if (req.path.endsWith('.html')) return res.status(404).end();
+  const lastSegment = req.path.slice(req.path.lastIndexOf('/') + 1);
+  if (!lastSegment.includes('.')) return next();
+  if (UNHASHED_PUBLIC_ASSETS.has(req.path.replace(/^\//, ''))) {
+    return unhashedPublicAssets(req, res, next);
+  }
+  return staticAssets(req, res, next);
+});
+
+/**
+ * Handle all other requests by rendering the Angular application.
+ *
+ * Registered as `app.use(...)` with no path pattern — not `app.get('**', ...)`
+ * (Express 4 syntax). Express 5 ships path-to-regexp 8, which removed bare
+ * `*`/`**` wildcards entirely and throws `Unexpected * at index 0` when such
+ * a route is registered; since this is the catch-all that serves the whole
+ * app, that throw would mean nothing renders at all.
+ */
+app.use((req, res, next) => {
+  const nonce = res.locals['cspNonce'] as string;
+  // The page render's own HttpClient calls are relative (/api/v1/...), and
+  // @angular/platform-server resolves a relative HttpClient URL against
+  // PlatformLocation, which @angular/ssr populates from this same
+  // request's Host header (createRequestUrl, in @angular/ssr/node) — so
+  // without this, the SSR render's own API calls go out to the public
+  // domain, through whatever reverse proxy sits in front of this process,
+  // and back in to this same process: a full network round trip for a
+  // call this process could serve itself over loopback. The /api proxy
+  // above is already mounted on this same Express app, so pointing the
+  // resolved origin at our own loopback address just short-circuits that
+  // detour. Nothing user-visible reads the request host — SITE_ORIGIN
+  // (site-config.ts) is a constant, used by both seo.service.ts and the
+  // sitemap.
+  //
+  // This also changes what @angular/ssr's own SSRF guard validates the
+  // *page* request's host against (createWebRequestFromNodeRequest uses
+  // the same Host header for both), so '127.0.0.1' has to be in
+  // angular.json's build.options.security.allowedHosts too, or every
+  // render 400s with "Header \"host\" ... is not allowed" — verified by
+  // hitting that exact failure before adding it there.
+  //
+  // Verified empirically (not just by reading the cache-eligibility
+  // source) that this doesn't break the HTTP transfer-cache match between
+  // server and client: the cache key is computed from the *relative* URL
+  // as given to HttpClient.get() (e.g. '/api/v1/home'), before
+  // @angular/platform-server's own interceptor absolutizes it against
+  // PlatformLocation for the actual fetch — so the loopback origin this
+  // line introduces never reaches the cache-key computation, and
+  // read_network_requests after hydration shows zero /api/v1/* calls.
+  // app.config.server.ts's HTTP_TRANSFER_CACHE_ORIGIN_MAP is kept as a
+  // defensive no-op in case that internal ordering ever changes.
+  req.headers.host = `127.0.0.1:${PORT}`;
+  angularApp
+    .handle(req)
+    .then(async (response) => {
+      if (!response) return next();
+      // `private, no-store`, not a public edge cache (plan M2, decided
+      // deliberately): NFR-02 asks for HTML to be edge-cacheable for
+      // >=60s, but every response here embeds a single-use, per-request
+      // CSP nonce baked into the HTML itself (replaceAll below) — a
+      // shared cache serving that same response to a second visitor
+      // would hand them a nonce that doesn't match their own request's
+      // CSP header, and a CDN that ever splits header/body caching would
+      // break the policy outright. Dropping the HTML edge cache is the
+      // safe choice; hashed static assets (served above) keep their
+      // `max-age=31536000` untouched, which is most of this app's actual
+      // cacheable weight anyway. Recorded as an accepted trade-off in
+      // ../../docs/20-production-deploy-checklist.md (this repo has no
+      // docs/ of its own — see this repo's README). This also means a 404
+      // response (a genuinely unmatched path, or a legacy redirect not
+      // yet in the table) is never cached either — previously it was,
+      // for the same 60s, which is what let a visitor arriving right
+      // after another visitor's 404 get served that same cached 404 even
+      // after the underlying path started resolving.
+      // Unconditional (plan W1.3 / N2): this used to skip /admin, on the
+      // theory that admin routes weren't server-rendered yet
+      // (app.routes.server.ts had admin/** as RenderMode.Client at the
+      // time). But the nonce rewrite two lines below already runs for
+      // every path with no such exception, so the one route family this
+      // carve-out exempted from 'private, no-store' was exactly the
+      // authenticated one — and it must land before Session B mounts a
+      // real /admin route tree (P7/B0).
+      response.headers.set('Cache-Control', 'private, no-store');
+      // Plan W1-2b: swap the build-time placeholder for this request's
+      // real nonce — the same value already sent in the CSP header above.
+      // Buffering the body like this does give up true response streaming,
+      // but this app renders no @defer blocks (verified — nothing here
+      // uses Angular's incremental/streaming SSR), so the response was
+      // already a single complete document by the time `.handle()`
+      // resolves; nothing streaming is lost in practice.
+      const html = await response.text();
+      const headers = new Headers(response.headers);
+      headers.delete('content-length'); // stale once the body is rewritten; let it be recomputed
+      const finalResponse = new Response(html.replaceAll(CSP_NONCE_PLACEHOLDER, nonce), {
+        status: response.status,
+        statusText: response.statusText,
+        headers,
+      });
+      return writeResponseToNodeResponse(finalResponse, res);
+    })
+    .catch(next);
+});
+
+/**
+ * Start the server if this module is the main entry point, or it is ran via PM2.
+ * The server listens on the port defined by the `PORT` environment variable, or defaults to 4000.
+ */
+if (isMainModule(import.meta.url) || process.env['pm_id']) {
+  app.listen(PORT, (error) => {
+    if (error) {
+      throw error;
+    }
+
+    console.log(`Node Express server listening on http://localhost:${PORT}`);
+  });
+}
+
+/**
+ * Request handler used by the Angular CLI (for dev-server and during build) or Firebase Cloud Functions.
+ */
+export const reqHandler = createNodeRequestHandler(app);

@@ -1,0 +1,30 @@
+import type { Locale } from './i18n-strings';
+
+export const ERROR_MESSAGES: Record<string, Record<Locale, string>> = {
+  NOT_FOUND: { ar: 'هذا العنصر غير موجود.', en: 'This item could not be found.' },
+  VALIDATION_FAILED: { ar: 'يرجى مراجعة البيانات المدخلة.', en: 'Please check the submitted data.' },
+  RATE_LIMITED: { ar: 'محاولات كثيرة جداً — يرجى المحاولة لاحقاً.', en: 'Too many attempts — please try again later.' },
+  FEATURE_DISABLED: { ar: 'هذه الخدمة غير متاحة حالياً.', en: 'This feature is not available yet.' },
+  // Plan B0 — the 14 codes below are admin-only (africa_api's
+  // error-codes.ts:5-23 defines 16 total, plus CONFLICT/INTERNAL_ERROR as
+  // filter fallbacks; the four above already covered the public-site half).
+  UNAUTHENTICATED: { ar: 'يرجى تسجيل الدخول للمتابعة.', en: 'Please sign in to continue.' },
+  FORBIDDEN: { ar: 'لا تملك صلاحية القيام بهذا الإجراء.', en: 'You do not have permission to do this.' },
+  ASSET_IN_USE: { ar: 'هذا الملف مستخدم في عناصر أخرى ولا يمكن حذفه.', en: 'This file is in use elsewhere and cannot be deleted.' },
+  RESOURCE_IN_USE: { ar: 'هذا العنصر مرتبط بعناصر أخرى ولا يمكن حذفه.', en: 'This item is referenced by other records and cannot be deleted.' },
+  ALT_TEXT_REQUIRED: { ar: 'أدخل نصاً بديلاً بالعربية قبل إرفاق هذه الصورة.', en: 'Add Arabic alt text before attaching this image.' },
+  LAST_ADMIN: { ar: 'لا يمكن حذف أو تعديل آخر حساب مدير في النظام.', en: 'The last remaining admin account cannot be deleted or changed.' },
+  SLUG_TAKEN: { ar: 'هذا المعرف مستخدم من قبل.', en: 'This slug is already in use.' },
+  PUBLISH_BLOCKED: { ar: 'لا يمكن نشر هذا العنصر — راجع البيانات الناقصة.', en: 'This item cannot be published — check for missing data.' },
+  UNSUPPORTED_PROVIDER: { ar: 'هذا الرابط من مزود غير مدعوم.', en: 'This link is from an unsupported provider.' },
+  SOURCE_TYPE_MISMATCH: { ar: 'نوع المصدر لا يطابق نوع هذا العنصر.', en: "This source type doesn't match the item's type." },
+  UNKNOWN_VARIABLE: { ar: 'القالب يحتوي على متغيّر غير معروف.', en: 'The template uses an unknown variable.' },
+  NOT_IMPLEMENTED: { ar: 'هذه الميزة غير متاحة بعد.', en: 'This feature is not implemented yet.' },
+  CONFLICT: { ar: 'هذا الإجراء يتعارض مع حالة العنصر الحالية.', en: "This action conflicts with the item's current state." },
+  INTERNAL_ERROR: { ar: 'حدث خطأ في الخادم. حاول لاحقاً.', en: 'A server error occurred. Please try again later.' },
+  UNKNOWN: { ar: 'حدث خطأ غير متوقع.', en: 'An unexpected error occurred.' },
+};
+
+export function messageFor(code: string | undefined, locale: Locale): string {
+  return (code && ERROR_MESSAGES[code]?.[locale]) ?? ERROR_MESSAGES['UNKNOWN'][locale];
+}

@@ -1,0 +1,67 @@
+import { DOCUMENT } from '@angular/common';
+import { Component, DestroyRef, inject } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, RouterOutlet } from '@angular/router';
+import { HeaderComponent } from '../header/header.component';
+import { FooterComponent } from '../footer/footer.component';
+import { LocaleService, dirFor, normalizeLocale } from '../../core/locale.service';
+
+@Component({
+  selector: 'app-shell',
+  imports: [RouterOutlet, HeaderComponent, FooterComponent],
+  template: `
+    <a class="sr" href="#main" (click)="skipToMain($event)">{{ dict().nav.skip }}</a>
+    <app-header />
+    <main id="main" tabindex="-1">
+      <router-outlet />
+    </main>
+    <app-footer />
+  `,
+})
+export class ShellComponent {
+  private readonly route = inject(ActivatedRoute);
+  private readonly document = inject(DOCUMENT);
+  private readonly localeSvc = inject(LocaleService);
+  private readonly destroyRef = inject(DestroyRef);
+
+  // Only reads for the skip link's label — everything else here works off
+  // `this.localeSvc` directly since this class predates any template
+  // needing `dict()`.
+  readonly dict = this.localeSvc.dict;
+
+  constructor() {
+    // Applied synchronously during construction so it lands in the
+    // server-rendered HTML on first paint, not after hydration (Trap 2).
+    this.apply(this.route.snapshot.paramMap.get('lang'));
+
+    this.route.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
+      this.apply(params.get('lang'));
+    });
+  }
+
+  private apply(rawLang: string | null): void {
+    const lang = normalizeLocale(rawLang);
+    this.localeSvc.set(lang);
+    this.document.documentElement.lang = lang;
+    this.document.documentElement.dir = dirFor(lang);
+  }
+
+  // Not a plain `href="#main"` navigation, deliberately (found the hard
+  // way — verified with a real click in a real browser, not just a code
+  // read): `src/index.html` sets `<base href="/">`, and per the HTML
+  // spec, a *fragment-only* href resolves against that base, not against
+  // the current page. On `/en`, the browser's native default action for
+  // `href="#main"` therefore targets `/#main` — a different path, not an
+  // in-page jump — which hits app.routes.ts's `{path:'', redirectTo:'ar'}`
+  // and silently reloads the visitor into Arabic. Handling the click
+  // ourselves and calling `.focus()` directly sidesteps href resolution
+  // entirely. The `href` attribute is kept for discoverability (so it
+  // still reads as a link, not a button) but is not a working fallback
+  // with JavaScript disabled — this whole app requires JS for routing
+  // regardless, so that's consistent with everything else here, not a
+  // regression specific to this link.
+  skipToMain(event: Event): void {
+    event.preventDefault();
+    this.document.getElementById('main')?.focus();
+  }
+}

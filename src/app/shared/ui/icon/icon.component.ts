@@ -1,0 +1,74 @@
+import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { DomSanitizer, type SafeHtml } from '@angular/platform-browser';
+
+/**
+ * Ported verbatim from homeafrican-site/src/05-core.js's `icon` object (the
+ * `svgi()` stroke-icon set, 24-grid). Replaces the Unicode-glyph
+ * placeholders (▶, 📄, ◆◈◇◉◐◑) used during the initial build — those render
+ * differently per platform/font and often fall back to emoji, breaking the
+ * premise that this is a port of an approved design, not a redesign.
+ */
+const STROKE_ICONS = {
+  audio: '<path d="M9 18V5l10-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="16" cy="16" r="3"/>',
+  video: '<rect x="2" y="5" width="14" height="14" rx="2.5"/><path d="M16 10.5 22 7v10l-6-3.5z"/>',
+  podcast: '<rect x="9" y="2" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4M8 22h8"/>',
+  image: '<rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="8.5" cy="9.5" r="1.8"/><path d="m4 17 5-5 4 4 3-2 4 4"/>',
+  doc: '<path d="M6 2h7l5 5v15H6z"/><path d="M13 2v5h5"/><path d="M9 13h6M9 17h4"/>',
+  users: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.7-4 3.4-6 6.5-6s5.8 2 6.5 6"/><path d="M17 5.5a3 3 0 0 1 0 6M18.5 20c-.3-2-.9-3.6-1.8-4.7"/>',
+  cal: '<rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+  plan: '<path d="M4 4h16v16H4z"/><path d="M8 12h8M8 8h8M8 16h5"/>',
+  chart: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+  shield: '<path d="M12 3l8 3.5V12c0 5-3.4 8.6-8 9.5C7.4 20.6 4 17 4 12V6.5z"/><path d="m9 12 2 2 4-4"/>',
+  globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.7 5.7 3.7 9S14.5 18.3 12 21c-2.5-2.7-3.7-5.7-3.7-9S9.5 5.7 12 3z"/>',
+  mail: '<rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="m3.5 7 8.5 6 8.5-6"/>',
+  heart: '<path d="M12 20s-7-4.3-7-9.3A4.2 4.2 0 0 1 12 8a4.2 4.2 0 0 1 7 2.7c0 5-7 9.3-7 9.3z"/>',
+  gear: '<circle cx="12" cy="12" r="3.2"/><path d="M19.5 12a7.5 7.5 0 0 0-.1-1.2l2-1.5-2-3.4-2.3 1a7.6 7.6 0 0 0-2-1.2L14.7 3H9.3l-.4 2.6a7.6 7.6 0 0 0-2 1.2l-2.3-1-2 3.4 2 1.5a7.5 7.5 0 0 0 0 2.5l-2 1.5 2 3.4 2.3-1a7.6 7.6 0 0 0 2 1.2l.4 2.6h5.4l.4-2.6a7.6 7.6 0 0 0 2-1.2l2.3 1 2-3.4-2-1.5c.1-.4.1-.8.1-1.3z"/>',
+  home: '<path d="M4 10.5 12 4l8 6.5V20H4z"/><path d="M10 20v-6h4v6"/>',
+  file: '<path d="M6 2h7l5 5v15H6z"/><path d="M13 2v5h5"/>',
+  msg: '<path d="M4 5h16v11H8l-4 4z"/>',
+  grid: '<rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/>',
+  tag: '<path d="M3 12V4h8l9 9-8 8z"/><circle cx="7.5" cy="7.5" r="1.3"/>',
+} as const;
+
+// play/pause are filled glyphs in the source, not part of the stroke set.
+const FILL_ICONS = {
+  play: '<path d="M8 5.5v13l11-6.5z"/>',
+  pause: '<rect x="7" y="5" width="4" height="14" rx="1"/><rect x="13" y="5" width="4" height="14" rx="1"/>',
+} as const;
+
+export type IconName = keyof typeof STROKE_ICONS | keyof typeof FILL_ICONS;
+
+// Runtime companion to the IconName type, for call sites that need to
+// validate a *string* against the set (plan C5) — about_items.icon comes
+// off the wire as a bare `string | null`, constrained by a backend column
+// check rather than by this union, so a value this app doesn't recognise
+// yet is a real possibility to guard against, not a type-system-only
+// concern.
+export const ICON_NAMES: ReadonlySet<IconName> = new Set([...Object.keys(STROKE_ICONS), ...Object.keys(FILL_ICONS)] as IconName[]);
+
+@Component({
+  selector: 'app-icon',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    @if (filled()) {
+      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" [innerHTML]="markup()"></svg>
+    } @else {
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" [innerHTML]="markup()"></svg>
+    }
+  `,
+})
+export class IconComponent {
+  private readonly sanitizer = inject(DomSanitizer);
+
+  readonly name = input.required<IconName>();
+
+  readonly filled = computed(() => this.name() === 'play' || this.name() === 'pause');
+
+  // The icon set is a fixed, hand-authored constant (never user data), so
+  // bypassing sanitization here is for embedding trusted static markup —
+  // not the same class of concern as D-12's provider-iframe rule.
+  readonly markup = computed<SafeHtml>(() => {
+    const raw = (STROKE_ICONS as Record<string, string>)[this.name()] ?? (FILL_ICONS as Record<string, string>)[this.name()] ?? '';
+    return this.sanitizer.bypassSecurityTrustHtml(raw);
+  });
+}

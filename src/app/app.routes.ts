@@ -1,0 +1,112 @@
+import { Routes, UrlMatchResult, UrlSegment } from '@angular/router';
+import { ShellComponent } from './layout/shell/shell.component';
+import { langGuard } from './core/lang.guard';
+import { homeResolver } from './features/home/home.resolver';
+
+/**
+ * A custom matcher, not `path: ':lang'` (plan L4/D9), because a plain
+ * param route matches *any* value in that position — including a
+ * top-level typo like `/nonsense` or `/wp-admin` — and Angular's router
+ * only backtracks to try a sibling route on a genuine pattern mismatch,
+ * never because a guard on the already-matched route later redirects
+ * elsewhere. With `path: ':lang'`, langGuard's own redirect-preserving-
+ * path fallback (lang.guard.ts) was the only thing standing between a
+ * bogus top-level path and a real 404, and it always redirects — so
+ * `/nonsense` silently became an HTTP 200 home page, invisible to a
+ * crawler or uptime check (this app's own soft-404 bug, and the reason a
+ * plain `{path:'**',redirectTo:'ar'}` sibling below it was, in practice,
+ * unreachable: `:lang` had already claimed the match before the router
+ * ever got to it).
+ *
+ * This matcher only lets a segment through when it's shaped like an
+ * attempted locale code (exactly two letters) — 'ar'/'en' obviously, but
+ * also a wrong-but-plausible one like 'fr', so langGuard's
+ * redirect-preserving-path behaviour still applies to it exactly as
+ * intended ("/fr/library/audios should land on /ar/library/audios, not
+ * just /ar"). Anything that isn't even shaped like a locale attempt
+ * fails to match here — at the *pattern* level, not a guard — so the
+ * router correctly backtracks to the sibling `**` route below, which
+ * renders a genuine 404 instead of a silent redirect.
+ */
+export function langSegmentMatcher(segments: UrlSegment[]): UrlMatchResult | null {
+  const first = segments[0];
+  if (!first || !/^[a-z]{2}$/i.test(first.path)) return null;
+  return { consumed: [first], posParams: { lang: first } };
+}
+
+export const routes: Routes = [
+  { path: '', pathMatch: 'full', redirectTo: 'ar' },
+  // Plan B0: must sit here, before langSegmentMatcher and well before the
+  // trailing `**` catch-all further down — that bare `**` would otherwise
+  // swallow every `/admin/*` request. `langSegmentMatcher` itself cannot
+  // match 'admin' (5 letters, the matcher requires exactly 2), so there is
+  // no ordering conflict with it either way, but a route appended AFTER
+  // the last `**` in this array would never be reached at all.
+  //
+  // Deliberately not nested under `ShellComponent` and does not inherit
+  // `resolve: { home: homeResolver }` (the parent route below sets that,
+  // and `paramsInheritanceStrategy: 'always'` in app.config.ts would
+  // otherwise propagate it here too) — an admin navigation has no reason
+  // to block on a public /home fetch, and the admin route tree has its
+  // own layout, not the public header/footer.
+  {
+    path: 'admin',
+    loadChildren: () => import('./features/admin/admin.routes').then((m) => m.ADMIN_ROUTES),
+  },
+  {
+    matcher: langSegmentMatcher,
+    component: ShellComponent,
+    canActivate: [langGuard],
+    // Resolved once per shell activation (plan W2-3), not per page: the
+    // footer and gateway both need `SiteSettings`/`Channel[]` from /home on
+    // every route, and each used to fetch the whole payload independently
+    // — the footer on literally every page, duplicating the home page's
+    // own fetch of the exact same endpoint whenever they landed together.
+    // `withRouterConfig({ paramsInheritanceStrategy: 'always' })` in
+    // app.config.ts makes this visible to routed descendants too, so the
+    // home page's own resolve below was removed in favour of this one.
+    resolve: { home: homeResolver },
+    children: [
+      {
+        path: '',
+        loadComponent: () => import('./features/home/home.component').then((m) => m.HomeComponent),
+      },
+      {
+        path: 'gate',
+        loadComponent: () => import('./features/gateway/gate.component').then((m) => m.GateComponent),
+      },
+      {
+        path: 'library/:type',
+        loadComponent: () => import('./features/library/library-list.component').then((m) => m.LibraryListComponent),
+      },
+      {
+        path: 'governance/:sub/:id',
+        loadComponent: () => import('./features/governance/governance.component').then((m) => m.GovernanceComponent),
+      },
+      {
+        path: 'governance/:sub',
+        loadComponent: () => import('./features/governance/governance.component').then((m) => m.GovernanceComponent),
+      },
+      {
+        path: '**',
+        loadComponent: () => import('./features/not-found/not-found.component').then((m) => m.NotFoundComponent),
+      },
+    ],
+  },
+  // Reached for anything that doesn't even look like a locale attempt
+  // (langSegmentMatcher above) — a genuine top-level 404, not
+  // `redirectTo: 'ar'` (plan L4/D9's fix). Same component tree
+  // (ShellComponent, so header/footer still render — footer.component.ts's
+  // `settings()?.` guards already handle the missing `home` resolve
+  // here) and the same NotFoundComponent, which sets a real 404 via
+  // RESPONSE_INIT and reads locale/dict from LocaleService directly
+  // rather than a route param, so it doesn't need `:lang` to be present.
+  // No `langGuard` here deliberately — this route has no `:lang` segment
+  // to validate, and redirecting a genuinely bad path to `/ar/<rest>`
+  // would just be a second soft-404 instead of a real one.
+  {
+    path: '**',
+    component: ShellComponent,
+    children: [{ path: '**', loadComponent: () => import('./features/not-found/not-found.component').then((m) => m.NotFoundComponent) }],
+  },
+];

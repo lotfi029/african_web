@@ -1,0 +1,416 @@
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, signal, untracked } from '@angular/core';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import { map } from 'rxjs';
+import { LocaleService } from '../../core/locale.service';
+import { ApiService } from '../../core/api.service';
+import { SeoService } from '../../core/seo.service';
+import { GOVERNANCE_PAGES, MEMBER_BODY_SLUGS, MEETING_BODY_SLUGS, DOCUMENT_CATEGORY_SLUGS, type GovSlug } from '../../core/nav-data';
+import { EmptyStateComponent } from '../../shared/ui/empty-state/empty-state.component';
+import { SideNavComponent, type SideNavEntry } from '../../shared/ui/side-nav/side-nav.component';
+import { ImgComponent } from '../../shared/ui/img/img.component';
+import { IconComponent } from '../../shared/ui/icon/icon.component';
+import { formatBytes, formatDate } from '../../core/format';
+import { messageFor } from '../../core/error-messages';
+import type { ApiError } from '../../core/interceptors/error.interceptor';
+import type {
+  DocumentsResponse,
+  GovDocCategorySlug,
+  HomePayload,
+  Meeting,
+  MeetingDetailResponse,
+  MeetingsResponse,
+  MembersResponse,
+} from '../../core/api-types.public';
+
+// Ad-hoc local shapes replaced with the hand-extended, contract-checked
+// ones from api-types.public.ts (plan C0) — MembersResponse,
+// MeetingsResponse, DocumentsResponse and MeetingDetailResponse now carry
+// total/page/limit (plan C7), and MeetingsResponse's items carry
+// `hasMinutes` (plan C4) instead of the always-null-on-this-route
+// `minutesAsset` this file used to read.
+
+type Loaded =
+  | { kind: 'members'; data: MembersResponse }
+  | { kind: 'meetings'; data: MeetingsResponse }
+  | { kind: 'meeting-detail'; data: MeetingDetailResponse }
+  | { kind: 'documents'; data: DocumentsResponse }
+  | { kind: 'loading' }
+  | { kind: 'error'; message: string }
+  | { kind: 'not-found' };
+
+@Component({
+  selector: 'app-governance',
+  imports: [EmptyStateComponent, SideNavComponent, ImgComponent, IconComponent, RouterLink],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <div class="ph">
+      <div class="wrap">
+        <nav class="crumbs">
+          <a [routerLink]="['/', locale()]">{{ dict().nav.home }}</a><span>/</span>
+          @if (loaded().kind === 'meeting-detail') {
+            <a [routerLink]="['/', locale(), 'governance', sub()]">{{ dict().gov[sub()] }}</a><span>/</span>
+            <span>{{ pageHeading() }}</span>
+          } @else {
+            <span>{{ dict().gov[sub()] }}</span>
+          }
+        </nav>
+        <h1>{{ pageHeading() }}</h1>
+        <p>{{ pageLede() }}</p>
+      </div>
+    </div>
+    <div class="wrap wrap-pad">
+      <div class="page">
+        <app-side-nav [entries]="sideNavEntries()" [ariaLabel]="dict().govPage.rail" />
+        @if (licenceNo(); as lic) {
+          <p class="side-lic">{{ dict().govPage.licNo }}: {{ lic }}</p>
+        }
+        <div>
+          @switch (loaded().kind) {
+            @case ('members') {
+              @let d = asMembers(loaded());
+              <p class="lede gov-lede">{{ d.body.description }}</p>
+              @if (!d.members.length) {
+                <app-empty-state [title]="dict().govPage.noMembers" />
+              } @else {
+                <div class="people">
+                  @for (m of d.members; track m.id) {
+                    <div class="person">
+                      <span class="av"><app-img [publicId]="m.photoAsset?.publicId" [alt]="m.photoAsset?.alt ?? m.name" [width]="m.photoAsset?.widthPx ?? null" [height]="m.photoAsset?.heightPx ?? null" sizes="46px" /></span>
+                      <span>
+                        <b>{{ m.name }}</b>
+                        <span>{{ m.role }}</span>
+                      </span>
+                    </div>
+                  }
+                </div>
+              }
+            }
+            @case ('meetings') {
+              @let d = asMeetings(loaded());
+              <p class="lede gov-lede">{{ d.body.description }}</p>
+              @if (!d.meetings.length) {
+                <app-empty-state [title]="dict().govPage.noMeetings" />
+              } @else {
+                @for (mt of d.meetings; track mt.id) {
+                  <a class="meet" [routerLink]="['/', locale(), 'governance', sub(), mt.id]">
+                    <div class="meta">
+                      <span>{{ dict().govPage.meetingNo }} {{ mt.meetingNo }}</span>
+                      <span class="date">{{ formatDate(mt.heldOn) }}</span>
+                      @if (mt.venue) {
+                        <span>{{ mt.venue }}</span>
+                      }
+                      @if (mt.hasMinutes) {
+                        <!-- hasMinutes, not minutesAsset (plan C4) — this
+                             list route never joins the asset relation, so
+                             minutesAsset is always null here; hasMinutes
+                             is the field that actually reflects whether
+                             minutes exist. The detail route below (line
+                             ~116) is the one place minutesAsset is real. -->
+                        <span class="mins"><app-icon name="doc" />{{ dict().govPage.minutes }}</span>
+                      }
+                    </div>
+                    <h3>{{ mt.title }}</h3>
+                    @if (mt.summary) {
+                      <p>{{ mt.summary }}</p>
+                    }
+                  </a>
+                }
+              }
+            }
+            @case ('meeting-detail') {
+              @let d = asMeetingDetail(loaded());
+              <div class="kv">
+                <div><b>{{ d.meeting.attendeesCount }}/{{ d.meeting.totalMembers }}</b>{{ dict().govPage.attend }}</div>
+                <div><b>{{ quorumPct(d.meeting) }}%</b>{{ dict().govPage.quorum }}</div>
+              </div>
+              @if (d.meeting.resolutions) {
+                <div class="prose" [innerHTML]="d.meeting.resolutions"></div>
+              }
+              @if (d.meeting.minutesAsset; as asset) {
+                <p class="mt-16"><a class="doc dl" [href]="fileUrl(asset.publicId)">{{ dict().govPage.dlPdf }}</a></p>
+              }
+              @if (d.attachments.length) {
+                <div class="atts mt-16">
+                  @for (att of d.attachments; track att.id) {
+                    <div class="att">
+                      <!-- .atts is a 2-col grid below 640px, 3-col from
+                           640px up (components.css) — one tier short of
+                           <app-img>'s card-grid default, which adds a
+                           4th column at 980px this layout never does. -->
+                      <span class="pv"><app-img [publicId]="att.asset.publicId" [alt]="att.asset.alt ?? ''" [width]="att.asset.widthPx" [height]="att.asset.heightPx" sizes="(min-width: 640px) 33vw, 50vw" /></span>
+                      @if (att.caption) {
+                        <span class="in"><b>{{ att.caption }}</b></span>
+                      }
+                    </div>
+                  }
+                </div>
+              }
+            }
+            @case ('documents') {
+              @let d = asDocuments(loaded());
+              @if (!d.documents.length) {
+                <app-empty-state [title]="dict().govPage.noDocs" />
+              } @else {
+                <div class="docs">
+                  @for (doc of d.documents; track doc.id; let i = $index) {
+                    @if (doc.asset; as asset) {
+                      <a class="doc" [href]="fileUrl(asset.publicId)" target="_blank" rel="noopener">
+                        <span class="ix">{{ i + 1 }}</span>
+                        <span class="ic"><app-icon name="doc" /></span>
+                        <span>
+                          <span class="t">{{ doc.title }}</span>
+                          <span class="m">{{ doc.effectiveOn ? formatDate(doc.effectiveOn) : (doc.year ?? doc.version ?? '') }} · {{ formatBytes(asset.sizeBytes) }}</span>
+                        </span>
+                        <span class="dl">{{ dict().govPage.dlPdf }} ↓</span>
+                      </a>
+                    } @else {
+                      <span class="doc pending">
+                        <span class="ix">{{ i + 1 }}</span>
+                        <span class="ic"><app-icon name="doc" /></span>
+                        <span>
+                          <span class="t">{{ doc.title }}</span>
+                          <span class="m">{{ doc.effectiveOn ? formatDate(doc.effectiveOn) : (doc.year ?? doc.version ?? '') }}</span>
+                        </span>
+                        <span class="dl">{{ dict().govPage.pending }}</span>
+                      </span>
+                    }
+                  }
+                </div>
+              }
+              <div class="mt-40">
+                <h2 class="h2 h2-compact">{{ dict().govPage.articlesT }}</h2>
+                <app-empty-state [title]="dict().govPage.noArticles" />
+              </div>
+            }
+            @case ('not-found') {
+              <app-empty-state [title]="dict().notFound" />
+            }
+            @case ('error') {
+              <app-empty-state [title]="asError(loaded())" />
+            }
+            @default {
+              <p>…</p>
+            }
+          }
+        </div>
+      </div>
+    </div>
+  `,
+})
+export class GovernanceComponent {
+  private readonly route = inject(ActivatedRoute);
+  private readonly localeSvc = inject(LocaleService);
+  private readonly api = inject(ApiService);
+  private readonly seo = inject(SeoService);
+  private readonly destroyRef = inject(DestroyRef);
+
+  readonly dict = this.localeSvc.dict;
+  readonly locale = this.localeSvc.locale;
+  readonly formatDate = formatDate;
+  readonly formatBytes = formatBytes;
+
+  // FR-V-08: the licence number reached the footer but not here. Resolved
+  // once per shell activation (plan W2-3) — same `home` key footer.component.ts
+  // and gate.component.ts read, visible here via `paramsInheritanceStrategy:
+  // 'always'` since this is a routed descendant of `:lang`.
+  private readonly home = toSignal(this.route.data.pipe(map((d) => d['home'] as HomePayload | null)));
+  readonly licenceNo = computed(() => this.home()?.settings.licenceNo ?? null);
+
+  readonly sub = toSignal(this.route.paramMap.pipe(map((p) => (p.get('sub') as GovSlug) ?? 'governance')), {
+    initialValue: 'governance' as GovSlug,
+  });
+  readonly meetingId = toSignal(this.route.paramMap.pipe(map((p) => p.get('id'))), { initialValue: null as string | null });
+
+  readonly loaded = signal<Loaded>({ kind: 'loading' });
+
+  // Plan L3: a single `<h1>{{ dict().gov[sub()] }}` used to serve every
+  // case including meeting-detail, so the meeting's own title was never
+  // a heading anywhere on the page — even though the SEO title (setSeo,
+  // below) already used it. The breadcrumb above gets the same third
+  // level pointing back to the list.
+  readonly pageHeading = computed(() => {
+    const l = this.loaded();
+    return l.kind === 'meeting-detail' ? l.data.meeting.title : this.dict().gov[this.sub()];
+  });
+
+  // Plan L3: the lede below the heading used to be the list page's generic
+  // dict().govPage.lede unconditionally, even on the meeting-detail branch
+  // — the one place a meeting's own summary was already known and already
+  // preferred by the SEO description a few lines below (:319,
+  // `data.meeting.summary ?? dict.govPage.lede`). Same fallback, same place.
+  readonly pageLede = computed(() => {
+    const l = this.loaded();
+    return l.kind === 'meeting-detail' ? (l.data.meeting.summary ?? this.dict().govPage.lede) : this.dict().govPage.lede;
+  });
+
+  // FR-V-07 (plan C2): SideNavEntry.count has been rendered by
+  // side-nav.component.ts since it was added, with nothing populating it
+  // — /home's governance summary supplies all eight counts these pages
+  // need (four document categories, two member bodies, two meeting
+  // bodies), matching GOVERNANCE_PAGES's eight slugs exactly.
+  readonly sideNavEntries = computed<SideNavEntry[]>(() => {
+    const dict = this.dict();
+    const locale = this.locale();
+    const gov = this.home()?.governance;
+    let lastGroup: string | undefined;
+    return GOVERNANCE_PAGES.map((page) => {
+      const groupLabel =
+        page.group !== lastGroup ? (page.group === 'members' ? dict.govGroups.members : page.group === 'meetings' ? dict.govGroups.meetings : dict.govGroups.docs) : undefined;
+      lastGroup = page.group;
+      return { routerLink: ['/', locale, 'governance', page.slug], label: dict.gov[page.slug], group: groupLabel, count: this.countFor(page.slug, gov) };
+    });
+  });
+
+  private countFor(slug: GovSlug, gov: HomePayload['governance'] | undefined): number | undefined {
+    if (!gov) return undefined; // /home not resolved yet — badge stays hidden rather than showing a stale 0
+    const memberBody = MEMBER_BODY_SLUGS[slug];
+    if (memberBody) return gov.members[memberBody];
+    const meetingBody = MEETING_BODY_SLUGS[slug];
+    if (meetingBody) return gov.meetings[meetingBody];
+    if (DOCUMENT_CATEGORY_SLUGS.has(slug)) return gov.documents.byCategory[slug as GovDocCategorySlug] ?? 0;
+    return undefined;
+  }
+
+  constructor() {
+    effect(() => {
+      const sub = this.sub();
+      const id = this.meetingId();
+      untracked(() => this.load(sub, id));
+    });
+  }
+
+  private load(sub: GovSlug, meetingId: string | null): void {
+    this.loaded.set({ kind: 'loading' });
+
+    // This component is reused (not destroyed) across every /governance/:sub
+    // route on the same config, so a slower response for a sub-page the
+    // visitor has since navigated away from can still land after a faster
+    // one for the current page — takeUntilDestroyed only guards the
+    // destroy case, not a mid-flight param change (H3). Each handler below
+    // re-checks that its own (sub, meetingId) still match the current
+    // route before writing `loaded()`, so a superseded response is simply
+    // dropped rather than overwriting the right page with the wrong data.
+
+    if (MEMBER_BODY_SLUGS[sub]) {
+      const bodySlug = MEMBER_BODY_SLUGS[sub];
+      this.api
+        .get<MembersResponse>(`/governance/bodies/${bodySlug}/members`)
+        .pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe({
+          next: (data) => {
+            if (sub !== this.sub() || meetingId !== this.meetingId()) return;
+            this.loaded.set({ kind: 'members', data });
+          },
+          error: (err: ApiError) => {
+            if (sub !== this.sub() || meetingId !== this.meetingId()) return;
+            this.setLoadError(err);
+          },
+        });
+      this.setSeo(sub);
+      return;
+    }
+
+    if (MEETING_BODY_SLUGS[sub]) {
+      if (meetingId) {
+        // Own SEO once the meeting loads (plan W1-3/W4-2) — this route
+        // previously had none of its own at all, only ever inheriting
+        // whatever the list page last set.
+        this.api
+          .get<MeetingDetailResponse>(`/governance/meetings/${meetingId}`)
+          .pipe(takeUntilDestroyed(this.destroyRef))
+          .subscribe({
+            next: (data) => {
+              if (sub !== this.sub() || meetingId !== this.meetingId()) return;
+              this.loaded.set({ kind: 'meeting-detail', data });
+              const dict = this.dict();
+              this.seo.set({
+                title: `${data.meeting.title} — ${dict.name}`,
+                description: data.meeting.summary ?? dict.govPage.lede,
+                path: `/governance/${sub}/${meetingId}`,
+                locale: this.locale(),
+              });
+            },
+            error: (err: ApiError) => {
+              if (sub !== this.sub() || meetingId !== this.meetingId()) return;
+              this.setLoadError(err);
+            },
+          });
+      } else {
+        const bodySlug = MEETING_BODY_SLUGS[sub];
+        this.api
+          .get<MeetingsResponse>(`/governance/bodies/${bodySlug}/meetings`)
+          .pipe(takeUntilDestroyed(this.destroyRef))
+          .subscribe({
+            next: (data) => {
+              if (sub !== this.sub() || meetingId !== this.meetingId()) return;
+              this.loaded.set({ kind: 'meetings', data });
+            },
+            error: (err: ApiError) => {
+              if (sub !== this.sub() || meetingId !== this.meetingId()) return;
+              this.setLoadError(err);
+            },
+          });
+        this.setSeo(sub);
+      }
+      return;
+    }
+
+    if (DOCUMENT_CATEGORY_SLUGS.has(sub)) {
+      this.api
+        .get<DocumentsResponse>(`/governance/documents/${sub}`)
+        .pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe({
+          next: (data) => {
+            if (sub !== this.sub() || meetingId !== this.meetingId()) return;
+            this.loaded.set({ kind: 'documents', data });
+          },
+          error: (err: ApiError) => {
+            if (sub !== this.sub() || meetingId !== this.meetingId()) return;
+            this.setLoadError(err);
+          },
+        });
+      this.setSeo(sub);
+      return;
+    }
+
+    this.loaded.set({ kind: 'not-found' });
+  }
+
+  // Every failure lands here rather than leaving `loaded()` stuck at
+  // `{kind:'loading'}` forever (plan W0-2) — the previous behaviour on any
+  // 4xx/5xx from these five endpoints.
+  private setLoadError(err: ApiError): void {
+    this.loaded.set({ kind: 'error', message: err.uiMessage ?? messageFor(undefined, this.locale()) });
+  }
+
+  private setSeo(sub: GovSlug): void {
+    const dict = this.dict();
+    this.seo.set({ title: `${dict.gov[sub]} — ${dict.name}`, description: dict.govPage.lede, path: `/governance/${sub}`, locale: this.locale() });
+  }
+
+  quorumPct(meeting: Meeting): number {
+    return meeting.totalMembers ? Math.round((meeting.attendeesCount / meeting.totalMembers) * 100) : 0;
+  }
+
+  fileUrl(publicId: string): string {
+    return this.api.fileUrl(publicId, 'full');
+  }
+
+
+  asMembers(l: Loaded): MembersResponse {
+    return (l as { kind: 'members'; data: MembersResponse }).data;
+  }
+  asMeetings(l: Loaded): MeetingsResponse {
+    return (l as { kind: 'meetings'; data: MeetingsResponse }).data;
+  }
+  asMeetingDetail(l: Loaded): MeetingDetailResponse {
+    return (l as { kind: 'meeting-detail'; data: MeetingDetailResponse }).data;
+  }
+  asDocuments(l: Loaded): DocumentsResponse {
+    return (l as { kind: 'documents'; data: DocumentsResponse }).data;
+  }
+  asError(l: Loaded): string {
+    return (l as { kind: 'error'; message: string }).message;
+  }
+}

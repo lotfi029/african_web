@@ -1,0 +1,335 @@
+// Hand-written (not generated — see plan correction 2): africa_api's openapi.json
+// has no response schemas on any public GET endpoint. These interfaces match
+// exactly what the backend's LocaleInterceptor produces at runtime: every
+// `*Ar`/`*En` field pair is collapsed into one bare field (English when
+// non-empty, else Arabic fallback). Verified directly against
+// locale.interceptor.ts, home.service.ts, library-public.controller.ts, and
+// the governance/documents controllers.
+
+export type Locale = 'ar' | 'en';
+export type MediaAssetKind = 'image' | 'pdf';
+export type MediaVariantLabel = 'thumb' | 'card' | 'full';
+export type LibraryItemType = 'audio' | 'video' | 'podcast' | 'image'; // singular — DB enum
+export type LibrarySlug = 'audios' | 'videos' | 'podcasts' | 'images'; // plural — URL segment
+export type ProviderSourceType = 'youtube' | 'soundcloud' | 'spotify' | 'upload' | 'link';
+export type LangDirection = 'ltr' | 'rtl';
+
+export interface MediaAsset {
+  id: string;
+  publicId: string;
+  kind: MediaAssetKind;
+  mimeType: string;
+  sizeBytes: number;
+  widthPx: number | null;
+  heightPx: number | null;
+  alt: string | null;
+}
+
+export interface Language {
+  id: string;
+  code: string;
+  name: string;
+  nativeName: string;
+  direction: LangDirection;
+  url: string | null;
+  sortOrder: number;
+}
+
+export interface SiteSettings {
+  id: string;
+  licenceNo: string | null;
+  authority: string | null;
+  foundedYear: string | null;
+  heroTitle: string;
+  tagline: string;
+  ctaLabel: string | null;
+  videoTitle: string | null;
+  introSourceUrl: string | null;
+  introSourceType: ProviderSourceType | null;
+  introEmbedUrl: string | null;
+  gateTitle: string | null;
+  gateLede: string | null;
+}
+
+export interface Stat {
+  id: string;
+  value: string;
+  label: string;
+  sub: string | null;
+  sortOrder: number;
+}
+
+export type AboutItemKind = 'goal' | 'mission' | 'value' | 'feature';
+export interface AboutItem {
+  id: string;
+  kind: AboutItemKind;
+  title: string;
+  body: string | null;
+  sortOrder: number;
+  // Verified live on /home (plan C0): a token from IconComponent's IconName
+  // set (icon.component.ts), or null. Typed as `string`, not `IconName`
+  // itself — the backend column is constrained by a check, not by this
+  // frontend's own union, so an icon name added to one without the other
+  // should degrade at the call site (features.component.ts) rather than
+  // fail to compile here. Every seed row has this null today.
+  icon: string | null;
+}
+
+export interface Product {
+  id: string;
+  slug: string;
+  title: string;
+  summary: string | null;
+  priceSar: string | null;
+  imageAsset: MediaAsset | null;
+  sortOrder: number;
+}
+
+export interface Partner {
+  id: string;
+  name: string;
+  brief: string | null;
+  logoAsset: MediaAsset | null;
+  url: string | null;
+  sortOrder: number;
+}
+
+export type ChannelType = 'phone' | 'whatsapp' | 'email' | 'address' | 'hours' | 'social';
+export interface Channel {
+  id: string;
+  type: ChannelType;
+  label: string;
+  value: string | null;
+  url: string | null;
+  // Unlike coverAsset/imageAsset/logoAsset/photoAsset elsewhere, this
+  // relation isn't joined on /home — only the raw FK column comes back.
+  // Caught by scripts/check-contract.mjs; nothing in the app reads this
+  // field today, but the type was wrong.
+  iconAssetId: string | null;
+  sortOrder: number;
+}
+
+export interface LibraryItem {
+  id: string;
+  type: LibraryItemType;
+  slug: string;
+  title: string;
+  nativeTitle: string | null;
+  description: string | null;
+  languageCode: string;
+  // Not joined on the list endpoint (GET /library/:type) — only on the
+  // single-item detail endpoint (bySlug). Never read `.language` from a list
+  // response; use a `code -> direction` lookup built from GET /languages
+  // instead (plan correction 12).
+  language?: Language;
+  presenter: string | null;
+  series: string | null;
+  episodeNo: number | null;
+  durationSeconds: number | null;
+  publishedOn: string | null;
+  coverAsset: MediaAsset | null;
+  sourceType: ProviderSourceType;
+  /**
+   * Present on the wire (the entity is serialized wholesale, not through an
+   * allowlisting DTO — a minor backend follow-up worth flagging), but never
+   * build an iframe from it: use `embedUrl` only (D-12).
+   */
+  sourceUrl: string | null;
+  embedUrl: string | null;
+  isAvailable: boolean;
+}
+
+export interface Paginated<T> {
+  data: T[];
+  total: number;
+  page: number;
+  limit: number;
+}
+
+export interface GovernanceBody {
+  id: string;
+  slug: string;
+  name: string;
+  description: string | null;
+}
+
+export interface BodyMember {
+  id: string;
+  bodyId: string;
+  name: string;
+  role: string;
+  photoAsset: MediaAsset | null;
+  // Verified live on /home (plan C0) — added on the backend since
+  // check-contract.mjs's original header comment said it "doesn't exist";
+  // that comment is now stale (removed there in the same change as this).
+  termFromYear: string | null;
+}
+
+export interface Meeting {
+  id: string;
+  bodyId: string;
+  meetingNo: number;
+  title: string;
+  heldOn: string;
+  venue: string | null;
+  attendeesCount: number;
+  totalMembers: number;
+  summary: string | null;
+  // Sanitised HTML only on GET /governance/meetings/:id — raw/untouched on
+  // the list endpoint (plan correction 7). Never bind list-response
+  // `resolutions` as trusted HTML.
+  resolutions: string | null;
+  minutesAsset: MediaAsset | null;
+  meetingYear: string;
+}
+
+export interface MeetingAttachment {
+  id: string;
+  meetingId: string;
+  asset: MediaAsset;
+  caption: string | null;
+  sortOrder: number;
+}
+
+// GET /governance/bodies/:slug/meetings — the LIST route never joins
+// minutesAsset (governance.controller.ts has no `relations` there), so
+// it's always null on this shape; hasMinutes is the only truthful signal
+// there (plan C4). A separate interface extending Meeting, not a widened
+// Meeting itself, so the distinction is a compile error at the one call
+// site (governance.component.ts) that used to read the always-null field
+// instead. GET /governance/meetings/:id is the only route where
+// minutesAsset is real — that one still returns a bare Meeting.
+export interface MeetingListItem extends Meeting {
+  hasMinutes: boolean;
+}
+
+export type DocCategoryLayout = 'by_year' | 'by_order';
+export interface DocCategory {
+  id: string;
+  slug: string;
+  name: string;
+  layout: DocCategoryLayout;
+}
+
+export interface GovDocument {
+  id: string;
+  categoryId: string;
+  title: string;
+  year: string | null;
+  version: string | null;
+  effectiveOn: string | null;
+  asset: MediaAsset | null;
+  downloadCount: number;
+  sortOrder: number;
+}
+
+// The three governance list routes' response envelopes (plan C0/C7),
+// verified live. Additive since the plan this replaces (`{body, members}`
+// etc. with no pagination): total/page/limit were added as *siblings*,
+// not a `{data,total,page,limit}` rewrap, specifically so the existing
+// `{body, members}`/`{body, meetings}` shape kept working — see the
+// backend's own governance.controller.ts class doc comment. Note
+// documents uses `category`, not `body` — the one asymmetry between the
+// three that's easy to get wrong by pattern-matching the other two.
+export interface MembersResponse {
+  body: GovernanceBody;
+  members: BodyMember[];
+  total: number;
+  page: number;
+  limit: number;
+}
+export interface MeetingsResponse {
+  body: GovernanceBody;
+  meetings: MeetingListItem[];
+  total: number;
+  page: number;
+  limit: number;
+}
+export interface DocumentsResponse {
+  category: DocCategory;
+  documents: GovDocument[];
+  total: number;
+  page: number;
+  limit: number;
+}
+export interface MeetingDetailResponse {
+  meeting: Meeting & { body?: GovernanceBody };
+  attachments: MeetingAttachment[];
+}
+
+export interface NewsItem {
+  id: string;
+  slug: string;
+  title: string;
+  excerpt: string | null;
+  body: string | null;
+  coverAsset: MediaAsset | null;
+  publishedOn: string;
+}
+
+// The four governance document category slugs (matches
+// nav-data.ts's DOCUMENT_CATEGORY_SLUGS) — kept local to this file rather
+// than imported from nav-data.ts, which is app-routing vocabulary, not a
+// wire shape. `Partial`: the backend only includes categories that
+// actually have rows, so a brand-new category with zero documents is
+// absent from the map rather than present at 0 (verified live: all four
+// happen to be present today, but nothing guarantees a fifth won't be
+// added without a corresponding document yet).
+export type GovDocCategorySlug = 'plans' | 'reports' | 'policies' | 'governance';
+
+export interface HomeGovernanceSummary {
+  documents: { total: number; byCategory: Partial<Record<GovDocCategorySlug, number>> };
+  members: { assembly: number; board: number };
+  meetings: { assembly: number; board: number };
+}
+
+export interface HomeFeatures {
+  donations: boolean;
+}
+
+export interface HomePayload {
+  settings: SiteSettings;
+  stats: Stat[];
+  aboutItems: Record<AboutItemKind, AboutItem[]>;
+  news: NewsItem[];
+  products: Product[];
+  partners: Partner[];
+  channels: Channel[];
+  languages: Language[];
+  library: {
+    counts: Record<LibraryItemType, number>;
+    latest: LibraryItem[];
+  };
+  // Verified live (plan C0): governance.documents.total is an exact
+  // COUNT(*), unlike hero.component.ts's old per-category forkJoin which
+  // summed `documents.length` off a paginated (limit 50) response and
+  // under-reported past 50 docs in a category.
+  governance: HomeGovernanceSummary;
+  features: HomeFeatures;
+}
+
+export interface ContactRequest {
+  fullName: string;
+  email: string;
+  phone?: string | null;
+  message: string;
+  /** Honeypot — CSS-hidden, never filled by a real visitor. */
+  website?: string;
+  formRenderedAt: number;
+}
+
+export interface ProblemDetails {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+  requestId: string;
+  [k: string]: unknown;
+}
+
+// GET /redirects/resolve?path= (plan C6) — 404 with ProblemDetails
+// (code: 'NOT_FOUND') when no row matches; verified live.
+export interface RedirectResolution {
+  toPath: string;
+  statusCode: number;
+}
