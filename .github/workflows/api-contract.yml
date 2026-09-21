@@ -1,0 +1,41 @@
+name: API contract
+
+# scripts/check-contract.mjs is a tripwire against the *live* backend: it
+# asserts that every key declared on the hand-written interfaces in
+# src/app/core/api-types.public.ts is still present on the real responses.
+# That makes it a check on the backend as much as on this repo, so it runs on
+# a schedule rather than on every push — a red run here usually means the API
+# changed under us, not that the last commit broke something.
+on:
+  schedule:
+    - cron: '0 6 * * *'
+  workflow_dispatch:
+    inputs:
+      api_origin:
+        description: 'Backend origin to check against'
+        required: false
+        default: 'https://api.darafrica.org'
+
+permissions:
+  contents: read
+
+jobs:
+  check-contract:
+    name: Check API contract
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      # The script has no dependencies beyond Node itself — no `npm ci` needed.
+      - name: Check contract
+        env:
+          # Falls back to the script's own default (https://api.darafrica.org)
+          # when neither the dispatch input nor the repo variable is set.
+          API_ORIGIN: ${{ inputs.api_origin || vars.API_ORIGIN }}
+        run: npm run check:contract

@@ -22,7 +22,9 @@
  * *detector*, not only a drift *alarm*.
  */
 
-const API_ORIGIN = process.env.API_ORIGIN ?? 'http://localhost:3900';
+// `||`, not `??`: CI passes this through as an empty string when the
+// repository variable is unset, and an empty origin is never meaningful.
+const API_ORIGIN = process.env.API_ORIGIN || 'https://api.darafrica.org';
 const BASE = `${API_ORIGIN}/api/v1`;
 
 // Plan B0: extends this script to the admin surface. Never hardcode real

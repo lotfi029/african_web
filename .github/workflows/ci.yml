@@ -1,0 +1,55 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+# A second push to the same branch makes the first one's result irrelevant.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    name: Build and test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - uses: actions/checkout@v4
+
+      # Node 24 matches the version this project is developed on. Angular 22
+      # also supports ^20.19 and ^22.12 — add them to a matrix here if this
+      # ever needs to be deployed onto an older runtime.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      # `ng test` builds the app under test first, so this is also the first
+      # place a template type error or a broken import shows up.
+      - name: Unit tests
+        run: npm test
+
+      # The production configuration, deliberately: it is the only one that
+      # enforces the bundle budgets in angular.json and the only one that
+      # bakes in the real src/site-config.ts (build:development swaps it for
+      # the loopback one via fileReplacements).
+      - name: Production build
+        run: npm run build
+
+      - name: Upload build output
+        uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist/african-web
+          retention-days: 7

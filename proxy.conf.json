@@ -1,4 +1,12 @@
 {
-  "/api": { "target": "https://api.darafrica.org", "secure": false },
-  "/files": { "target": "https://files.darafrica.org", "secure": false }
+  "/api": {
+    "target": "https://api.darafrica.org",
+    "changeOrigin": true,
+    "secure": true
+  },
+  "/files": {
+    "target": "https://api.darafrica.org",
+    "changeOrigin": true,
+    "secure": true
+  }
 }

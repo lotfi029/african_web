@@ -8,7 +8,7 @@ import { SITE_ORIGIN } from './site-config';
 import { LEGACY_REDIRECTS, UNCONFIRMED_LEGACY_KEYS } from './redirect-map';
 
 const browserDistFolder = join(import.meta.dirname, '../browser');
-const API_ORIGIN = process.env['API_ORIGIN'] ?? 'http://localhost:3900';
+const API_ORIGIN = process.env['API_ORIGIN'] ?? 'https://api.darafrica.org';
 // C6 (closing pass, 2026-09-19): a staging box built with the production
 // SITE_ORIGIN baked in (site-config.ts is a build-time constant, not an
 // env var — see that file) would otherwise publish production canonicals,
@@ -25,6 +25,18 @@ const SITE_STAGING = process.env['SITE_STAGING'] === '1';
 // transfer-cache's keys matching between server and client (see that
 // file for why).
 const PORT = Number(process.env['PORT']) || 4000;
+
+// True only when this file is the process entry point — i.e. the real
+// standalone Node server (`node dist/african-web/server/server.mjs`, or
+// the same file under PM2). Under `ng serve` this module is loaded by the
+// dev server's Vite SSR middleware instead, and `PORT` above is then a
+// number nothing is listening on: the dev server owns the port (4200 by
+// default), and *it* is what proxies /api (proxy.conf.json). The
+// self-referential Host override further down (plan B4) therefore has to
+// be gated on this — see the comment there. Computed once, at module
+// scope, so it and the `app.listen()` call at the bottom of this file
+// cannot disagree.
+const IS_STANDALONE_SERVER = isMainModule(import.meta.url) || !!process.env['pm_id'];
 
 const app = express();
 const angularApp = new AngularNodeAppEngine();
@@ -474,10 +486,28 @@ app.use((req, res, next) => {
   //
   // This also changes what @angular/ssr's own SSRF guard validates the
   // *page* request's host against (createWebRequestFromNodeRequest uses
-  // the same Host header for both), so '127.0.0.1' has to be in
-  // angular.json's build.options.security.allowedHosts too, or every
-  // render 400s with "Header \"host\" ... is not allowed" — verified by
-  // hitting that exact failure before adding it there.
+  // the same Host header for both), so '127.0.0.1' has to be allowed, or
+  // every render 400s with "Header \"host\" ... is not allowed" —
+  // verified by hitting that exact failure before allowing it. That
+  // allowlist is configured in *two* unrelated places, and only one of
+  // them applies at a time:
+  //
+  //   * `ng build` / the standalone server: angular.json's
+  //     build.options.security.allowedHosts, which is baked into
+  //     dist/.../angular-app-engine-manifest.mjs.
+  //   * `ng serve`: the dev-server builder *overwrites* that manifest's
+  //     allowedHosts wholesale with the serve target's own
+  //     `allowedHosts` option plus the dev-server host (see
+  //     @angular/build dev-server/vite/index.js), so the build-side list
+  //     is ignored there entirely and '127.0.0.1' has to be repeated
+  //     under angular.json's serve.options.allowedHosts as well.
+  //
+  // The override itself is gated on IS_STANDALONE_SERVER (see that
+  // constant): under `ng serve` there is nothing listening on PORT, so
+  // rewriting the host to 127.0.0.1:4000 would point every SSR-side
+  // HttpClient call at a closed port. Leaving the dev server's own host
+  // in place instead sends them back into the dev server, where
+  // proxy.conf.json forwards /api and /files to the real backend.
   //
   // Verified empirically (not just by reading the cache-eligibility
   // source) that this doesn't break the HTTP transfer-cache match between
@@ -489,7 +519,9 @@ app.use((req, res, next) => {
   // read_network_requests after hydration shows zero /api/v1/* calls.
   // app.config.server.ts's HTTP_TRANSFER_CACHE_ORIGIN_MAP is kept as a
   // defensive no-op in case that internal ordering ever changes.
-  req.headers.host = `127.0.0.1:${PORT}`;
+  if (IS_STANDALONE_SERVER) {
+    req.headers.host = `127.0.0.1:${PORT}`;
+  }
   angularApp
     .handle(req)
     .then(async (response) => {
@@ -545,7 +577,7 @@ app.use((req, res, next) => {
  * Start the server if this module is the main entry point, or it is ran via PM2.
  * The server listens on the port defined by the `PORT` environment variable, or defaults to 4000.
  */
-if (isMainModule(import.meta.url) || process.env['pm_id']) {
+if (IS_STANDALONE_SERVER) {
   app.listen(PORT, (error) => {
     if (error) {
       throw error;
