@@ -1,16 +1,22 @@
-import { AngularNodeAppEngine, createNodeRequestHandler, isMainModule, writeResponseToNodeResponse } from '@angular/ssr/node';
+import { AngularNodeAppEngine, createNodeRequestHandler, writeResponseToNodeResponse } from '@angular/ssr/node';
 import express from 'express';
 import helmet from 'helmet';
 import { createProxyMiddleware } from 'http-proxy-middleware';
 import { randomBytes } from 'node:crypto';
 import { join } from 'node:path';
-import { SITE_ORIGIN } from './site-config';
+import { environment } from './environments/environment';
 import { LEGACY_REDIRECTS, UNCONFIRMED_LEGACY_KEYS } from './redirect-map';
 
 const browserDistFolder = join(import.meta.dirname, '../browser');
-const API_ORIGIN = process.env['API_ORIGIN'] ?? 'https://api.darafrica.org';
+// The backend both proxies below forward to. A build-time constant from
+// src/environments/environment.ts rather than an env var: it has to agree
+// with what proxy.conf.mjs sends the dev server’s requests to and with
+// what scripts/check-contract.mjs asserts against, and one replaced file
+// is easier to keep honest than the same hostname typed into three
+// separate deploy scripts.
+const API_ORIGIN = environment.apiUrl;
 // C6 (closing pass, 2026-09-19): a staging box built with the production
-// SITE_ORIGIN baked in (site-config.ts is a build-time constant, not an
+// siteOrigin baked in (environment.production.ts is a build-time constant, not an
 // env var — see that file) would otherwise publish production canonicals,
 // hreflang alternates and a real sitemap to any crawler that finds it
 // before the domain answer and the association's content are in
@@ -26,17 +32,21 @@ const SITE_STAGING = process.env['SITE_STAGING'] === '1';
 // file for why).
 const PORT = Number(process.env['PORT']) || 4000;
 
-// True only when this file is the process entry point — i.e. the real
-// standalone Node server (`node dist/african-web/server/server.mjs`, or
-// the same file under PM2). Under `ng serve` this module is loaded by the
-// dev server's Vite SSR middleware instead, and `PORT` above is then a
-// number nothing is listening on: the dev server owns the port (4200 by
-// default), and *it* is what proxies /api (proxy.conf.json). The
-// self-referential Host override further down (plan B4) therefore has to
-// be gated on this — see the comment there. Computed once, at module
-// scope, so it and the `app.listen()` call at the bottom of this file
-// cannot disagree.
-const IS_STANDALONE_SERVER = isMainModule(import.meta.url) || !!process.env['pm_id'];
+// Whether this process is the real standalone Node server, rather than
+// this module loaded into the dev server by its Vite SSR middleware.
+//
+// Build-time, off the environment file, rather than the runtime
+// isMainModule(import.meta.url) check this used to be. Only a production
+// build emits a dist/.../server.mjs to run standalone in the first place,
+// so reading it from the same replaced file as everything else leaves one
+// answer to "which build is this" instead of two that can drift apart.
+//
+// It matters because PORT above is a number nothing is listening on under
+// the dev server: the dev server owns the port (4200 by default) and *it*
+// is what proxies /api (proxy.conf.mjs). The self-referential Host
+// override further down (plan B4) is gated on this — see the comment
+// there.
+const IS_STANDALONE_SERVER = environment.production;
 
 const app = express();
 const angularApp = new AngularNodeAppEngine();
@@ -70,6 +80,22 @@ if (SITE_STAGING) {
 // carries — replaced with the real per-request value further down, once
 // the rendered HTML text is in hand (plan W1-2b).
 const CSP_NONCE_PLACEHOLDER = '__CSP_NONCE__';
+
+// The two font preloads in src/index.html exist for the public site's
+// above-the-fold Arabic hero heading/body text, which the SSR render pays
+// off within the page's first paint. `/admin/**` is RenderMode.Client
+// (app.routes.server.ts) and never renders that Arabic hero content at
+// all, so every admin page load preloads two font files the browser then
+// never uses in time — Chrome surfaces this as a "preloaded but not used"
+// console warning on every single admin route, forever, for a resource
+// hint that only ever paid off on the public site. `index.html` is one
+// shared shell for both route trees, so stripping the tag is done here,
+// per response, rather than maintaining two build outputs. `[^>]*` on
+// both sides rather than an exact string match: Angular's build
+// normalizes `crossorigin` to `crossorigin=""`, which differs from the
+// raw attribute in the source file, and matching by `href` avoids caring
+// about that or any future attribute-order change.
+const FONT_PRELOAD_RE = /<link[^>]*rel="preload"[^>]*href="\/fonts\/ibm-plex-sans-arabic-(?:400|600)-arabic\.woff2"[^>]*>/g;
 
 // One random nonce per request, generated before helmet needs it (its CSP
 // directive functions below read it back off `res.locals`) and reused
@@ -133,7 +159,7 @@ app.use(
 /**
  * Proxy `/api` and `/files` straight through to the backend, ahead of
  * everything else. Two independent reasons this has to live here, not just
- * in `proxy.conf.json` (which only wires into `ng serve`):
+ * in `proxy.conf.mjs` (which only wires into `ng serve`):
  *
  * 1. A real browser hitting this Node process directly (no separate Nginx
  *    in front) needs `/api/v1/...` to actually reach the backend.
@@ -349,12 +375,12 @@ const STATIC_ROUTES = [
 const DEPLOY_TIME = new Date().toISOString();
 
 function localeUrl(locale: string, route: string): string {
-  return `${SITE_ORIGIN}/${locale}${route ? `/${route}` : ''}`;
+  return `${environment.siteOrigin}/${locale}${route ? `/${route}` : ''}`;
 }
 
 app.get('/sitemap.xml', (_req, res) => {
-  // C6: a staging box's SITE_ORIGIN is still the production value
-  // (site-config.ts is a build-time constant — see its own header
+  // C6: a staging box's environment.siteOrigin is still the production value
+  // (environment.siteOrigin is a build-time constant — see its own header
   // comment), so a real sitemap here would hand a crawler production URLs
   // to index off a box nobody has confirmed the domain for yet.
   if (SITE_STAGING) return res.status(404).end();
@@ -375,7 +401,7 @@ app.get('/sitemap.xml', (_req, res) => {
 
 app.get('/robots.txt', (_req, res) => {
   if (SITE_STAGING) return res.type('text/plain').send('User-agent: *\nDisallow: /\n');
-  return res.type('text/plain').send(`User-agent: *\nDisallow: /admin/\nSitemap: ${SITE_ORIGIN}/sitemap.xml\n`);
+  return res.type('text/plain').send(`User-agent: *\nDisallow: /admin/\nSitemap: ${environment.siteOrigin}/sitemap.xml\n`);
 });
 
 /**
@@ -428,6 +454,8 @@ app.get('/robots.txt', (_req, res) => {
 // accident.
 const UNHASHED_PUBLIC_ASSETS = new Set([
   'favicon.ico',
+  'favicon.svg',
+  'apple-touch-icon.png',
   'logo-sprite.svg',
   'fonts/ibm-plex-mono-400-latin.woff2',
   'fonts/ibm-plex-sans-arabic-400-arabic.woff2',
@@ -480,8 +508,8 @@ app.use((req, res, next) => {
   // call this process could serve itself over loopback. The /api proxy
   // above is already mounted on this same Express app, so pointing the
   // resolved origin at our own loopback address just short-circuits that
-  // detour. Nothing user-visible reads the request host — SITE_ORIGIN
-  // (site-config.ts) is a constant, used by both seo.service.ts and the
+  // detour. Nothing user-visible reads the request host — environment.siteOrigin
+  // (environments/environment.ts) is a constant, used by seo.service.ts and the
   // sitemap.
   //
   // This also changes what @angular/ssr's own SSRF guard validates the
@@ -507,7 +535,7 @@ app.use((req, res, next) => {
   // rewriting the host to 127.0.0.1:4000 would point every SSR-side
   // HttpClient call at a closed port. Leaving the dev server's own host
   // in place instead sends them back into the dev server, where
-  // proxy.conf.json forwards /api and /files to the real backend.
+  // proxy.conf.mjs forwards /api and /files to the real backend.
   //
   // Verified empirically (not just by reading the cache-eligibility
   // source) that this doesn't break the HTTP transfer-cache match between
@@ -560,7 +588,8 @@ app.use((req, res, next) => {
       // uses Angular's incremental/streaming SSR), so the response was
       // already a single complete document by the time `.handle()`
       // resolves; nothing streaming is lost in practice.
-      const html = await response.text();
+      let html = await response.text();
+      if (req.path === '/admin' || req.path.startsWith('/admin/')) html = html.replace(FONT_PRELOAD_RE, '');
       const headers = new Headers(response.headers);
       headers.delete('content-length'); // stale once the body is rewritten; let it be recomputed
       const finalResponse = new Response(html.replaceAll(CSP_NONCE_PLACEHOLDER, nonce), {

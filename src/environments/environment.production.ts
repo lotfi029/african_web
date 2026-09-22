@@ -1,0 +1,17 @@
+/**
+ * Production environment — swapped in for `environment.ts` by
+ * `angular.json`'s production build configuration (`fileReplacements`),
+ * which is `ng build`'s default. See `environment.ts` for what each key is
+ * for and why this pair replaced `src/site-config.ts`.
+ *
+ * DOMAIN CONFIRMED (2026-09-22): `darafrica.org`, per
+ * ../../docs/38-hostinger-shared-deployment-review.md §7 — the same
+ * registrable domain as `apiUrl` below, which the `ha_sid` session
+ * cookie's `sameSite:'strict'` (host-only, no `domain` attribute) requires.
+ * `angular.json`'s `allowedHosts` must agree with this value.
+ */
+export const environment = {
+  production: true,
+  apiUrl: 'https://api.darafrica.org',
+  siteOrigin: 'https://darafrica.org',
+};

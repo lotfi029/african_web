@@ -5,7 +5,22 @@
   <title>البيت الأفريقي | Home African</title>
   <base href="/">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <link rel="icon" type="image/x-icon" href="favicon.ico">
+  <!--
+    The brand mark on a teal tile, generated from the same geometry the
+    header lockup uses (#lg-mark-mono in public/logo-sprite.svg, which came
+    from ../../designs/logo/homeafrican-logo-horizontal.svg). The file that
+    used to sit at public/favicon.ico was the Angular CLI default, shipped
+    byte-for-byte since the project was scaffolded.
+
+    Order matters: browsers take the LAST icon link they understand, so the
+    .ico stays first as the fallback for anything that cannot read SVG, and
+    favicon.svg wins everywhere else. The .ico carries 16/32/48 so Windows
+    taskbar and bookmark bars each get a purpose-rendered size instead of a
+    downscaled one.
+  -->
+  <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
   <!--
     Self-hosted (plan W2-1 / NFR-01, NFR-09) — see src/styles/fonts.css for
     the full @font-face set. These two preloads are the only above-the-fold

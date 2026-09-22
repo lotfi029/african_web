@@ -63,7 +63,7 @@ const HOME_TITLE_KEY: Partial<Record<string, HomeSectionTitleKey>> = {
   template: `
     <div class="adm-h">
       <div>
-        <span class="where">homeafrican.com</span>
+        <span class="where">darafrica.org</span>
         <h1>{{ dict().admin.menu.overview }}</h1>
         <p>{{ dict().admin.note }}</p>
       </div>

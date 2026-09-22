@@ -3,7 +3,7 @@ import { provideServerRendering, withRoutes } from '@angular/ssr';
 import { HTTP_TRANSFER_CACHE_ORIGIN_MAP } from '@angular/common/http';
 import { appConfig } from './app.config';
 import { serverRoutes } from './app.routes.server';
-import { SITE_ORIGIN } from '../site-config';
+import { environment } from '../environments/environment';
 
 // Must match server.ts's PORT exactly — server.ts overrides the SSR
 // request's Host header to this same loopback origin (plan B4) so its own
@@ -26,7 +26,7 @@ const SSR_PORT = Number(process.env['PORT']) || 4000;
 const serverConfig: ApplicationConfig = {
   providers: [
     provideServerRendering(withRoutes(serverRoutes)),
-    { provide: HTTP_TRANSFER_CACHE_ORIGIN_MAP, useValue: { [`http://127.0.0.1:${SSR_PORT}`]: SITE_ORIGIN } },
+    { provide: HTTP_TRANSFER_CACHE_ORIGIN_MAP, useValue: { [`http://127.0.0.1:${SSR_PORT}`]: environment.siteOrigin } },
   ],
 };
 

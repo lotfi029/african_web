@@ -36,7 +36,7 @@
             "server": "src/main.server.ts",
             "outputMode": "server",
             "security": {
-              "allowedHosts": ["localhost", "127.0.0.1", "homeafrican.org", "www.homeafrican.org"]
+              "allowedHosts": ["localhost", "127.0.0.1", "darafrica.org", "www.darafrica.org"]
             },
             "ssr": {
               "entry": "src/server.ts"
@@ -44,6 +44,9 @@
           },
           "configurations": {
             "production": {
+              "fileReplacements": [
+                { "replace": "src/environments/environment.ts", "with": "src/environments/environment.production.ts" }
+              ],
               "budgets": [
                 {
                   "type": "initial",
@@ -61,10 +64,7 @@
             "development": {
               "optimization": false,
               "extractLicenses": false,
-              "sourceMap": true,
-              "fileReplacements": [
-                { "replace": "src/site-config.ts", "with": "src/site-config.dev.ts" }
-              ]
+              "sourceMap": true
             }
           },
           "defaultConfiguration": "production"
@@ -72,7 +72,7 @@
         "serve": {
           "builder": "@angular/build:dev-server",
           "options": {
-            "proxyConfig": "proxy.conf.json",
+            "proxyConfig": "proxy.conf.mjs",
             "allowedHosts": ["localhost", "127.0.0.1"]
           },
           "configurations": {

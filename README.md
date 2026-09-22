@@ -8,40 +8,81 @@ The numbered planning/decision/checklist docs referenced throughout this codebas
 `docs/35-…`, etc. — search comments for `docs/`) live one level up from this repo, at `../../docs/`,
 shared with the `africa_api` repo. There is no `docs/` directory inside `african_web` itself.
 
+## Configuration
+
+All build-time configuration lives in `src/environments/`, the standard
+Angular pair:
+
+| File | Used by | `fileReplacements` |
+| --- | --- | --- |
+| `environment.ts` | `ng serve`, `npm run watch`, `ng test` | the default |
+| `environment.production.ts` | `ng build` (production is its default configuration) | swapped in |
+
+Three keys, and both files must declare all three — a file replacement is
+not type-checked across the swap:
+
+- **`production`** — `src/server.ts` reads this as `IS_STANDALONE_SERVER`,
+  to tell the real Node server apart from this same module loaded into the
+  dev server.
+- **`apiUrl`** — `https://api.darafrica.org`. The backend that
+  `src/server.ts` proxies `/api` and `/files` to.
+- **`siteOrigin`** — the canonical public origin, for `core/seo.service.ts`
+  (canonical + hreflang tags) and for `sitemap.xml` / `robots.txt`.
+
+This replaced `src/site-config.ts` + `src/site-config.dev.ts`, which worked
+the other way round: production was the default and *development* was the
+replacement, so every local edit to the default file was a production SEO
+change. The Angular convention fails safe instead.
+
+Three runtime settings stay as process environment variables, because they
+are properties of the deployment rather than of the build:
+
+```bash
+PORT=4000 TRUST_PROXY_HOPS=1 SITE_STAGING=0 node dist/african-web/server/server.mjs
+```
+
+`SITE_STAGING=1` suppresses canonicals, hreflang and the real sitemap so a
+staging box cannot publish production URLs to a crawler.
+
 ## Backend
 
-The app talks to the API at **https://api.darafrica.org** through one relative
-prefix, `/api/v1` (see `src/app/core/api.service.ts` for why it is relative and
-never absolute). Three separate places forward that prefix, each covering a
-different way of running the app — change the origin in all three, or none:
+The app talks to the API at **https://api.darafrica.org** through one
+relative prefix, `/api/v1` (see `src/app/core/api.service.ts` for why it is
+relative and never absolute — the HTTP transfer cache only matches if the
+server and the browser ask for the same URL). Something has to give that
+relative path an origin, and which something depends on how the app runs:
 
 | Where | File | Applies to |
 | --- | --- | --- |
-| Dev server proxy | `proxy.conf.json` | `ng serve` (`npm start`) |
-| SSR/Express proxy | `src/server.ts` (`API_ORIGIN`) | `node dist/african-web/server/server.mjs` |
-| Contract tripwire | `scripts/check-contract.mjs` (`API_ORIGIN`) | `npm run check:contract` |
+| Dev server proxy | `proxy.conf.mjs` | `ng serve` (`npm start`) |
+| SSR/Express proxy | `src/server.ts`, from `environment.apiUrl` | `node dist/african-web/server/server.mjs` |
+| Contract tripwire | `scripts/check-contract.mjs`, `API_ORIGIN` env | `npm run check:contract` |
 
-The last two read the `API_ORIGIN` environment variable first, so a deploy can
-point at a different backend without a rebuild:
+Under `ng serve` the proxy covers both halves — the browser’s requests and
+the SSR pass’s own, which resolve against the dev server’s host and come
+back in through it. `src/server.ts` only rewrites the Host to loopback in a
+production build.
 
-```bash
-API_ORIGIN=https://api.darafrica.org PORT=4000 node dist/african-web/server/server.mjs
-```
+`/files/*` sits outside the `/api/v1` prefix on the backend and is proxied
+to the same origin (`files.darafrica.org` does not resolve).
 
-`/files/*` sits outside the `/api/v1` prefix on the backend and is proxied to the
-same origin.
+## Brand assets
 
-## Continuous integration
+Source logos live outside this repo, at `../../designs/logo/`:
+`homeafrican-logo-horizontal.svg` and `homeafrican-logo-vertical.svg`
+(2000×2000, brand teal `#304f50` and sand `#baa87e`).
 
-`.github/workflows/ci.yml` runs on every push and pull request to `main`:
-`npm ci`, `npm test`, then a production `npm run build` (the only configuration
-that enforces the bundle budgets), and uploads `dist/african-web` as an artifact.
+What ships in `public/` is derived from them, not copied:
 
-`.github/workflows/api-contract.yml` runs `npm run check:contract` against the
-live backend daily and on demand. It is deliberately not part of the
-push/PR gate: it asserts things about the *backend*, so a failure there usually
-means the API drifted, not that the last commit broke something. Override the
-target with the `API_ORIGIN` repository variable or the workflow-dispatch input.
+- `logo-sprite.svg` — `#lg-mark`, `#lg-text`, `#lg-text-mono`, referenced by
+  `<app-logo>` through `<use>`.
+- `favicon.ico` (16/32/48), `favicon.svg`, `apple-touch-icon.png` — the mark
+  in sand on a teal tile. The `.ico` that used to be here was the Angular
+  CLI default, byte-for-byte.
+
+All of them are in `UNHASHED_PUBLIC_ASSETS` in `src/server.ts`, which caps
+them at a 1-hour cache: `outputHashing` never fingerprints copied assets, so
+their URLs never change and a long cache would be unclearable.
 
 ## Development server
 

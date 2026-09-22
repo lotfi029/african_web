@@ -76,6 +76,24 @@ export class DialogComponent {
 
       if (isOpen) {
         this.wasOpen = true;
+        // A dialog nested inside another already-open one (the asset
+        // picker's own alt-edit dialog, opened while its picker dialog is
+        // still open, is exactly this case) can reach this point already
+        // carrying `inert`: while it was still closed, the OUTER dialog's
+        // own makeSiblingsInert() walk (below) saw it as just another
+        // sibling to isolate, with no way to know it was itself a dialog
+        // that would open later. That `inert` is only ever cleared by the
+        // dialog that SET it, on ITS OWN close — which for a still-open
+        // outer dialog never happens while this one is opening. Left
+        // alone, this dialog renders fully visible (the CSS transition
+        // has no idea `inert` exists) but is completely inert at the
+        // browser level: unclickable, untypeable, unfocusable, despite
+        // looking correct on screen. Clearing it off this dialog's own
+        // root, every time it opens, is a no-op when nothing set it and
+        // the fix when something did — cheaper and more robust than
+        // trying to have every ancestor dialog predict which siblings
+        // might open later and skip them.
+        this.box()?.nativeElement.closest('.modal')?.removeAttribute('inert');
         // Captured before moving focus into the dialog, so closing it can
         // put focus back exactly where the visitor triggered it from.
         this.restoreFocusTo = document.activeElement as HTMLElement | null;

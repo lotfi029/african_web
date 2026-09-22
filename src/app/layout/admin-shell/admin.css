@@ -177,6 +177,7 @@ html[dir=rtl] .adm-side .grp{letter-spacing:0;text-transform:none;font-family:va
 .thumb-box{width:92px;height:62px;border-radius:var(--r);overflow:hidden;background:var(--paper);border:1px solid var(--line);flex:none}
 .file-badge{display:grid;place-items:center;height:100%;font-size:.7rem}
 .img-preview{max-width:260px;margin-bottom:16px;border-radius:var(--r);overflow:hidden}
+.lightbox-img{max-width:100%;border-radius:var(--r2);overflow:hidden;text-align:center}
 .ul-indent{padding-inline-start:1.2em}
 
 /* ---- responsive collection table (plan B3's own decision) ----
@@ -253,7 +254,8 @@ html[dir=rtl] .adm-side .grp{letter-spacing:0;text-transform:none;font-family:va
 .drop{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border:2px dashed var(--line);border-radius:var(--r2);padding:28px 16px;text-align:center;cursor:pointer;color:var(--ink-2)}
 .drop input{display:none}
 .drop.over{border-color:var(--teal);background:var(--paper)}
-.mgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px}
+.drop.disabled{opacity:.55;cursor:default;pointer-events:none}
+.mgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,180px));gap:12px;justify-content:start}
 .masset{border:1px solid var(--line);border-radius:var(--r2);overflow:hidden;background:#fff;cursor:pointer;position:relative;text-align:start;padding:0;font:inherit;color:inherit}
 .masset:hover{border-color:rgba(48,79,80,.3)}
 .masset .pv{aspect-ratio:4/3;background:var(--paper);display:grid;place-items:center;overflow:hidden}

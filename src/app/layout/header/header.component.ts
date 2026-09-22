@@ -14,11 +14,11 @@ type DropdownName = 'library' | 'governance';
   template: `
     <header class="hdr" [class.scrolled]="scrolled()">
       <div class="wrap">
-        <a [routerLink]="['/', locale(), '']" class="logo-link">
+        <a [routerLink]="['/', locale()]" class="logo-link">
           <app-logo />
         </a>
         <nav class="nav" aria-label="Main">
-          <a [routerLink]="['/', locale(), '']">{{ dict().nav.home }}</a>
+          <a [routerLink]="['/', locale()]">{{ dict().nav.home }}</a>
           <div class="dd" [class.open]="openDropdown() === 'library'">
             <button
               type="button"
@@ -61,8 +61,8 @@ type DropdownName = 'library' | 'governance';
               <a [routerLink]="['/', locale(), 'governance', 'governance']">{{ dict().gov.governance }}</a>
             </div>
           </div>
-          <a [routerLink]="['/', locale(), '']" fragment="about">{{ dict().nav.about }}</a>
-          <a [routerLink]="['/', locale(), '']" fragment="contact">{{ dict().nav.contact }}</a>
+          <a [routerLink]="['/', locale()]" fragment="about">{{ dict().nav.about }}</a>
+          <a [routerLink]="['/', locale()]" fragment="contact">{{ dict().nav.contact }}</a>
         </nav>
         <div class="acts">
           <button class="lang" type="button" (click)="switchLocale()">{{ locale() === 'ar' ? 'EN' : 'عربي' }}</button>
@@ -80,7 +80,7 @@ type DropdownName = 'library' | 'governance';
       </div>
     </header>
     <div class="mnav" id="mobile-nav" [class.open]="mobileOpen()">
-      <a [routerLink]="['/', locale(), '']" (click)="mobileOpen.set(false)">{{ dict().nav.home }}</a>
+      <a [routerLink]="['/', locale()]" (click)="mobileOpen.set(false)">{{ dict().nav.home }}</a>
       <div class="grp">{{ dict().nav.library }}</div>
       @for (type of libraryTypes; track type) {
         <a [routerLink]="['/', locale(), 'library', type]" (click)="mobileOpen.set(false)">{{ dict().lib[type] }}</a>
@@ -90,8 +90,8 @@ type DropdownName = 'library' | 'governance';
         <a [routerLink]="['/', locale(), 'governance', page.slug]" (click)="mobileOpen.set(false)">{{ dict().gov[page.slug] }}</a>
       }
       <div class="grp">&nbsp;</div>
-      <a [routerLink]="['/', locale(), '']" fragment="about" (click)="mobileOpen.set(false)">{{ dict().nav.about }}</a>
-      <a [routerLink]="['/', locale(), '']" fragment="contact" (click)="mobileOpen.set(false)">{{ dict().nav.contact }}</a>
+      <a [routerLink]="['/', locale()]" fragment="about" (click)="mobileOpen.set(false)">{{ dict().nav.about }}</a>
+      <a [routerLink]="['/', locale()]" fragment="contact" (click)="mobileOpen.set(false)">{{ dict().nav.contact }}</a>
       <a [routerLink]="['/', locale(), 'gate']" (click)="mobileOpen.set(false)">{{ dict().nav.gate }}</a>
     </div>
   `,

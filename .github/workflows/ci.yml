@@ -42,8 +42,9 @@ jobs:
 
       # The production configuration, deliberately: it is the only one that
       # enforces the bundle budgets in angular.json and the only one that
-      # bakes in the real src/site-config.ts (build:development swaps it for
-      # the loopback one via fileReplacements).
+      # swaps in src/environments/environment.production.ts via
+      # fileReplacements, so it is the only one that exercises the real
+      # siteOrigin and the real apiUrl.
       - name: Production build
         run: npm run build
 

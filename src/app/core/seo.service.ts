@@ -1,7 +1,7 @@
 import { DOCUMENT } from '@angular/common';
 import { Injectable, inject } from '@angular/core';
 import { Meta, Title } from '@angular/platform-browser';
-import { SITE_ORIGIN } from '../../site-config';
+import { environment } from '../../environments/environment';
 import type { Locale } from './i18n-strings';
 
 export interface SeoInput {
@@ -25,10 +25,10 @@ export class SeoService {
   private readonly document = inject(DOCUMENT);
 
   set(input: SeoInput): void {
-    const canonical = `${SITE_ORIGIN}/${input.locale}${input.path}`;
+    const canonical = `${environment.siteOrigin}/${input.locale}${input.path}`;
     const altLocale: Locale = input.locale === 'ar' ? 'en' : 'ar';
-    const altHref = `${SITE_ORIGIN}/${altLocale}${input.path}`;
-    const defaultHref = `${SITE_ORIGIN}/${DEFAULT_LOCALE}${input.path}`;
+    const altHref = `${environment.siteOrigin}/${altLocale}${input.path}`;
+    const defaultHref = `${environment.siteOrigin}/${DEFAULT_LOCALE}${input.path}`;
 
     this.titleSvc.setTitle(input.title);
     this.setTag('name', 'description', input.description);

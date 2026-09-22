@@ -2,9 +2,11 @@ import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { LocaleService } from '../../../core/locale.service';
+import { ApiService } from '../../../core/api.service';
 import { AdminApiService } from '../../../core/admin-api.service';
 import { ToastService } from '../../../shared/ui/toast/toast.service';
 import { messageFor } from '../../../core/error-messages';
+import { formatBytes } from '../../../core/format';
 import type { ApiError } from '../../../core/interceptors/error.interceptor';
 import type { AdminMediaAsset } from '../../../core/api-types.admin';
 import { DialogComponent } from '../../../shared/ui/dialog/dialog.component';
@@ -35,8 +37,8 @@ interface AssetUsage {
       </div>
     </div>
     <div class="panel">
-      <label class="drop" [class.over]="dragOver()" (dragover)="onDragOver($event)" (dragleave)="dragOver.set(false)" (drop)="onDrop($event)">
-        <input type="file" accept="image/*,application/pdf" (change)="onFileInput($event)" />
+      <label class="drop" [class.disabled]="uploading()" [class.over]="dragOver()" (dragover)="onDragOver($event)" (dragleave)="dragOver.set(false)" (drop)="onDrop($event)">
+        <input type="file" accept="image/*,application/pdf" [disabled]="uploading()" (change)="onFileInput($event)" />
         <b>{{ dict().admin.dropImg }}</b>
         <span class="fs-82">{{ dict().admin.dropHint }}</span>
       </label>
@@ -47,10 +49,10 @@ interface AssetUsage {
     <div class="panel">
       <div class="mgrid">
         @for (asset of lookup.assets(); track asset.id) {
-          <div class="masset is-static">
-            <span class="kb">{{ asset.kind }}</span>
+          <div class="masset is-static" [title]="asset.originalName">
+            <span class="kb">{{ asset.kind === 'image' ? dict().admin.kindImage : dict().admin.kindPdf }}</span>
             @if (asset.kind === 'image' && !asset.altAr?.trim()) {
-              <span class="noalt">alt</span>
+              <span class="noalt">{{ dict().admin.altMissing }}</span>
             }
             <span class="pv">
               @if (asset.kind === 'image') {
@@ -60,11 +62,15 @@ interface AssetUsage {
               }
             </span>
             <span class="mt">
-              <b>{{ asset.originalName }}</b>
-              <span>{{ kb(asset.sizeBytes) }}</span>
+              <span><bdi dir="ltr">{{ formatBytes(asset.sizeBytes) }}</bdi></span>
               <span class="row g4 mt-6">
                 @if (asset.kind === 'image') {
-                  <button type="button" class="btn btn-quiet xs" (click)="openAlt(asset)">{{ dict().admin.fAlt }}</button>
+                  <button type="button" class="btn btn-quiet xs" (click)="viewTarget.set(asset)">{{ dict().admin.view }}</button>
+                } @else {
+                  <a class="btn btn-quiet xs" [href]="fileUrl(asset.publicId)" target="_blank" rel="noopener">{{ dict().admin.view }}</a>
+                }
+                @if (asset.kind === 'image') {
+                  <button type="button" class="btn btn-quiet xs" (click)="openAlt(asset)">{{ dict().admin.edit }}</button>
                 }
                 <button type="button" class="btn btn-danger xs" (click)="askDelete(asset)">{{ dict().admin.del }}</button>
               </span>
@@ -73,6 +79,14 @@ interface AssetUsage {
         }
       </div>
     </div>
+
+    <app-dialog [open]="viewTarget() !== null" [wide]="true" [heading]="dict().admin.view" (close)="viewTarget.set(null)">
+      @if (viewTarget(); as asset) {
+        <div class="lightbox-img">
+          <app-img [publicId]="asset.publicId" [alt]="asset.altAr" sizes="80vw" />
+        </div>
+      }
+    </app-dialog>
 
     <app-dialog [open]="altTarget() !== null" [heading]="dict().admin.fAlt" (close)="altTarget.set(null)">
       @if (altTarget(); as asset) {
@@ -116,6 +130,7 @@ interface AssetUsage {
 })
 export class AdminMediaLibraryComponent {
   private readonly localeSvc = inject(LocaleService);
+  private readonly publicApi = inject(ApiService);
   private readonly api = inject(AdminApiService);
   private readonly toast = inject(ToastService);
   private readonly destroyRef = inject(DestroyRef);
@@ -124,6 +139,8 @@ export class AdminMediaLibraryComponent {
   readonly dict = this.localeSvc.dict;
   readonly dragOver = signal(false);
   readonly uploading = signal(false);
+
+  readonly viewTarget = signal<AdminMediaAsset | null>(null);
 
   readonly altTarget = signal<AdminMediaAsset | null>(null);
   altAr = '';
@@ -136,8 +153,10 @@ export class AdminMediaLibraryComponent {
     this.lookup.ensureLoaded();
   }
 
-  kb(bytes: number): string {
-    return `${Math.round(bytes / 1024)} KB`;
+  readonly formatBytes = formatBytes;
+
+  fileUrl(publicId: string): string {
+    return this.publicApi.fileUrl(publicId, 'full');
   }
 
   onDragOver(event: DragEvent): void {
@@ -158,6 +177,7 @@ export class AdminMediaLibraryComponent {
   }
 
   private upload(file: File): void {
+    if (this.uploading()) return;
     if (/svg/i.test(file.type) || /\.svg$/i.test(file.name)) {
       this.toast.show(this.dict().admin.svgReject, true);
       return;

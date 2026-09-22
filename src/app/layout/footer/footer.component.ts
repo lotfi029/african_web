@@ -82,7 +82,7 @@ import type { HomePayload } from '../../core/api-types.public';
           </div>
           <div>
             <h4>{{ dict().footer.quick }}</h4>
-            <a [routerLink]="['/', locale(), '']">{{ dict().nav.home }}</a>
+            <a [routerLink]="['/', locale()]">{{ dict().nav.home }}</a>
             @for (type of libraryTypes; track type) {
               <a [routerLink]="['/', locale(), 'library', type]">{{ dict().lib[type] }}</a>
             }

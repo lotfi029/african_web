@@ -39,7 +39,7 @@ type Section = 'hero' | 'gate' | 'general';
     <div class="adm-h">
       <div>
         <h1>{{ heading() }}</h1>
-        <p>homeafrican.com</p>
+        <p>darafrica.org</p>
       </div>
     </div>
     @if (loaded()) {

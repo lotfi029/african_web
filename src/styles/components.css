@@ -50,9 +50,9 @@
 .btn-ghost{background:#fff;color:var(--teal);border-color:var(--line)}
 .btn-ghost:hover{border-color:var(--teal)}
 .btn-dark{background:#fff;color:var(--teal-900)}
-.btn-quiet{background:var(--paper);color:var(--ink)}
+.btn-quiet{background:var(--paper);color:var(--ink);border-color:var(--line)}
 .btn-quiet:hover{background:var(--line-2)}
-.btn-danger{background:none;color:var(--danger)}
+.btn-danger{background:none;color:var(--danger);border-color:var(--line)}
 .btn-danger:hover{background:#FBEFEE}
 .btn.sm{padding:8px 15px;font-size:.9rem}
 .btn.xs{padding:5px 11px;font-size:.82rem}

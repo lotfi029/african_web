@@ -22,6 +22,8 @@
  * *detector*, not only a drift *alarm*.
  */
 
+// Kept in step with `apiUrl` in src/environments/environment.ts by hand —
+// this is plain Node ESM and cannot import the TypeScript environment.
 // `||`, not `??`: CI passes this through as an empty string when the
 // repository variable is unset, and an empty origin is never meaningful.
 const API_ORIGIN = process.env.API_ORIGIN || 'https://api.darafrica.org';

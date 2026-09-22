@@ -46,29 +46,64 @@ export type IconName = keyof typeof STROKE_ICONS | keyof typeof FILL_ICONS;
 // concern.
 export const ICON_NAMES: ReadonlySet<IconName> = new Set([...Object.keys(STROKE_ICONS), ...Object.keys(FILL_ICONS)] as IconName[]);
 
+// The two wrappers the icon markup above gets dropped into. Kept as
+// strings rather than as a template `<svg>` element for the reason spelled
+// out on `markup` below.
+const STROKE_OPEN =
+  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">';
+const FILL_OPEN = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">';
+
 @Component({
   selector: 'app-icon',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `
-    @if (filled()) {
-      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" [innerHTML]="markup()"></svg>
-    } @else {
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" [innerHTML]="markup()"></svg>
-    }
-  `,
+  // The whole `<svg>` is written into the *host* element, and the template
+  // is empty. This is not a style choice — it is the only arrangement that
+  // survives server-side rendering.
+  //
+  // This component used to render `<svg [innerHTML]="markup()">` with just
+  // the inner `<path>`/`<circle>`/`<rect>` markup bound onto it. In the
+  // browser that works; under SSR it throws `Error: NotYetImplemented` on
+  // every single icon, once per render. domino (the DOM
+  // @angular/platform-server renders into) only implements the `innerHTML`
+  // *setter* on `HTMLElement`; every other element — including everything
+  // in the SVG namespace — inherits `Element.prototype.innerHTML`, whose
+  // setter is domino's `nyi` stub. Angular catches the throw per view, so
+  // the page still returned 200 and the icons appeared after hydration —
+  // which is exactly why it went unnoticed: the server HTML contained a
+  // bare self-closing `<svg viewBox="0 0 24 24" .../>` with no children at
+  // all. Every icon was missing from the first paint, from the no-JS
+  // rendering, and from anything a crawler sees.
+  //
+  // The host element is `<app-icon>`, an unknown tag, which domino creates
+  // as an `HTMLUnknownElement` — an `HTMLElement` subclass, so the real
+  // setter applies — and its HTML fragment parser applies the standard
+  // foreign-content rules, putting the `<svg>` and its children in the SVG
+  // namespace correctly. Verified against domino directly, not assumed.
+  //
+  // The resulting DOM is `app-icon > svg > path`, byte-for-byte what the
+  // previous template produced in the browser, so nothing downstream
+  // (`.ic > svg` and friends in styles/components.css) sees a change.
+  host: { '[innerHTML]': 'markup()' },
+  template: '',
 })
 export class IconComponent {
   private readonly sanitizer = inject(DomSanitizer);
 
   readonly name = input.required<IconName>();
 
-  readonly filled = computed(() => this.name() === 'play' || this.name() === 'pause');
+  private readonly filled = computed(() => this.name() === 'play' || this.name() === 'pause');
 
   // The icon set is a fixed, hand-authored constant (never user data), so
   // bypassing sanitization here is for embedding trusted static markup —
-  // not the same class of concern as D-12's provider-iframe rule.
+  // not the same class of concern as D-12's provider-iframe rule. It also
+  // has to be bypassed rather than merely trusted: Angular's HTML sanitizer
+  // strips SVG elements outright.
   readonly markup = computed<SafeHtml>(() => {
-    const raw = (STROKE_ICONS as Record<string, string>)[this.name()] ?? (FILL_ICONS as Record<string, string>)[this.name()] ?? '';
-    return this.sanitizer.bypassSecurityTrustHtml(raw);
+    const name = this.name();
+    const inner =
+      (STROKE_ICONS as Record<string, string>)[name] ?? (FILL_ICONS as Record<string, string>)[name] ?? '';
+    if (!inner) return this.sanitizer.bypassSecurityTrustHtml('');
+    const open = this.filled() ? FILL_OPEN : STROKE_OPEN;
+    return this.sanitizer.bypassSecurityTrustHtml(`${open}${inner}</svg>`);
   });
 }
