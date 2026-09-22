@@ -1,4 +1,9 @@
-import { AngularNodeAppEngine, createNodeRequestHandler, writeResponseToNodeResponse } from '@angular/ssr/node';
+import {
+  AngularNodeAppEngine,
+  createNodeRequestHandler,
+  isMainModule,
+  writeResponseToNodeResponse,
+} from '@angular/ssr/node';
 import express from 'express';
 import helmet from 'helmet';
 import { createProxyMiddleware } from 'http-proxy-middleware';
@@ -35,18 +40,29 @@ const PORT = Number(process.env['PORT']) || 4000;
 // Whether this process is the real standalone Node server, rather than
 // this module loaded into the dev server by its Vite SSR middleware.
 //
-// Build-time, off the environment file, rather than the runtime
-// isMainModule(import.meta.url) check this used to be. Only a production
-// build emits a dist/.../server.mjs to run standalone in the first place,
-// so reading it from the same replaced file as everything else leaves one
-// answer to "which build is this" instead of two that can drift apart.
+// Two conditions, because neither one alone is enough. The environment
+// flag is the build-time half: only a production build emits a
+// dist/.../server.mjs to run standalone in the first place, and reading
+// that from the same replaced file as everything else keeps one answer to
+// "which build is this".
 //
 // It matters because PORT above is a number nothing is listening on under
 // the dev server: the dev server owns the port (4200 by default) and *it*
 // is what proxies /api (proxy.conf.mjs). The self-referential Host
 // override further down (plan B4) is gated on this — see the comment
 // there.
-const IS_STANDALONE_SERVER = environment.production;
+//
+// The `isMainModule` half is what keeps `ng build` out: the builder
+// imports the production server bundle it has just emitted, in its own
+// process, to extract routes and prerender. On the environment flag
+// alone that import bound a real port mid-build — the stray
+// "Node Express server listening on http://localhost:4000" line in the
+// Hostinger build log — leaving an open handle in the builder's process
+// so `ng build` never exits on its own and the deploy runner waits on a
+// command that has already done all its work. Under the deploy target
+// (Passenger runs `node .../server/server.mjs` as the process entry
+// point) both halves are true, which is the one case that should listen.
+const IS_STANDALONE_SERVER = environment.production && isMainModule(import.meta.url);
 
 const app = express();
 const angularApp = new AngularNodeAppEngine();
