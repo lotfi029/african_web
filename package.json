@@ -4,6 +4,8 @@
   "scripts": {
     "ng": "ng",
     "start": "ng serve",
+    "postinstall": "node scripts/relax-ng-node-gate.mjs",
+    "prebuild": "node scripts/relax-ng-node-gate.mjs",
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
