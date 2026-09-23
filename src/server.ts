@@ -9,6 +9,7 @@ import helmet from 'helmet';
 import { createProxyMiddleware } from 'http-proxy-middleware';
 import { randomBytes } from 'node:crypto';
 import { join } from 'node:path';
+import { isMainThread } from 'node:worker_threads';
 import { environment } from './environments/environment';
 import { LEGACY_REDIRECTS, UNCONFIRMED_LEGACY_KEYS } from './redirect-map';
 
@@ -59,10 +60,17 @@ const PORT = Number(process.env['PORT']) || 4000;
 // "Node Express server listening on http://localhost:4000" line in the
 // Hostinger build log — leaving an open handle in the builder's process
 // so `ng build` never exits on its own and the deploy runner waits on a
-// command that has already done all its work. Under the deploy target
-// (Passenger runs `node .../server/server.mjs` as the process entry
-// point) both halves are true, which is the one case that should listen.
-const IS_STANDALONE_SERVER = environment.production && isMainModule(import.meta.url);
+// command that has already done all its work.
+//
+// But `isMainModule` alone is too strict for the deploy target: Hostinger's
+// LiteSpeed runner (lsnode) does not run `node .../server/server.mjs` — it
+// loads the startup file from its own wrapper script, so argv[1] is the
+// wrapper, `isMainModule` is false, nothing ever listens, and every request
+// gets LiteSpeed's 503 "server is temporarily busy" with an empty runtime
+// log. So the builder is excluded by how it loads the bundle instead: it
+// imports it inside a piscina worker thread (argv[1] there is
+// node_modules/piscina/dist/worker.js), which no production runner does.
+const IS_STANDALONE_SERVER = environment.production && (isMainModule(import.meta.url) || isMainThread);
 
 const app = express();
 const angularApp = new AngularNodeAppEngine();
