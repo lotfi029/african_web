@@ -36,7 +36,13 @@
             "server": "src/main.server.ts",
             "outputMode": "server",
             "security": {
-              "allowedHosts": ["localhost", "127.0.0.1", "darafrica.org", "www.darafrica.org"]
+              "allowedHosts": [
+                "localhost",
+                "127.0.0.1",
+                "darafrica.org",
+                "www.darafrica.org",
+                "darkgrey-cobra-338468.hostingersite.com"
+              ]
             },
             "ssr": {
               "entry": "src/server.ts"

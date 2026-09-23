@@ -8,7 +8,9 @@
  * ../../docs/38-hostinger-shared-deployment-review.md §7 — the same
  * registrable domain as `apiUrl` below, which the `ha_sid` session
  * cookie's `sameSite:'strict'` (host-only, no `domain` attribute) requires.
- * `angular.json`'s `allowedHosts` must agree with this value.
+ * `angular.json`'s `allowedHosts` must agree with this value. It also lists
+ * darkgrey-cobra-338468.hostingersite.com, Hostinger's temporary domain for
+ * this site, which LiteSpeed's page optimizer fetches after each deploy.
  */
 export const environment = {
   production: true,
