@@ -73,7 +73,16 @@ const PORT = Number(process.env['PORT']) || 4000;
 const IS_STANDALONE_SERVER = environment.production && (isMainModule(import.meta.url) || isMainThread);
 
 const app = express();
-const angularApp = new AngularNodeAppEngine();
+// Hostinger's LiteSpeed proxy sets exactly these four on every request.
+// Without this option Angular strips them (logging a warning per header
+// per request) and builds the request URL from the proxy-to-Node hop
+// instead of the visitor's https://darafrica.org. Listed explicitly rather
+// than `true` so a client-supplied `Forwarded` or `X-Forwarded-Prefix`,
+// which the proxy doesn't set, stays ignored. X-Forwarded-Host is still
+// checked against angular.json's allowedHosts.
+const angularApp = new AngularNodeAppEngine({
+  trustProxyHeaders: ['x-forwarded-for', 'x-forwarded-host', 'x-forwarded-port', 'x-forwarded-proto'],
+});
 
 // Behind Nginx/any TLS-terminating reverse proxy in production: without
 // this, req.protocol is always 'http' and req.ip is the proxy's own
