@@ -1,32 +1,15 @@
 import { describe, expect, it, vi } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { of } from 'rxjs';
-import { InlineEditorComponent, stableStringify } from './inline-editor.component';
+import { InlineEditorComponent } from './inline-editor.component';
 import { AdminApiService } from '../../../core/admin-api.service';
 import type { FieldDef } from './collection-config';
 
 // B3 (docs/39 P1 item 7): closing the editor with ×, the backdrop, Escape
-// or إلغاء used to discard edits silently. These lock in stableStringify's
-// own normalisation rules, and the dirty/confirm/save-clears-it flow.
-describe('stableStringify', () => {
-  it('is independent of key order', () => {
-    expect(stableStringify({ a: 1, b: 2 })).toBe(stableStringify({ b: 2, a: 1 }));
-  });
-
-  it('treats "", null and undefined as the same "nothing here" value', () => {
-    expect(stableStringify({ a: '' })).toBe(stableStringify({ a: null }));
-    expect(stableStringify({ a: undefined })).toBe(stableStringify({ a: null }));
-  });
-
-  it('still distinguishes a real change from a no-op one', () => {
-    expect(stableStringify({ a: 'x' })).not.toBe(stableStringify({ a: 'y' }));
-  });
-
-  it('normalises nested objects and arrays too', () => {
-    expect(stableStringify({ a: { y: 2, x: 1 } })).toBe(stableStringify({ a: { x: 1, y: 2 } }));
-  });
-});
-
+// or إلغاء used to discard edits silently. stableStringify's own
+// normalisation rules are covered in core/dirty-check.spec.ts (it moved
+// there in C5, docs/39 P2 item 13, to be shared with the two long forms);
+// these cover this component's own dirty/confirm/save-clears-it flow.
 describe('InlineEditorComponent dirty tracking', () => {
   function setup() {
     const api = {

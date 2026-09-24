@@ -1,0 +1,24 @@
+/*
+ * C5 — same sticky-bar pattern as admin.css's own `.ed-foot` (the editor
+ * dialog's save/cancel row): negative margins cancel the containing
+ * `.panel`'s own padding (22px, or 16px below 600px — admin.css's own
+ * responsive rule for `.panel`) so the bar reaches the panel's edges
+ * instead of floating inset from them.
+ */
+.adm-savebar {
+  position: sticky;
+  bottom: 0;
+  z-index: 10;
+  display: flex;
+  gap: 10px;
+  justify-content: flex-end;
+  margin: 16px -22px -22px;
+  padding: 16px 22px;
+  background: var(--paper);
+  border-top: 1px solid var(--line);
+}
+@media (max-width: 599.98px) {
+  .adm-savebar {
+    margin: 16px -16px -16px;
+  }
+}

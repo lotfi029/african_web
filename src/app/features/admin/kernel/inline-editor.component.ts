@@ -12,30 +12,7 @@ import { AssetLookupService } from './asset-lookup.service';
 import { AssetPickerComponent } from './asset-picker.component';
 import { ImgComponent } from '../../../shared/ui/img/img.component';
 import { DialogComponent } from '../../../shared/ui/dialog/dialog.component';
-
-// B3 (docs/39 P1 item 7): a stable snapshot of the draft to compare
-// against for the unsaved-changes guard. Two things a plain
-// `JSON.stringify(draft())` wouldn't give: key order doesn't matter (an
-// object rebuilt via `set()`'s spread can enumerate keys in a different
-// order than the one the dialog opened with, which would make an
-// untouched form look dirty), and `''`/`null`/`undefined` all count as the
-// same "nothing here" value (so clearing a field and leaving it empty
-// isn't itself a change worth confirming). Exported for
-// inline-editor.component.spec.ts — a pure function, tested directly.
-function normalizeForDirtyCheck(value: unknown): unknown {
-  if (value === undefined || value === null || value === '') return null;
-  if (Array.isArray(value)) return value.map(normalizeForDirtyCheck);
-  if (typeof value === 'object') {
-    const obj = value as Record<string, unknown>;
-    const out: Record<string, unknown> = {};
-    for (const key of Object.keys(obj).sort()) out[key] = normalizeForDirtyCheck(obj[key]);
-    return out;
-  }
-  return value;
-}
-export function stableStringify(value: Record<string, unknown>): string {
-  return JSON.stringify(normalizeForDirtyCheck(value));
-}
+import { stableStringify } from '../../../core/dirty-check';
 
 /**
  * The generic add/edit form every B4 screen's config drives (plan B3),
