@@ -43,8 +43,8 @@
   body.adm-lock{overflow:hidden}
 }
 /* No fill-mode on purpose: once the slide finishes the drawer carries no
- * transform at all (see the fadeIn note at the bottom of this file for why
- * a lingering transform is worth avoiding here). */
+ * transform at all (see the admFadeIn note at the bottom of this file for
+ * why a lingering transform is worth avoiding here). */
 @keyframes admDrawer{from{transform:translateX(-100%)}to{transform:none}}
 @keyframes admDrawerRtl{from{transform:translateX(100%)}to{transform:none}}
 @keyframes admScrim{from{opacity:0}to{opacity:1}}
@@ -105,7 +105,7 @@ html[dir=rtl] .adm-side .grp{letter-spacing:0;text-transform:none;font-family:va
  * open dialog, including its title and close button on phones. Without a
  * fill the animation ends, the stacking context goes, and .modal's
  * z-index applies page-wide again. */
-.adm-main{padding:22px 16px 60px;animation:fadeIn .4s var(--ease);min-width:0}
+.adm-main{padding:22px 16px 60px;animation:admFadeIn .4s var(--ease);min-width:0}
 @media(min-width:940px){.adm-main{padding:32px 38px 72px}}
 
 /* ---- page header ---- */
@@ -115,8 +115,12 @@ html[dir=rtl] .adm-side .grp{letter-spacing:0;text-transform:none;font-family:va
 .adm-h .where{font-family:var(--fm);font-size:.74rem;color:var(--teal);display:block;margin-bottom:6px}
 /* Static replacement for a `style="color:var(--muted);font-size:.92rem"`
    attribute (CSP §style-src blocks static inline `style="…"`, nonces only
-   cover <style> elements) — reused wherever muted small print is needed. */
-.hint{color:var(--muted);font-size:.92rem}
+   cover <style> elements) — reused wherever muted small print is needed.
+   B1: scoped under `.adm-page` (see the note above `.tagx`/`.mono` below)
+   — the public site has no `.hint` of its own today, but nothing stopped
+   one being added later and picking up this rule the moment a visitor had
+   admin.css loaded in the same SPA session. */
+.adm-page .hint{color:var(--muted);font-size:.92rem}
 
 /* ---- panels, cards ---- */
 .panel{background:#fff;border:1px solid var(--line);border-radius:var(--r2);padding:22px;margin-bottom:18px;box-shadow:var(--sh-1);min-width:0}
@@ -168,8 +172,23 @@ button.pill:hover{filter:brightness(.96)}
 .pill.ok{background:#E6F1EB;color:var(--ok)}
 .pill.draft{background:var(--line-2);color:var(--muted)}
 .pill.warn{background:#FAF1E2;color:var(--warn)}
-.tagx{display:inline-block;font-size:.8rem;background:var(--paper);border-radius:4px;padding:2px 8px;color:var(--ink-2)}
-.mono{font-family:var(--fm)}
+/* B1 (docs/39 §3 item 10, revised trigger): `admin.css` is deliberately
+   unencapsulated (see the header comment), and the public stylesheet
+   reuses these exact names — `.tagx` also exists in components.css:172-3,
+   `.mono` in base.css:10, `.row` as `.list .row`/`.prod .row` in
+   components.css. Specificity happened to protect some of those (a
+   two-class public selector beats this bare one-class rule), but not by
+   design, and not for every current or future use of the name. The public
+   header's logo and nav links are in-app `routerLink`s (plan P2.2), so
+   signing out through them doesn't reload the page — admin.css stays
+   loaded in the same SPA session, and every rule below used to reach
+   straight into the public page the moment a visitor navigated there.
+   `.adm-page` is the wrapper `AdminShellComponent`'s own template renders
+   (admin-shell.component.ts) — every one of these classes is used only by
+   routed screens inside it (verified: grep across features/admin/**), so
+   scoping here changes nothing for the admin, only stops it leaking out. */
+.adm-page .tagx{display:inline-block;font-size:.8rem;background:var(--paper);border-radius:4px;padding:2px 8px;color:var(--ink-2)}
+.adm-page .mono{font-family:var(--fm)}
 
 /* ---- utilities ---- */
 /* Replace static `style="…"` attributes across the admin screens — CSP's
@@ -177,14 +196,16 @@ button.pill:hover{filter:brightness(.96)}
    elements, not attributes; found while verifying C1's nonce fix actually
    reaches every admin screen, not just this one). Same values as the
    inline styles they replace; no visual change. `.mt-16` already exists
-   globally in components.css and is reused as-is. */
-.row{display:flex;gap:10px}
-.row.g4{gap:4px}
-.row.g6{gap:6px}
-.row.g8{gap:8px}
-.row.g12{gap:12px}
-.row.center{align-items:center}
-.row.wrap{flex-wrap:wrap}
+   globally in components.css and is reused as-is. B1: `.row` scoped under
+   `.adm-page` -- see the note above `.tagx`/`.mono`; the public products
+   section (`home/products.component.ts`) has its own `.prod .row`. */
+.adm-page .row{display:flex;gap:10px}
+.adm-page .row.g4{gap:4px}
+.adm-page .row.g6{gap:6px}
+.adm-page .row.g8{gap:8px}
+.adm-page .row.g12{gap:12px}
+.adm-page .row.center{align-items:center}
+.adm-page .row.wrap{flex-wrap:wrap}
 /* Plan P6 — `inline-editor.component.ts`'s save/cancel row, styled to sit
  * like `.modal .ft` without touching `DialogComponent`'s single content
  * slot (adding a real footer slot there would put an empty `.ft` bar on
@@ -277,7 +298,7 @@ button.pill:hover{filter:brightness(.96)}
 @media(max-width:759.98px){ .tblw{display:none} }
 
 /* ---- editor / form ---- */
-.edbox{background:#fff;border:1px solid rgba(48,79,80,.35);border-radius:var(--r2);padding:24px;margin-bottom:18px;box-shadow:var(--sh-2);animation:fadeIn .35s var(--ease);min-width:0}
+.edbox{background:#fff;border:1px solid rgba(48,79,80,.35);border-radius:var(--r2);padding:24px;margin-bottom:18px;box-shadow:var(--sh-2);animation:admFadeIn .35s var(--ease);min-width:0}
 .edbox h3{font-size:1.05rem;margin-bottom:16px}
 .edgrid{display:grid;gap:16px;grid-template-columns:1fr;min-width:0}
 @media(min-width:780px){.edgrid{grid-template-columns:1fr 1fr}}
@@ -314,13 +335,21 @@ button.pill:hover{filter:brightness(.96)}
 .masset .noalt{position:absolute;top:8px;inset-inline-end:8px;background:var(--danger);color:#fff;font-size:.66rem;padding:2px 6px;border-radius:4px;z-index:1}
 
 /* ---- attachments ---- */
-.atts{display:flex;flex-direction:column;gap:8px}
-.att{display:flex;align-items:center;gap:12px;background:var(--paper);border-radius:var(--r);padding:10px 12px;flex-wrap:wrap}
-.att .pv{width:52px;height:40px;border-radius:4px;background:#fff;overflow:hidden;flex:none}
-.att .pv img,.att .pv svg{width:100%;height:100%;object-fit:cover}
-.att .in{flex:1;min-width:0}
-.att .in b{display:block;font-weight:600;font-size:.9rem;overflow-wrap:anywhere}
-.att .in span{font-size:.76rem;color:var(--muted);font-family:var(--fm)}
+/* B1: scoped under `.adm-page` -- `.atts`/`.att` also exist in
+   components.css:318-327 (the public meeting-attachments grid,
+   governance.component.ts), a different layout (a responsive grid, not a
+   flex column). No admin screen renders `.atts`/`.att` today (there is no
+   admin UI for meeting attachments yet -- confirmed via grep), so this
+   pair was pure dead weight overriding the public rule's specificity by
+   sheer bad luck of selector shape; scoping it removes the risk without
+   waiting on that admin screen to exist. */
+.adm-page .atts{display:flex;flex-direction:column;gap:8px}
+.adm-page .att{display:flex;align-items:center;gap:12px;background:var(--paper);border-radius:var(--r);padding:10px 12px;flex-wrap:wrap}
+.adm-page .att .pv{width:52px;height:40px;border-radius:4px;background:#fff;overflow:hidden;flex:none}
+.adm-page .att .pv img,.adm-page .att .pv svg{width:100%;height:100%;object-fit:cover}
+.adm-page .att .in{flex:1;min-width:0}
+.adm-page .att .in b{display:block;font-weight:600;font-size:.9rem;overflow-wrap:anywhere}
+.adm-page .att .in span{font-size:.76rem;color:var(--muted);font-family:var(--fm)}
 
 /* Opacity-only, deliberately: a `transform` value anywhere in this
  * keyframe — even one that resolves to an identity matrix at the end —
@@ -337,6 +366,13 @@ button.pill:hover{filter:brightness(.96)}
  * dialog rendered, but its box sat far outside the visible viewport).
  * Confirmed via computed `.adm-main` transform reading a `matrix(...)`,
  * never the literal keyword `none`, while this rule had `transform` in
- * it — removing it here is the fix, not touching DialogComponent. */
-@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+ * it — removing it here is the fix, not touching DialogComponent.
+ *
+ * Named `admFadeIn`, not `fadeIn` (B1, docs/39 item 10): the public
+ * base.css defines its own global `@keyframes fadeIn` for `.fade-in`
+ * (translateY + opacity, `both` fill — a different animation entirely).
+ * Two same-named `@keyframes` at global scope isn't a specificity
+ * question like the class renames above; the later one in source order
+ * silently wins for every user of the name, admin and public alike. */
+@keyframes admFadeIn{from{opacity:0}to{opacity:1}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
