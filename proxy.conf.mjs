@@ -20,18 +20,38 @@
  * production build — see IS_STANDALONE_SERVER there).
  *
  * `target` must stay in step with `apiUrl` in src/environments/environment.ts,
- * which is what src/server.ts and scripts/check-contract.mjs read. This file
- * is plain Node ESM and cannot import the TypeScript environment, so the
- * hostname is repeated here on purpose; there are only two places.
+ * which is what src/server.ts and scripts/check-contract.mjs read — *unless*
+ * `API_TARGET` is set, in which case only `ng serve`'s two proxy entries
+ * below move; `environment.ts`'s `apiUrl` (and therefore src/server.ts's own
+ * `/api`/`/files` proxy and its SSR-side `fetch()` calls, e.g.
+ * `resolveFromApi` for redirects) still points at production regardless.
+ * That's deliberate scope, not an oversight: `environment.ts` is a build-time
+ * constant shared with check-contract.mjs, and repos/40-ui-ux-pass-2-prompt.md
+ * S0.3 only asks for the dev-server proxy to be redirectable. Practically:
+ * under `ng serve` with `API_TARGET` set, the browser's `/api` calls go to
+ * the local API, but the one SSR-side fetch above (redirect-map lookups)
+ * still quietly hits production — read-only, so safe, but worth knowing if a
+ * page looks like it's talking to the local API when only half of it is.
+ *
+ * Defaults to the current production URL so `npm start` behaves exactly as
+ * today when `API_TARGET` is unset. This file is plain Node ESM and cannot
+ * import the TypeScript environment, so the hostname is repeated here on
+ * purpose; there are only two places.
  */
-const API_TARGET = 'https://api.darafrica.org';
+const API_TARGET = process.env.API_TARGET || 'https://api.darafrica.org';
+// Only production's hostname needs a real TLS handshake; a local API target
+// (http://localhost:3900) has no certificate to validate in the first place,
+// and http-proxy-middleware's `secure` option is meaningless for a plain-http
+// target anyway — kept explicit so it's obvious this isn't accidentally
+// disabling TLS verification for the real backend.
+const API_TARGET_SECURE = API_TARGET.startsWith('https:');
 
 export default [
   {
     context: ['/api'],
     target: API_TARGET,
     changeOrigin: true,
-    secure: true,
+    secure: API_TARGET_SECURE,
   },
   {
     // `/files/*` sits outside the `/api/v1` prefix on the backend (its main.ts
@@ -40,6 +60,6 @@ export default [
     context: ['/files'],
     target: API_TARGET,
     changeOrigin: true,
-    secure: true,
+    secure: API_TARGET_SECURE,
   },
 ];

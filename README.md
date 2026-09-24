@@ -66,6 +66,41 @@ production build.
 `/files/*` sits outside the `/api/v1` prefix on the backend and is proxied
 to the same origin (`files.darafrica.org` does not resolve).
 
+### Testing admin write paths against a local API
+
+**`npm start` (`ng serve`) talks to production by default** — every publish,
+undo, save, delete or upload you try through it changes the live site at
+darafrica.org. To exercise a write path safely, point the dev-server proxy
+at a local `africa_api` instead:
+
+1. In `../africa_api` (its own README has the full detail):
+   ```bash
+   docker compose up -d
+   npm run migrate
+   npm run start:dev
+   ```
+   This brings up MySQL + MailHog, applies the schema, and starts the API on
+   `http://localhost:3900`.
+2. Here, with `API_TARGET` set before `npm start` (PowerShell — this project
+   develops on Windows):
+   ```powershell
+   $env:API_TARGET='http://localhost:3900'; npm start
+   ```
+   `proxy.conf.mjs` reads `API_TARGET` and falls back to the production URL
+   when it's unset, so a plain `npm start` behaves exactly as before.
+
+**Scope of `API_TARGET`:** it only redirects `ng serve`'s own `/api` and
+`/files` proxy entries — i.e. the browser's requests. It does **not** change
+`environment.ts`'s `apiUrl`, which stays `https://api.darafrica.org`. That
+constant is shared with `src/server.ts` (its own `/api`/`/files` proxy for
+the built server, and the one SSR-side `fetch()` in `resolveFromApi` for
+redirect-map lookups) and with `scripts/check-contract.mjs`. In practice,
+under `ng serve` with `API_TARGET` set, most of a page's data comes from the
+local API, but that one redirect lookup on the server side still quietly
+reads production — read-only, so it's safe, but worth knowing if a response
+looks like it's mixing sources. `environment.production.ts` (the real
+deploy) is never affected by any of this.
+
 ## Brand assets
 
 Source logos live outside this repo, at `../../designs/logo/`:
