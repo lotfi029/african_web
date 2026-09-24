@@ -1,0 +1,130 @@
+/*
+ * B2 (docs/39 P1 item 6) — the publish switch. In this component's own
+ * stylesheet, not admin.css: rule 7's CSS budget (admin.css minifies to
+ * ~14.6 kB; anyComponentStyle warns at 16 kB, errors — a failed Hostinger
+ * deploy — at 24 kB) means new admin UI in this pass goes wherever default
+ * encapsulation actually reaches it, which for a component (unlike
+ * admin-shell's own `ViewEncapsulation.None`) is here.
+ *
+ * `[role=switch][aria-checked]` for the on/off geometry, not a `.pill`
+ * modifier class — this used to be a `<button class="pill">`
+ * publish/unpublish toggle with no label and no way back (admin.css's own
+ * `button.pill` reset moved out with it; nothing else in the admin renders
+ * a `<button class="pill">` — grepped first). The switch shows its state
+ * as visible text ("منشور"/"مسودة"), not colour alone.
+ */
+.adm-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+.adm-switch:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+.adm-switch-track {
+  --w: 38px;
+  --h: 22px;
+  position: relative;
+  flex: none;
+  width: var(--w);
+  height: var(--h);
+  border-radius: 999px;
+  background: var(--line-2);
+  transition: background 0.2s var(--ease);
+}
+.adm-switch-thumb {
+  position: absolute;
+  top: 2px;
+  inset-inline-start: 2px;
+  width: calc(var(--h) - 4px);
+  height: calc(var(--h) - 4px);
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+  transition: inset-inline-start 0.2s var(--ease);
+}
+.adm-switch[aria-checked='true'] .adm-switch-track {
+  background: var(--ok);
+}
+/* The thumb's travel distance is the track minus its own diameter minus
+   the 2px inset on each side -- computed once as --w/--h above rather
+   than a second hardcoded pixel value that would silently drift out of
+   sync with the track/thumb sizes if either changed later. */
+.adm-switch[aria-checked='true'] .adm-switch-thumb {
+  inset-inline-start: calc(var(--w) - var(--h) + 2px);
+}
+.adm-switch-label {
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--ink-2);
+  white-space: nowrap;
+}
+.adm-switch[aria-checked='true'] .adm-switch-label {
+  color: var(--ok);
+}
+
+/* Phones: >=44px tall, same reasoning as admin.css's own .btn.xs/.sm rule
+   for this row -- the switch replaced a 22-34px pill next to a Delete
+   button, easy to miss, easy to mis-tap. */
+@media (max-width: 759.98px) {
+  .adm-switch {
+    min-height: 44px;
+  }
+}
+@media (pointer: coarse) {
+  .adm-switch {
+    min-height: 44px;
+  }
+}
+
+/*
+ * C4 (docs/39 P2 item 12) — search box, published/draft filter and count,
+ * on every collection screen (this one component covers all of them).
+ */
+.adm-list-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+.adm-list-search {
+  flex: 1 1 220px;
+  min-width: 160px;
+  font: inherit;
+  font-size: 0.92rem;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  min-height: 40px;
+  background: #fff;
+  color: inherit;
+}
+.adm-list-status {
+  font: inherit;
+  font-size: 0.9rem;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  min-height: 40px;
+  background: #fff;
+  color: inherit;
+}
+.adm-list-count {
+  font-size: 0.86rem;
+  color: var(--muted);
+  white-space: nowrap;
+  margin-inline-start: auto;
+}
+.adm-list-note {
+  color: var(--muted);
+  font-size: 0.88rem;
+  margin-bottom: 12px;
+}

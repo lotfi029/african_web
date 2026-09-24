@@ -1,0 +1,80 @@
+/*
+ * C2 (docs/39 P2 item 9) — the filter box and collapsible group headers.
+ * Own stylesheet (default encapsulation, rule 7's CSS budget), rendered
+ * only when `collapsible`/`filterable` are set — today that's only the
+ * admin drawer/desktop column (admin-shell.component.ts passes both
+ * `true`); the library/governance pages that also use this component
+ * leave both false and never see any of this.
+ *
+ * Colours and spacing match admin.css's own `.adm-side .grp` (this markup
+ * only ever renders inside that same dark sidebar) rather than inventing
+ * a second palette — `.grp` itself, in admin.css, is untouched and still
+ * serves the public pages' own light side nav.
+ */
+.sidenav-filter {
+  padding: 4px 12px 10px;
+}
+.sidenav-filter-input {
+  width: 100%;
+  box-sizing: border-box;
+  font: inherit;
+  font-size: 0.86rem;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: var(--r);
+  color: #fff;
+  padding: 8px 10px;
+  min-height: 40px;
+}
+.sidenav-filter-input::placeholder {
+  color: #6c817e;
+}
+.sidenav-filter-input:focus {
+  outline: 2px solid var(--sand);
+  outline-offset: 1px;
+}
+
+.sidenav-grp-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.68rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #6c817e;
+  font-family: var(--fe);
+  padding: 14px 12px 6px;
+  min-height: 40px;
+}
+/* `:host-context`, not `html[dir=rtl] .sidenav-grp-btn`: under emulated
+   encapsulation Angular appends this component's content-attribute to
+   every compound selector in a rule, including an ancestor one — `html`
+   is never part of this (or any) component's own rendered template, so it
+   never carries that attribute, and a plain `html[dir=rtl] ...` selector
+   here would silently never match anything. `:host-context` is the
+   mechanism built for exactly this: styling based on an ancestor outside
+   the component's own tree, all the way up to <html>. */
+:host-context([dir='rtl']) .sidenav-grp-btn {
+  letter-spacing: 0;
+  text-transform: none;
+  font-family: var(--fa);
+  font-size: 0.78rem;
+}
+.sidenav-grp-btn .car {
+  width: 6px;
+  height: 6px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(45deg);
+  margin-inline-start: auto;
+  transition: transform 0.2s var(--ease);
+  flex: none;
+}
+.sidenav-grp-btn[aria-expanded='true'] .car {
+  transform: rotate(225deg);
+}

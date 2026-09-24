@@ -46,7 +46,7 @@ interface RouteData {
     @for (cat of categories(); track cat.id) {
       <div class="panel">
         <h3>{{ cat.nameAr }} <span class="pill ok">{{ rows()[cat.id]?.length ?? 0 }}</span></h3>
-        <app-collection-table collection="documents" [rows]="rows()[cat.id] ?? []" [columns]="columns()" [publishable]="true" [sortable]="true" (edit)="onEdit($event)" (changed)="load(cat.id)" />
+        <app-collection-table collection="documents" [rows]="rows()[cat.id] ?? []" [total]="totals()[cat.id]" [columns]="columns()" [publishable]="true" [sortable]="true" (edit)="onEdit($event)" (changed)="load(cat.id)" />
       </div>
     }
   `,
@@ -72,6 +72,7 @@ export class AdminDocumentsScreenComponent {
   });
 
   readonly rows = signal<Record<string, AdminDocument[]>>({});
+  readonly totals = signal<Record<string, number>>({});
   readonly editing = signal<Record<string, unknown> | null>(null);
   readonly isNew = signal(false);
 
@@ -125,7 +126,10 @@ export class AdminDocumentsScreenComponent {
     this.api
       .list<PagedResult<AdminDocument>>('documents', { categoryId, limit: 200 })
       .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe((res) => this.rows.update((r) => ({ ...r, [categoryId]: res.data })));
+      .subscribe((res) => {
+        this.rows.update((r) => ({ ...r, [categoryId]: res.data }));
+        this.totals.update((t) => ({ ...t, [categoryId]: res.total }));
+      });
   }
 
   add(): void {

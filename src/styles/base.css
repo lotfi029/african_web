@@ -17,8 +17,10 @@ img,svg{max-width:100%}
 .sr:focus{position:fixed;top:10px;inset-inline-start:10px;width:auto;height:auto;overflow:visible;clip:auto;z-index:100;padding:10px 18px;background:var(--teal-900);color:#fff;border-radius:var(--r);font-weight:600}
 
 /* ===== section rhythm ===== */
-section{padding:64px 0}
+section{padding:52px 0}
+@media(min-width:600px){section{padding:64px 0}}
 @media(min-width:900px){section{padding:84px 0}}
+@media(max-width:599.98px){.wrap{padding-inline:18px}.sec-head{margin-bottom:26px}}
 .rule-top{border-top:1px solid var(--line)}
 .paper{background:var(--paper)}
 .eyebrow{display:block;font-size:.76rem;letter-spacing:.14em;text-transform:uppercase;color:var(--sand-700);font-family:var(--fe);font-weight:600;margin-bottom:14px}

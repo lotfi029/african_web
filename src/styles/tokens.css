@@ -17,5 +17,9 @@
   --fm:"IBM Plex Mono",ui-monospace,Menlo,monospace;
   --ease:cubic-bezier(.22,1,.36,1);
   --ease-2:cubic-bezier(.4,0,.2,1);
+  --hdr-h:84px;
   color-scheme:light;
 }
+/* Header height: one token, read by .hdr .wrap and by the fixed phone menu
+   (.mnav) that has to start exactly under it. */
+@media(max-width:640px){:root{--hdr-h:68px}}

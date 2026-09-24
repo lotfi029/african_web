@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, HostListener, computed, effect, inject, input, output, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { LocaleService } from '../../../core/locale.service';
@@ -12,6 +12,7 @@ import { AssetLookupService } from './asset-lookup.service';
 import { AssetPickerComponent } from './asset-picker.component';
 import { ImgComponent } from '../../../shared/ui/img/img.component';
 import { DialogComponent } from '../../../shared/ui/dialog/dialog.component';
+import { stableStringify } from '../../../core/dirty-check';
 
 /**
  * The generic add/edit form every B4 screen's config drives (plan B3),
@@ -40,7 +41,7 @@ import { DialogComponent } from '../../../shared/ui/dialog/dialog.component';
   imports: [FormsModule, AssetPickerComponent, ImgComponent, DialogComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <app-dialog [open]="draftInput() !== null" [wide]="true" [heading]="isNew() ? dict().admin.newT : dict().admin.editT" (close)="cancelled.emit()">
+    <app-dialog [open]="draftInput() !== null" [wide]="true" [heading]="isNew() ? dict().admin.newT : dict().admin.editT" (close)="requestClose()">
       <form class="edgrid" (ngSubmit)="submit()">
         @for (field of fields(); track field.name) {
           <div class="field" [class.full]="field.full">
@@ -123,7 +124,7 @@ import { DialogComponent } from '../../../shared/ui/dialog/dialog.component';
             <button class="btn btn-quiet sm ed-foot-preview" type="button" (click)="previewClick.emit()">{{ label }}</button>
           }
           <button class="btn btn-primary sm" type="submit" [disabled]="submitting()">{{ dict().admin.save }}</button>
-          <button class="btn btn-ghost sm" type="button" (click)="cancelled.emit()">{{ dict().admin.cancel }}</button>
+          <button class="btn btn-ghost sm" type="button" (click)="requestClose()">{{ dict().admin.cancel }}</button>
         </div>
       </form>
       <!-- Inside the editor's own <app-dialog>, not a sibling of it (plan
@@ -138,6 +139,17 @@ import { DialogComponent } from '../../../shared/ui/dialog/dialog.component';
            editor. Nesting it in the projected content instead means the
            editor's own sibling-walk never reaches it. -->
       <app-asset-picker [open]="pickingField() !== null" [kindFilter]="pickingKindFilter()" (close)="pickingField.set(null)" (picked)="onPicked($event)" />
+      <!-- B3: nested the same way as app-asset-picker above, and for the
+           same reason (its own comment just above) -- a sibling of this
+           dialog would be marked inert the moment ITS dialog opens, since
+           DialogComponent's makeSiblingsInert() walk has no way to know a
+           sibling element is itself a dialog about to open. -->
+      <app-dialog [open]="confirmDiscardOpen()" [heading]="dict().admin.discardT" (close)="confirmDiscardOpen.set(false)">
+        <div class="row mt-10">
+          <button type="button" class="btn btn-danger sm" (click)="discardConfirmed()">{{ dict().admin.discard }}</button>
+          <button type="button" class="btn btn-ghost sm" (click)="confirmDiscardOpen.set(false)">{{ dict().admin.keepEditing }}</button>
+        </div>
+      </app-dialog>
     </app-dialog>
   `,
 })
@@ -180,6 +192,19 @@ export class InlineEditorComponent {
   readonly submitting = signal(false);
   readonly errorMessage = signal<string | null>(null);
 
+  // B3: `null` means "nothing open to compare against" (also true right
+  // after a discard or a successful save) -- `dirty()` is deliberately
+  // false in that state rather than comparing against an empty object,
+  // which would make a freshly-opened "add" form with default values
+  // (isNew()'s draft already has sortOrder/kind presets, etc. -- see the
+  // class doc comment) look dirty before anyone has typed anything.
+  private readonly snapshot = signal<string | null>(null);
+  readonly dirty = computed(() => {
+    const snap = this.snapshot();
+    return snap !== null && stableStringify(this.draft()) !== snap;
+  });
+  readonly confirmDiscardOpen = signal(false);
+
   /** Name of the `kind:'asset'` field the picker dialog is currently open
    * for, or null when closed — one shared picker instance serves every
    * asset field on the form rather than one dialog per field. */
@@ -194,9 +219,46 @@ export class InlineEditorComponent {
     // (this component stays mounted; only `<app-dialog>`'s `open` flips).
     effect(() => {
       const d = this.draftInput();
-      if (d) this.draft.set({ ...d });
+      if (d) {
+        this.draft.set({ ...d });
+        this.snapshot.set(stableStringify(d));
+      }
     });
     this.assetLookup.ensureLoaded();
+  }
+
+  // B3 (docs/39 P1 item 7): every way to close the editor -- the dialog's
+  // ×, its backdrop, Escape (all three surface through `<app-dialog>`'s
+  // one `close` output) and the إلغاء button -- used to discard silently.
+  // Routed through here instead of `cancelled.emit()` directly.
+  requestClose(): void {
+    if (this.dirty()) {
+      this.confirmDiscardOpen.set(true);
+      return;
+    }
+    this.cancelled.emit();
+  }
+
+  discardConfirmed(): void {
+    this.confirmDiscardOpen.set(false);
+    this.snapshot.set(null);
+    this.cancelled.emit();
+  }
+
+  // Client-side navigation (Angular Router — the in-app "back to the
+  // list" a visitor takes far more often than an actual tab close) never
+  // fires `beforeunload`; only a real page unload does (a reload, closing
+  // the tab, or typing a new URL). A route-level guard would be needed for
+  // the former and isn't part of this pass — left as a known gap, not
+  // silently assumed to be covered by this.
+  @HostListener('window:beforeunload', ['$event'])
+  onBeforeUnload(event: BeforeUnloadEvent): void {
+    if (!this.dirty()) return;
+    event.preventDefault();
+    // Legacy requirement some browsers still check for the confirmation
+    // prompt to appear at all; the string itself is never shown (every
+    // modern browser substitutes its own generic message).
+    event.returnValue = '';
   }
 
   set(name: string, value: unknown): void {
@@ -256,6 +318,7 @@ export class InlineEditorComponent {
     req.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: () => {
         this.submitting.set(false);
+        this.snapshot.set(null); // B3: saved, so nothing left to guard against discarding
         this.toast.show(this.dict().admin.saved);
         this.saved.emit();
       },

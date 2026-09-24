@@ -54,7 +54,7 @@ type LibraryType = 'audio' | 'video' | 'podcast' | 'image';
       (cancelled)="editing.set(null)"
     />
     <div class="panel">
-      <app-collection-table collection="library" [rows]="rows()" [columns]="columns()" [thumbnail]="thumbnail" [publishable]="true" [sortable]="true" (edit)="onEdit($event)" (changed)="load()" />
+      <app-collection-table collection="library" [rows]="rows()" [total]="total()" [columns]="columns()" [thumbnail]="thumbnail" [publishable]="true" [sortable]="true" (edit)="onEdit($event)" (changed)="load()" />
     </div>
   `,
 })
@@ -73,6 +73,7 @@ export class AdminLibraryScreenComponent {
   readonly publicHref = computed(() => publicPageHref(this.localeSvc.locale(), `library/${this.routeSegment()}`));
 
   readonly rows = signal<AdminLibraryItem[]>([]);
+  readonly total = signal<number | undefined>(undefined);
   readonly languages = signal<AdminLanguage[]>([]);
   readonly editing = signal<Record<string, unknown> | null>(null);
   readonly isNew = signal(false);
@@ -148,7 +149,10 @@ export class AdminLibraryScreenComponent {
     this.api
       .list<PagedResult<AdminLibraryItem>>('library', { type: this.type(), limit: 200 })
       .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe((res) => this.rows.set(res.data));
+      .subscribe((res) => {
+        this.rows.set(res.data);
+        this.total.set(res.total);
+      });
   }
 
   add(): void {

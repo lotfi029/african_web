@@ -87,6 +87,12 @@ export function buildAdminNav(dict: UiStrings, isAdmin: boolean, overview: Admin
       routerLink: ['/admin', ...screen.path],
       label: a.menu[screen.key],
       group: groupLabel,
+      // C2 (docs/39 P2 item 9): the stable, locale-independent key behind
+      // `groupLabel` — SideNavComponent's collapse/filter persistence uses
+      // this, not the localized label, so a group's open/closed state
+      // (and localStorage key) doesn't reset when the visitor switches
+      // between ar/en.
+      groupKey: screen.group ?? undefined,
       icon: screen.icon,
       count: countFor(screen.collection, overview),
     });

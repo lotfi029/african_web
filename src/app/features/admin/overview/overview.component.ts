@@ -60,6 +60,7 @@ const HOME_TITLE_KEY: Partial<Record<string, HomeSectionTitleKey>> = {
   selector: 'app-admin-overview',
   imports: [RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  styleUrl: './overview.component.css',
   template: `
     <div class="adm-h">
       <div>
@@ -79,32 +80,9 @@ const HOME_TITLE_KEY: Partial<Record<string, HomeSectionTitleKey>> = {
       }
     </div>
 
-    <div class="panel">
-      <h3>{{ dict().admin.groups.home }} <span class="pill ok">{{ homeSections().length }}</span></h3>
-      <div class="map">
-        @for (s of homeSections(); track s.key) {
-          <a [routerLink]="s.routerLink">
-            <span class="num">{{ pad(s.index) }}</span>
-            <span><b>{{ s.title }}</b><span>{{ dict().admin.sectionOf }}</span></span>
-            <span class="tagx">{{ s.label }} →</span>
-          </a>
-        }
-      </div>
-    </div>
-
-    <div class="panel">
-      <h3>{{ dict().admin.groups.library }} · {{ dict().admin.groups.gov }} · {{ dict().admin.groups.other }} <span class="pill ok">{{ otherPages().length }}</span></h3>
-      <div class="mapgrid">
-        @for (p of otherPages(); track p.key) {
-          <a [routerLink]="p.routerLink">
-            <b>{{ p.label }}</b>
-            <span>/{{ p.path }}</span>
-            <span class="go">{{ p.label }} →</span>
-          </a>
-        }
-      </div>
-    </div>
-
+    <!-- C1 (docs/39 P2 item 8): recent activity moved up, ahead of the two
+         site-map panels below -- on a phone the full map used to come
+         first and push activity (and the map itself) far down the page. -->
     <div class="panel">
       <h3>{{ dict().admin.recent }}</h3>
       @if (data(); as ov) {
@@ -122,6 +100,48 @@ const HOME_TITLE_KEY: Partial<Record<string, HomeSectionTitleKey>> = {
         }
       }
     </div>
+
+    <!-- Each site-map panel is a <details>, open by default at >=940px
+         (wideByDefault(), read once from matchMedia) and closed below --
+         this is what actually gets a 4,400px phone overview down near
+         1,600px; the KPIs and recent activity above already fit in one
+         screenful either way. -->
+    <details class="panel adm-map-grp" [open]="wideByDefault()">
+      <summary>
+        <h3>
+          {{ dict().admin.groups.home }} <span class="pill ok">{{ homeSections().length }}</span>
+          <span class="car" aria-hidden="true"></span>
+        </h3>
+      </summary>
+      <div class="map">
+        @for (s of homeSections(); track s.key) {
+          <a [routerLink]="s.routerLink">
+            <span class="num">{{ pad(s.index) }}</span>
+            <span><b>{{ s.title }}</b><span>{{ dict().admin.sectionOf }}</span></span>
+            <span class="tagx">{{ s.label }} →</span>
+          </a>
+        }
+      </div>
+    </details>
+
+    <details class="panel adm-map-grp" [open]="wideByDefault()">
+      <summary>
+        <h3>
+          {{ dict().admin.groups.library }} · {{ dict().admin.groups.gov }} · {{ dict().admin.groups.other }}
+          <span class="pill ok">{{ otherPages().length }}</span>
+          <span class="car" aria-hidden="true"></span>
+        </h3>
+      </summary>
+      <div class="mapgrid">
+        @for (p of otherPages(); track p.key) {
+          <a [routerLink]="p.routerLink">
+            <b>{{ p.label }}</b>
+            <span>/{{ p.path }}</span>
+            <span class="go">{{ p.label }} →</span>
+          </a>
+        }
+      </div>
+    </details>
   `,
 })
 export class AdminOverviewComponent {
@@ -132,6 +152,16 @@ export class AdminOverviewComponent {
 
   readonly dict = this.localeSvc.dict;
   readonly data = this.store.data;
+
+  // C1: the breakpoint admin.css's own `.adm` grid already switches on
+  // (940px, side nav becomes a real column) -- read once at construction,
+  // not a live-resizing listener, since "open by default at >=940px" is a
+  // starting state, not a rule that should collapse a group a visitor just
+  // opened out from under them on an in-between resize. `typeof window`
+  // guards the same way other admin components' construction-time reads
+  // do (this route is RenderMode.Client, so `window` exists whenever this
+  // component is ever actually running).
+  readonly wideByDefault = signal(typeof window !== 'undefined' ? window.matchMedia('(min-width: 940px)').matches : true);
 
   // Not part of `AdminOverview` (see the module doc comment) — fetched
   // once, the same shape `submissions.component.ts` itself fetches, and

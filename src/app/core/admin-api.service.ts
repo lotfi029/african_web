@@ -1,4 +1,4 @@
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpEvent, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 
@@ -81,6 +81,22 @@ export class AdminApiService {
     const formData = new FormData();
     formData.append('file', file);
     return this.http.post<T>(`${ADMIN_BASE}/media`, formData);
+  }
+
+  /**
+   * C3 (docs/39 P2 item 11): same request as `upload` above, but with
+   * `reportProgress: true` and `observe: 'events'` so the caller sees
+   * `HttpEventType.UploadProgress` events (with `.loaded`/`.total`) as the
+   * body streams up, not just the final response. A distinct method
+   * rather than an overload/option on `upload` — `asset-picker.component.ts`
+   * (the other caller) has no progress UI and no reason to switch its own
+   * `subscribe({ next: (asset) => … })` shape to handle a stream of
+   * `HttpEvent`s just because this screen wants progress.
+   */
+  uploadWithProgress<T>(file: File): Observable<HttpEvent<T>> {
+    const formData = new FormData();
+    formData.append('file', file);
+    return this.http.post<T>(`${ADMIN_BASE}/media`, formData, { reportProgress: true, observe: 'events' });
   }
 
   /**

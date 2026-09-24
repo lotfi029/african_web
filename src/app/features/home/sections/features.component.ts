@@ -29,7 +29,6 @@ export function iconFor(item: AboutItem): IconName {
       <div class="wrap">
         <div class="sec-head">
           <div>
-            <span class="eyebrow">{{ dict().nav.about }}</span>
             <h2 class="h2">{{ dict().home.featT }}</h2>
           </div>
         </div>

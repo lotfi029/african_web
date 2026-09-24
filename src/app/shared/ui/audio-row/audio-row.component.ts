@@ -45,10 +45,14 @@ export class AudioRowComponent {
   readonly subline = computed(() => {
     const it = this.item();
     const dict = this.localeSvc.dict();
+    // A1: read the current locale here (not aliased to a class field, since
+    // this is already inside a computed) so an Arabic row's date reads
+    // Arabic month names instead of English.
+    const locale = this.localeSvc.locale();
     const parts = [
       it.presenter,
       this.languageLabel(),
-      it.publishedOn ? formatDate(it.publishedOn) : null,
+      it.publishedOn ? formatDate(it.publishedOn, locale) : null,
       this.showEpisode() && it.episodeNo ? `${dict.libPage.ep} ${it.episodeNo}` : null,
     ].filter(Boolean);
     return parts.join(' · ');

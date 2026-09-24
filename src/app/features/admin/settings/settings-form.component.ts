@@ -7,6 +7,9 @@ import { LocaleService } from '../../../core/locale.service';
 import { AdminApiService } from '../../../core/admin-api.service';
 import { ToastService } from '../../../shared/ui/toast/toast.service';
 import { messageFor } from '../../../core/error-messages';
+import { stableStringify } from '../../../core/dirty-check';
+import { fieldErrorsFrom } from '../../../core/api-field-errors';
+import { SaveBarComponent } from '../../../shared/ui/save-bar/save-bar.component';
 import type { ApiError } from '../../../core/interceptors/error.interceptor';
 import type { AdminSiteSettings } from '../../../core/api-types.admin';
 import type { FieldDef } from '../kernel/collection-config';
@@ -33,7 +36,7 @@ type Section = 'hero' | 'gate' | 'general';
  */
 @Component({
   selector: 'app-admin-settings-form',
-  imports: [FormsModule],
+  imports: [FormsModule, SaveBarComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="adm-h">
@@ -58,11 +61,20 @@ type Section = 'hero' | 'gate' | 'general';
               @if (field.hint) {
                 <span class="hint">{{ field.hint }}</span>
               }
+              @if (fieldErrors().has(field.name)) {
+                <span class="field-error">{{ dict().admin.invalidField }}</span>
+              }
             </div>
           }
-          <div class="full">
-            <button class="btn btn-primary sm" type="submit" [disabled]="submitting()">{{ dict().admin.save }}</button>
-          </div>
+          @if (dirty()) {
+            <div class="full">
+              <app-admin-save-bar [submitting]="submitting()" (revert)="revert()" />
+            </div>
+          } @else {
+            <div class="full">
+              <button class="btn btn-primary sm" type="submit" [disabled]="submitting()">{{ dict().admin.save }}</button>
+            </div>
+          }
         </form>
       </div>
     }
@@ -81,6 +93,17 @@ export class AdminSettingsFormComponent {
   readonly loaded = signal(false);
   readonly draft = signal<Record<string, unknown>>({});
   readonly submitting = signal(false);
+  readonly fieldErrors = signal<ReadonlySet<string>>(new Set());
+
+  // C5 (docs/39 P2 item 13): `null` means "nothing loaded to compare
+  // against yet" -- dirty() is false in that state rather than comparing
+  // against an empty object, which would make the form look dirty before
+  // `load()`'s own response has even arrived.
+  private readonly snapshot = signal<string | null>(null);
+  readonly dirty = computed(() => {
+    const snap = this.snapshot();
+    return snap !== null && stableStringify(this.draft()) !== snap;
+  });
 
   readonly heading = computed(() => {
     const a = this.dict().admin;
@@ -130,6 +153,11 @@ export class AdminSettingsFormComponent {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((res) => {
         this.draft.set({ ...res });
+        this.snapshot.set(stableStringify(res));
+        // A fresh load (including via revert()) supersedes any error from
+        // a previous submit -- found live on mail-settings.component.ts's
+        // identical revert() path (same fix applied there).
+        this.fieldErrors.set(new Set());
         this.loaded.set(true);
       });
   }
@@ -138,8 +166,17 @@ export class AdminSettingsFormComponent {
     this.draft.update((d) => ({ ...d, [name]: value }));
   }
 
+  /** Discards edits back to the last-loaded values (docs/39 P2 item 13's
+   * own "تراجع عن التغييرات") -- re-fetches rather than replaying an
+   * in-memory copy, so it also reflects anything changed server-side
+   * since this screen loaded. */
+  revert(): void {
+    this.load();
+  }
+
   submit(): void {
     if (this.submitting()) return;
+    this.fieldErrors.set(new Set());
     const body: Record<string, unknown> = {};
     for (const field of this.fields()) {
       if (field.kind === 'readonly') continue;
@@ -150,12 +187,15 @@ export class AdminSettingsFormComponent {
       .raw<AdminSiteSettings>('put', '/settings', body)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: () => {
+        next: (res) => {
           this.submitting.set(false);
+          this.draft.set({ ...res });
+          this.snapshot.set(stableStringify(res));
           this.toast.show(this.dict().admin.saved);
         },
         error: (err: ApiError) => {
           this.submitting.set(false);
+          this.fieldErrors.set(fieldErrorsFrom(err.error));
           this.toast.show(err.uiMessage ?? messageFor(err.code, this.localeSvc.locale()), true);
         },
       });

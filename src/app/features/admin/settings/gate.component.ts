@@ -60,7 +60,7 @@ const EMPTY: Partial<AdminLanguage> = { code: '', nameAr: '', nameEn: '', native
     }
     <app-inline-editor collection="languages" [fields]="fields()" [draftInput]="editing()" [isNew]="isNew()" (saved)="onSaved()" (cancelled)="editing.set(null)" />
     <div class="panel">
-      <app-collection-table collection="languages" [rows]="rows()" [columns]="columns()" [publishable]="true" [sortable]="true" (edit)="onEdit($event)" (changed)="load()" />
+      <app-collection-table collection="languages" [rows]="rows()" [total]="total()" [columns]="columns()" [publishable]="true" [sortable]="true" (edit)="onEdit($event)" (changed)="load()" />
     </div>
   `,
 })
@@ -73,6 +73,7 @@ export class AdminGateComponent {
   readonly dict = this.localeSvc.dict;
   readonly publicHref = computed(() => publicPageHref(this.localeSvc.locale(), 'gate'));
   readonly rows = signal<AdminLanguage[]>([]);
+  readonly total = signal<number | undefined>(undefined);
   readonly editing = signal<Record<string, unknown> | null>(null);
   readonly isNew = signal(false);
 
@@ -135,7 +136,10 @@ export class AdminGateComponent {
     this.api
       .list<PagedResult<AdminLanguage>>('languages', { limit: 200 })
       .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe((res) => this.rows.set(res.data));
+      .subscribe((res) => {
+        this.rows.set(res.data);
+        this.total.set(res.total);
+      });
   }
 
   add(): void {

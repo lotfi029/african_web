@@ -13,7 +13,7 @@ import { safeEmbedUrl } from '../../../core/embed-url';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="hero">
-      <div class="wrap">
+      <div class="wrap" [class.hero-solo]="!settings().introEmbedUrl">
         <div>
           <span class="tag hin"><i></i>{{ dict().home.tag }}</span>
           <h1 class="hin hin-2">{{ settings().heroTitle }}</h1>
@@ -24,26 +24,24 @@ import { safeEmbedUrl } from '../../../core/embed-url';
               <button class="btn btn-ghost" type="button" (click)="videoOpen.set(true)">{{ dict().watch }}</button>
             }
           </div>
-          <div class="facts hin hin-5">
-            @for (f of facts(); track f.label) {
-              <span><b>{{ f.value }}</b> {{ f.label }}</span>
-            }
-          </div>
+          @if (facts().length) {
+            <div class="facts hin hin-5">
+              @for (f of facts(); track f.label) {
+                <span><b>{{ f.value }}</b> {{ f.label }}</span>
+              }
+            </div>
+          }
         </div>
-        <div class="vid hin hin-3">
-          @if (settings().introEmbedUrl) {
+        @if (settings().introEmbedUrl) {
+          <div class="vid hin hin-3">
             <button class="frame" type="button" (click)="videoOpen.set(true)" [attr.aria-label]="settings().videoTitle">
               <span class="play"><span><app-icon name="play" /></span></span>
             </button>
-          } @else {
-            <div class="frame frame-empty">
-              <span class="play"><span><app-icon name="play" /></span></span>
+            <div class="cap">
+              <b>{{ settings().videoTitle }}</b>
             </div>
-          }
-          <div class="cap">
-            <b>{{ settings().videoTitle }}</b>
           </div>
-        </div>
+        }
       </div>
     </section>
 
@@ -86,10 +84,13 @@ export class HeroComponent {
     // "undefined" rather than a number. Falling back to 0 is honest for a
     // count-like fact; it's also a signal something needs wiring, not a
     // silent mismatch.
-    return dict.home.facts.map((pair, i) => ({
-      value: values[i] ?? 0,
-      label: pair.join(' '),
-    }));
+    //
+    // A3 (docs/39 P1 item 4): the live site shows "0 مادة في المكتبة" as
+    // one of exactly three facts today, permanently, until the library has
+    // items — a zero-value fact is noise, not information, so it's
+    // filtered here rather than left for `library-teaser.component.ts`'s
+    // own zero-state to be the only place this is handled.
+    return dict.home.facts.map((pair, i) => ({ value: values[i] ?? 0, label: pair.join(' ') })).filter((f) => f.value > 0);
   });
 
   // Bound only from `settings().introEmbedUrl`, which the API already

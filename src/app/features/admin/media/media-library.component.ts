@@ -1,5 +1,6 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, HostListener, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { HttpEventType } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
 import { LocaleService } from '../../../core/locale.service';
 import { ApiService } from '../../../core/api.service';
@@ -29,6 +30,7 @@ interface AssetUsage {
   selector: 'app-admin-media-library',
   imports: [FormsModule, DialogComponent, ImgComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  styleUrl: './media-library.component.css',
   template: `
     <div class="adm-h">
       <div>
@@ -44,8 +46,20 @@ interface AssetUsage {
       </label>
       @if (uploading()) {
         <p class="hint">{{ dict().admin.upload }}…</p>
+        <progress class="adm-upbar" max="100" [value]="progress() ?? 0"></progress>
       }
     </div>
+
+    <!-- C3 (docs/39 P2 item 11): the whole page accepts a drop while
+         dragging, not only the box above -- window:drop below handles the
+         actual file regardless of where it lands; this is just the visual
+         cue. pointer-events:none (its own stylesheet) so it never
+         intercepts the drop itself. -->
+    @if (pageDragOver()) {
+      <div class="adm-drop-overlay" aria-hidden="true">
+        <div class="adm-drop-overlay-msg">{{ dict().admin.dropImg }}</div>
+      </div>
+    }
     <div class="panel">
       <div class="mgrid">
         @for (asset of lookup.assets(); track asset.id) {
@@ -139,6 +153,8 @@ export class AdminMediaLibraryComponent {
   readonly dict = this.localeSvc.dict;
   readonly dragOver = signal(false);
   readonly uploading = signal(false);
+  /** 0-100, or null while nothing is uploading. */
+  readonly progress = signal<number | null>(null);
 
   readonly viewTarget = signal<AdminMediaAsset | null>(null);
 
@@ -149,8 +165,57 @@ export class AdminMediaLibraryComponent {
   readonly deleteTarget = signal<AdminMediaAsset | null>(null);
   readonly usages = signal<AssetUsage[]>([]);
 
+  // C3: the page-wide drop target. A plain counter, not a boolean flipped
+  // on enter/leave — the browser fires dragenter/dragleave once per
+  // element the cursor crosses (including every child of the drop
+  // overlay/box), so a naive "set false on the first dragleave" flickers
+  // the overlay off while the cursor is still over the page, just moving
+  // between descendants.
+  private dragDepth = 0;
+  readonly pageDragOver = signal(false);
+  private readonly anyDialogOpen = computed(() => this.viewTarget() !== null || this.altTarget() !== null || this.deleteTarget() !== null);
+
   constructor() {
     this.lookup.ensureLoaded();
+  }
+
+  private static hasFiles(event: DragEvent): boolean {
+    return !!event.dataTransfer?.types?.includes('Files');
+  }
+
+  @HostListener('window:dragenter', ['$event'])
+  onWindowDragEnter(event: DragEvent): void {
+    if (this.anyDialogOpen() || !AdminMediaLibraryComponent.hasFiles(event)) return;
+    event.preventDefault();
+    this.dragDepth++;
+    this.pageDragOver.set(true);
+  }
+
+  @HostListener('window:dragover', ['$event'])
+  onWindowDragOver(event: DragEvent): void {
+    if (this.anyDialogOpen() || !AdminMediaLibraryComponent.hasFiles(event)) return;
+    event.preventDefault(); // required on every dragover, or the browser refuses the eventual drop
+  }
+
+  @HostListener('window:dragleave', ['$event'])
+  onWindowDragLeave(event: DragEvent): void {
+    if (this.anyDialogOpen() || !AdminMediaLibraryComponent.hasFiles(event)) return;
+    this.dragDepth = Math.max(0, this.dragDepth - 1);
+    if (this.dragDepth === 0) this.pageDragOver.set(false);
+  }
+
+  @HostListener('window:drop', ['$event'])
+  onWindowDrop(event: DragEvent): void {
+    if (this.anyDialogOpen() || !AdminMediaLibraryComponent.hasFiles(event)) return;
+    event.preventDefault();
+    this.dragDepth = 0;
+    this.pageDragOver.set(false);
+    // The drop box's own (drop) handler (onDrop below) already covers a
+    // drop directly on it and stops the event there — see that method's
+    // comment — so by the time a drop event reaches window level, it
+    // landed somewhere else on the page.
+    const file = event.dataTransfer?.files?.[0];
+    if (file) this.upload(file);
   }
 
   readonly formatBytes = formatBytes;
@@ -166,7 +231,13 @@ export class AdminMediaLibraryComponent {
 
   onDrop(event: DragEvent): void {
     event.preventDefault();
+    // Stops here, not at window level too (onWindowDrop above) — drop
+    // events bubble, and without this a drop directly on the box would
+    // fire both handlers and try to upload the same file twice.
+    event.stopPropagation();
     this.dragOver.set(false);
+    this.dragDepth = 0;
+    this.pageDragOver.set(false);
     const file = event.dataTransfer?.files?.[0];
     if (file) this.upload(file);
   }
@@ -183,18 +254,26 @@ export class AdminMediaLibraryComponent {
       return;
     }
     this.uploading.set(true);
+    this.progress.set(0);
     this.api
-      .upload<AdminMediaAsset>(file)
+      .uploadWithProgress<AdminMediaAsset>(file)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: (asset) => {
-          this.uploading.set(false);
-          this.lookup.refresh();
-          this.toast.show(this.dict().admin.saved);
-          if (asset.kind === 'image' && !asset.altAr?.trim()) this.openAlt(asset);
+        next: (event) => {
+          if (event.type === HttpEventType.UploadProgress && event.total) {
+            this.progress.set(Math.round((100 * event.loaded) / event.total));
+          } else if (event.type === HttpEventType.Response) {
+            this.uploading.set(false);
+            this.progress.set(null);
+            const asset = event.body as AdminMediaAsset;
+            this.lookup.refresh();
+            this.toast.show(this.dict().admin.saved);
+            if (asset.kind === 'image' && !asset.altAr?.trim()) this.openAlt(asset);
+          }
         },
         error: (err: ApiError) => {
           this.uploading.set(false);
+          this.progress.set(null);
           this.toast.show(err.uiMessage ?? messageFor(err.code, this.localeSvc.locale()), true);
         },
       });

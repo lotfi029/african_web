@@ -22,7 +22,7 @@ import { LocaleService } from '../../core/locale.service';
     <div class="ph">
       <div class="wrap">
         <h1>{{ dict().notFound }}</h1>
-        <p><a [routerLink]="['/', locale()]">{{ dict().nav.home }}</a></p>
+        <p><a class="btn btn-primary sm" [routerLink]="['/', locale()]">{{ dict().nav.home }}</a></p>
       </div>
     </div>
   `,

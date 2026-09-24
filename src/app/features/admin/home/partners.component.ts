@@ -39,7 +39,7 @@ const EMPTY: Partial<AdminPartner> = { nameAr: '', nameEn: '', briefAr: '', brie
     </div>
     <app-inline-editor collection="partners" [fields]="fields" [draftInput]="editing()" [isNew]="isNew()" (saved)="onSaved()" (cancelled)="editing.set(null)" />
     <div class="panel">
-      <app-collection-table collection="partners" [rows]="rows()" [columns]="columns" [publishable]="true" [sortable]="true" (edit)="onEdit($event)" (changed)="load()" />
+      <app-collection-table collection="partners" [rows]="rows()" [total]="total()" [columns]="columns" [publishable]="true" [sortable]="true" (edit)="onEdit($event)" (changed)="load()" />
     </div>
   `,
 })
@@ -51,6 +51,7 @@ export class AdminPartnersComponent {
   readonly dict = this.localeSvc.dict;
   readonly publicHref = computed(() => publicPageHref(this.localeSvc.locale(), '#partners'));
   readonly rows = signal<AdminPartner[]>([]);
+  readonly total = signal<number | undefined>(undefined);
   readonly editing = signal<Record<string, unknown> | null>(null);
   readonly isNew = signal(false);
 
@@ -76,7 +77,10 @@ export class AdminPartnersComponent {
     this.api
       .list<PagedResult<AdminPartner>>('partners', { limit: 200 })
       .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe((res) => this.rows.set(res.data));
+      .subscribe((res) => {
+        this.rows.set(res.data);
+        this.total.set(res.total);
+      });
   }
 
   add(): void {

@@ -39,6 +39,11 @@ testem.log
 /typings
 __screenshots__/
 
+# scripts/responsive-check.mjs --login: a Playwright storageState file
+# holding a signed-in admin session cookie. Never commit it — it's a live
+# credential, not a fixture.
+/.auth
+
 # System files
 .DS_Store
 Thumbs.db
