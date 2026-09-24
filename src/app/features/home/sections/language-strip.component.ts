@@ -11,7 +11,11 @@ import type { Language } from '../../../core/api-types.public';
     <div class="langbar">
       <div class="wrap">
         <span class="lbl">{{ dict().home.langsT }}</span>
-        <div class="list">
+        <!-- .langs, not .list: the global .list rule (news/library rows in
+             components.css) was matching these links too and turning each
+             one into a padded, underlined grid row — the stacked, clipped
+             strip visitors saw on phones. -->
+        <div class="langs">
           @for (lang of languages(); track lang.code) {
             <a [routerLink]="['/', locale(), 'gate']" [attr.dir]="lang.direction">{{ lang.nativeName }}</a>
           }

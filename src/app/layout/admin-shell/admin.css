@@ -36,14 +36,26 @@
 .adm{display:grid;grid-template-columns:1fr;min-height:74vh;background:var(--paper)}
 .adm-side{background:var(--teal-900);color:#9FB0AD;padding:20px 12px}
 @media(max-width:939.98px){
-  .adm-side{display:none;position:fixed;inset-block:0;inset-inline-start:0;width:min(84vw,300px);z-index:120;overflow-y:auto}
-  .adm-side.open{display:block}
+  .adm-side{display:none;position:fixed;inset-block:0;inset-inline-start:0;width:min(86vw,320px);z-index:120;overflow-y:auto;overscroll-behavior:contain;padding-bottom:calc(20px + env(safe-area-inset-bottom));box-shadow:0 0 60px rgba(0,0,0,.3)}
+  .adm-side.open{display:block;animation:admDrawer .26s var(--ease)}
+  html[dir=rtl] .adm-side.open{animation-name:admDrawerRtl}
+  .adm-side-scrim.open{animation:admScrim .26s var(--ease)}
+  body.adm-lock{overflow:hidden}
 }
+/* No fill-mode on purpose: once the slide finishes the drawer carries no
+ * transform at all (see the fadeIn note at the bottom of this file for why
+ * a lingering transform is worth avoiding here). */
+@keyframes admDrawer{from{transform:translateX(-100%)}to{transform:none}}
+@keyframes admDrawerRtl{from{transform:translateX(100%)}to{transform:none}}
+@keyframes admScrim{from{opacity:0}to{opacity:1}}
 @media(min-width:940px){.adm{grid-template-columns:268px minmax(0,1fr)}}
 .adm-side-scrim{display:none}
 .adm-side-scrim.open{display:block;position:fixed;inset:0;background:rgba(27,46,46,.45);z-index:110}
 @media(min-width:940px){.adm-side-scrim{display:none!important}}
 .adm-side .who{display:flex;align-items:center;gap:10px;padding:6px 10px 16px;border-bottom:1px solid rgba(255,255,255,.12);margin-bottom:10px}
+.adm-side .who>div{flex:1;min-width:0}
+.adm-side-x{display:none;margin-inline-start:auto;width:44px;height:44px;flex:none;border:0;border-radius:var(--r);background:rgba(255,255,255,.08);color:#fff;font-size:1.5rem;line-height:1;cursor:pointer}
+@media(max-width:939.98px){.adm-side-x{display:grid;place-items:center}.adm-side a{min-height:44px}}
 .adm-side .who .av{width:34px;height:34px;border-radius:50%;background:var(--sand);color:var(--teal-900);display:grid;place-items:center;font-weight:700;flex:none}
 .adm-side .who b{display:block;color:#fff;font-size:.95rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .adm-side .who span{font-size:.78rem}
@@ -69,13 +81,31 @@ html[dir=rtl] .adm-side .grp{letter-spacing:0;text-transform:none;font-family:va
   .adm-side .sidenav .grp{display:block}
   .adm-side .sidenav a{white-space:normal;border:0}
 }
-/* Opens the drawer below 940px — the only thing left of the deleted admin
- * topbar (plan P2.2 moved everything else, the public header and the
- * `.who`/`.logout-link` block, elsewhere). Hidden once the drawer is a
- * real grid column and doesn't need opening. */
-.adm-mobile-toggle{display:inline-flex;margin:16px 16px 0}
-@media(min-width:940px){.adm-mobile-toggle{display:none}}
-.adm-main{padding:22px 16px 60px;animation:fadeIn .4s var(--ease) both;min-width:0}
+/* ---- phone/tablet admin bar (<940px) ----
+ * One menu for the admin, not two: the public header's burger (and its
+ * panel) is hidden anywhere inside the admin shell, and the header stops
+ * being sticky so only this bar — menu button + current screen name —
+ * stays pinned. From 940px the side nav is a real column; the bar goes. */
+.adm-page .burger,.adm-page .mnav{display:none!important}
+.adm-bar{display:none}
+@media(max-width:939.98px){
+  .adm-page .hdr{position:relative}
+  .adm-bar{display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:40;background:rgba(250,249,246,.94);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--line);padding:8px 16px;min-height:60px}
+}
+.adm-bar-btn{display:inline-flex;align-items:center;gap:10px;min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:var(--r);background:#fff;font:inherit;font-weight:600;font-size:.95rem;color:var(--teal-900);cursor:pointer;flex:none}
+.adm-bar-btn:hover{border-color:var(--teal)}
+.adm-bar-btn .bars{display:inline-flex;flex-direction:column;gap:4px}
+.adm-bar-btn .bars i{width:16px;height:2px;border-radius:2px;background:currentColor;display:block}
+.adm-bar-title{font-weight:600;color:var(--ink-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+/* No `both` fill on this fade: while an opacity animation is "in effect"
+ * (which a fill keeps it forever) the element is its own stacking context,
+ * and every dialog on every admin screen renders inside .adm-main — so the
+ * dialog's z-index:150 only counted *inside* .adm-main, and the sticky
+ * public header (z 50) and admin bar (z 40) painted over the top of every
+ * open dialog, including its title and close button on phones. Without a
+ * fill the animation ends, the stacking context goes, and .modal's
+ * z-index applies page-wide again. */
+.adm-main{padding:22px 16px 60px;animation:fadeIn .4s var(--ease);min-width:0}
 @media(min-width:940px){.adm-main{padding:32px 38px 72px}}
 
 /* ---- page header ---- */
@@ -90,6 +120,7 @@ html[dir=rtl] .adm-side .grp{letter-spacing:0;text-transform:none;font-family:va
 
 /* ---- panels, cards ---- */
 .panel{background:#fff;border:1px solid var(--line);border-radius:var(--r2);padding:22px;margin-bottom:18px;box-shadow:var(--sh-1);min-width:0}
+@media(max-width:599.98px){.panel,.edbox{padding:16px}.adm-h{margin-bottom:18px}.adm-h h1{font-size:1.3rem}}
 .panel h3{font-size:1.02rem;margin-bottom:14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .kcards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-bottom:20px}
 @media(min-width:940px){.kcards{grid-template-columns:repeat(4,minmax(0,1fr))}}
@@ -130,6 +161,10 @@ html[dir=rtl] .adm-side .grp{letter-spacing:0;text-transform:none;font-family:va
 
 /* ---- pills, tags, buttons-in-rows ---- */
 .pill{display:inline-block;font-size:.74rem;font-weight:600;padding:2px 9px;border-radius:4px;white-space:nowrap}
+/* The publish toggle is a <button class="pill">: without this it drew the
+   browser's default button border and font around the status. */
+button.pill{border:0;font-family:inherit;line-height:1.6;cursor:pointer}
+button.pill:hover{filter:brightness(.96)}
 .pill.ok{background:#E6F1EB;color:var(--ok)}
 .pill.draft{background:var(--line-2);color:var(--muted)}
 .pill.warn{background:#FAF1E2;color:var(--warn)}
@@ -213,6 +248,7 @@ html[dir=rtl] .adm-side .grp{letter-spacing:0;text-transform:none;font-family:va
  * two are the only columns with knowable, roughly-fixed content widths;
  * every other column shares whatever space is left. */
 .tbl th.col-actions{width:120px}
+@media(min-width:1100px){.tbl th.col-actions{width:184px}}
 .tbl th.col-thumb{width:70px}
 .tbl col.col-narrow{width:90px}
 
@@ -226,11 +262,22 @@ html[dir=rtl] .adm-side .grp{letter-spacing:0;text-transform:none;font-family:va
 .row-card .rc-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-top:8px;border-top:1px solid var(--line-2);flex-wrap:wrap}
 .row-card .rc-move{display:flex;gap:4px}
 
+/* Finger-sized controls in the stacked cards (phones): the .xs buttons
+ * were 29px tall and the publish pill 22px — easy to miss, easy to hit
+ * the neighbouring Delete instead. */
+@media(max-width:759.98px){
+  .adm-main .btn.xs,.adm-main .btn.sm{min-height:42px;padding-inline:16px}
+  .row-card .rc-move .btn{min-width:42px;padding-inline:0}
+  .row-card button.pill{min-height:34px;padding:4px 12px}
+  .row-card .rc-foot{gap:12px}
+}
+/* Touch tablets see the real table (>=760px) — keep its row buttons finger-sized too. */
+@media(pointer:coarse){.adm-main .btn.xs,.adm-main .btn.sm{min-height:40px}}
 @media(min-width:760px){ .rows{display:none} }
 @media(max-width:759.98px){ .tblw{display:none} }
 
 /* ---- editor / form ---- */
-.edbox{background:#fff;border:1px solid rgba(48,79,80,.35);border-radius:var(--r2);padding:24px;margin-bottom:18px;box-shadow:var(--sh-2);animation:fadeIn .35s var(--ease) both;min-width:0}
+.edbox{background:#fff;border:1px solid rgba(48,79,80,.35);border-radius:var(--r2);padding:24px;margin-bottom:18px;box-shadow:var(--sh-2);animation:fadeIn .35s var(--ease);min-width:0}
 .edbox h3{font-size:1.05rem;margin-bottom:16px}
 .edgrid{display:grid;gap:16px;grid-template-columns:1fr;min-width:0}
 @media(min-width:780px){.edgrid{grid-template-columns:1fr 1fr}}

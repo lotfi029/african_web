@@ -1,6 +1,8 @@
-import { CommonModule, DOCUMENT } from '@angular/common';
-import { ChangeDetectionStrategy, Component, HostListener, inject, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { CommonModule, DOCUMENT, isPlatformBrowser } from '@angular/common';
+import { ChangeDetectionStrategy, Component, ElementRef, HostListener, PLATFORM_ID, effect, inject, signal, viewChild } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { NavigationEnd, Router, RouterLink } from '@angular/router';
+import { filter } from 'rxjs';
 import { LocaleService, dirFor } from '../../core/locale.service';
 import { LIBRARY_TYPES, GOVERNANCE_PAGES } from '../../core/nav-data';
 import { LogoComponent } from '../../shared/ui/logo/logo.component';
@@ -67,32 +69,60 @@ type DropdownName = 'library' | 'governance';
         <div class="acts">
           <button class="lang" type="button" (click)="switchLocale()">{{ locale() === 'ar' ? 'EN' : 'عربي' }}</button>
           <button
+            #burger
             class="burger"
             type="button"
-            [attr.aria-label]="dict().nav.menu"
+            [class.open]="mobileOpen()"
+            [attr.aria-label]="mobileOpen() ? dict().close : dict().nav.menu"
             [attr.aria-expanded]="mobileOpen()"
             aria-controls="mobile-nav"
-            (click)="mobileOpen.set(!mobileOpen())"
+            (click)="toggleMobile()"
           >
             <span></span><span></span><span></span>
           </button>
         </div>
       </div>
     </header>
-    <div class="mnav" id="mobile-nav" [class.open]="mobileOpen()">
-      <a [routerLink]="['/', locale()]" (click)="mobileOpen.set(false)">{{ dict().nav.home }}</a>
-      <div class="grp">{{ dict().nav.library }}</div>
-      @for (type of libraryTypes; track type) {
-        <a [routerLink]="['/', locale(), 'library', type]" (click)="mobileOpen.set(false)">{{ dict().lib[type] }}</a>
-      }
-      <div class="grp">{{ dict().nav.governance }}</div>
-      @for (page of governancePages; track page.slug) {
-        <a [routerLink]="['/', locale(), 'governance', page.slug]" (click)="mobileOpen.set(false)">{{ dict().gov[page.slug] }}</a>
-      }
-      <div class="grp">&nbsp;</div>
-      <a [routerLink]="['/', locale()]" fragment="about" (click)="mobileOpen.set(false)">{{ dict().nav.about }}</a>
-      <a [routerLink]="['/', locale()]" fragment="contact" (click)="mobileOpen.set(false)">{{ dict().nav.contact }}</a>
-      <a [routerLink]="['/', locale(), 'gate']" (click)="mobileOpen.set(false)">{{ dict().nav.gate }}</a>
+    <!--
+      Phone/tablet menu (<1000px). A fixed panel under the header rather
+      than a block in normal flow: the old version pushed the whole page
+      down by ~1,000px and left the page scrollable behind it. Library and
+      governance are collapsible <details> groups so the first screen shows
+      five top-level choices instead of sixteen links. Any link click
+      closes it (onMobileNavClick), as does every NavigationEnd, Escape,
+      and the burger itself; the body is scroll-locked while it's open.
+    -->
+    <div class="mnav" id="mobile-nav" [class.open]="mobileOpen()" [attr.aria-hidden]="!mobileOpen()" (click)="onMobileNavClick($event)">
+      <nav [attr.aria-label]="dict().nav.menu">
+        <a [routerLink]="['/', locale()]">{{ dict().nav.home }}</a>
+        <details class="mgrp">
+          <summary>{{ dict().nav.library }}<i class="car" aria-hidden="true"></i></summary>
+          <div class="inner">
+            @for (type of libraryTypes; track type) {
+              <a [routerLink]="['/', locale(), 'library', type]">{{ dict().lib[type] }}</a>
+            }
+          </div>
+        </details>
+        <details class="mgrp">
+          <summary>{{ dict().nav.governance }}<i class="car" aria-hidden="true"></i></summary>
+          <div class="inner">
+            <div class="sub">{{ dict().govGroups.members }}</div>
+            <a [routerLink]="['/', locale(), 'governance', 'assembly-members']">{{ dict().gov['assembly-members'] }}</a>
+            <a [routerLink]="['/', locale(), 'governance', 'board-members']">{{ dict().gov['board-members'] }}</a>
+            <div class="sub">{{ dict().govGroups.meetings }}</div>
+            <a [routerLink]="['/', locale(), 'governance', 'assembly-meetings']">{{ dict().gov['assembly-meetings'] }}</a>
+            <a [routerLink]="['/', locale(), 'governance', 'board-meetings']">{{ dict().gov['board-meetings'] }}</a>
+            <div class="sub">{{ dict().govGroups.docs }}</div>
+            <a [routerLink]="['/', locale(), 'governance', 'plans']">{{ dict().gov.plans }}</a>
+            <a [routerLink]="['/', locale(), 'governance', 'reports']">{{ dict().gov.reports }}</a>
+            <a [routerLink]="['/', locale(), 'governance', 'policies']">{{ dict().gov.policies }}</a>
+            <a [routerLink]="['/', locale(), 'governance', 'governance']">{{ dict().gov.governance }}</a>
+          </div>
+        </details>
+        <a [routerLink]="['/', locale()]" fragment="about">{{ dict().nav.about }}</a>
+        <a [routerLink]="['/', locale()]" fragment="contact">{{ dict().nav.contact }}</a>
+        <a class="mnav-cta" [routerLink]="['/', locale(), 'gate']">{{ dict().nav.gate }}</a>
+      </nav>
     </div>
   `,
 })
@@ -106,6 +136,41 @@ export class HeaderComponent {
   readonly dict = this.localeSvc.dict;
   readonly mobileOpen = signal(false);
   readonly scrolled = signal(false);
+  private readonly burger = viewChild<ElementRef<HTMLButtonElement>>('burger');
+
+  constructor() {
+    const isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
+
+    // Close the phone menu after every completed navigation — including
+    // fragment-only ones (#about, #contact) — so it never stays open over
+    // the page the visitor just asked for.
+    inject(Router)
+      .events.pipe(
+        filter((e) => e instanceof NavigationEnd),
+        takeUntilDestroyed(),
+      )
+      .subscribe(() => this.mobileOpen.set(false));
+
+    // Scroll-lock the page behind the open menu. The CSS side
+    // (components.css, `body.nav-open`) only applies below 1000px, so a
+    // viewport that grows past the breakpoint while the menu is open is
+    // never left unscrollable.
+    effect(() => {
+      const open = this.mobileOpen();
+      if (isBrowser) this.document.body.classList.toggle('nav-open', open);
+    });
+  }
+
+  toggleMobile(): void {
+    this.mobileOpen.set(!this.mobileOpen());
+  }
+
+  // One handler for every link in the panel instead of a (click) on each:
+  // also covers re-clicking the page you're already on, which fires no
+  // NavigationEnd and would otherwise leave the menu open.
+  onMobileNavClick(event: Event): void {
+    if ((event.target as HTMLElement | null)?.closest('a')) this.mobileOpen.set(false);
+  }
 
   // Keyboard/screen-reader access to the two nav dropdowns (plan M8/D1):
   // they previously opened only on CSS :hover/:focus-within, with no
@@ -145,6 +210,10 @@ export class HeaderComponent {
   @HostListener('document:keydown.escape')
   onDocumentEscape(): void {
     if (this.openDropdown()) this.closeDropdown(true);
+    if (this.mobileOpen()) {
+      this.mobileOpen.set(false);
+      this.burger()?.nativeElement.focus();
+    }
   }
 
   // ArrowDown on a closed trigger opens its menu and moves focus straight

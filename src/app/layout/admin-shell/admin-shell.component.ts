@@ -1,8 +1,8 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, ViewEncapsulation, inject, signal } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { DOCUMENT } from '@angular/common';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, HostListener, PLATFORM_ID, ViewEncapsulation, computed, effect, inject, signal, viewChild } from '@angular/core';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { DOCUMENT, isPlatformBrowser } from '@angular/common';
 import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
-import { filter } from 'rxjs';
+import { filter, map } from 'rxjs';
 import { LocaleService, dirFor } from '../../core/locale.service';
 import { AdminAuthService } from '../../core/admin-auth.service';
 import { ToastComponent } from '../../shared/ui/toast/toast.component';
@@ -45,24 +45,44 @@ import { AdminOverviewStore } from '../../features/admin/admin-overview.store';
   encapsulation: ViewEncapsulation.None,
   styleUrl: './admin.css',
   template: `
-    <app-header />
-    <div class="adm">
-      <div class="adm-side-scrim" [class.open]="navOpen()" (click)="navOpen.set(false)"></div>
-      <aside class="adm-side" [class.open]="navOpen()">
-        <div class="who">
-          <span class="av">{{ initial() }}</span>
-          <div>
-            <b>{{ auth.user()?.name }}</b>
-            <span>{{ auth.user()?.role === 'admin' ? dict().admin.roleAdmin : dict().admin.roleEditor }}</span>
-          </div>
-        </div>
-        <app-side-nav [entries]="navEntries()" [ariaLabel]="dict().admin.title" />
-        <button type="button" class="logout-link" (click)="logout()">{{ dict().admin.logout }}</button>
-      </aside>
-      <div>
-        <button type="button" class="btn btn-quiet xs adm-mobile-toggle" [attr.aria-expanded]="navOpen()" (click)="navOpen.set(!navOpen())">
+    <div class="adm-page">
+      <app-header />
+      <!--
+        Phones/tablets (<940px): a sticky bar with the admin menu button and
+        the name of the screen you're on. This replaces the small "Menu" chip
+        that used to sit under the public header next to the public site's
+        own burger — two menu buttons on one screen, the one people tapped
+        first opening the public site's navigation. admin.css hides the
+        public burger inside .adm-page, so there is exactly one menu here.
+      -->
+      <div class="adm-bar">
+        <button
+          #menuBtn
+          type="button"
+          class="adm-bar-btn"
+          [attr.aria-expanded]="navOpen()"
+          aria-controls="adm-side"
+          (click)="navOpen.set(!navOpen())"
+        >
+          <span class="bars" aria-hidden="true"><i></i><i></i><i></i></span>
           {{ dict().nav.menu }}
         </button>
+        <span class="adm-bar-title">{{ currentLabel() }}</span>
+      </div>
+      <div class="adm">
+        <div class="adm-side-scrim" [class.open]="navOpen()" (click)="navOpen.set(false)"></div>
+        <aside class="adm-side" id="adm-side" [class.open]="navOpen()">
+          <div class="who">
+            <span class="av">{{ initial() }}</span>
+            <div>
+              <b>{{ auth.user()?.name }}</b>
+              <span>{{ auth.user()?.role === 'admin' ? dict().admin.roleAdmin : dict().admin.roleEditor }}</span>
+            </div>
+            <button #closeBtn type="button" class="adm-side-x" (click)="navOpen.set(false)" [attr.aria-label]="dict().close">&times;</button>
+          </div>
+          <app-side-nav [entries]="navEntries()" [ariaLabel]="dict().admin.title" />
+          <button type="button" class="logout-link" (click)="logout()">{{ dict().admin.logout }}</button>
+        </aside>
         <main class="adm-main">
           <router-outlet />
         </main>
@@ -82,6 +102,28 @@ export class AdminShellComponent {
   readonly dict = this.localeSvc.dict;
   readonly locale = this.localeSvc.locale;
   readonly navOpen = signal(false);
+  private readonly menuBtn = viewChild<ElementRef<HTMLButtonElement>>('menuBtn');
+  private readonly closeBtn = viewChild<ElementRef<HTMLButtonElement>>('closeBtn');
+
+  private readonly url = toSignal(
+    this.router.events.pipe(
+      filter((e) => e instanceof NavigationEnd),
+      map(() => this.router.url),
+    ),
+    { initialValue: this.router.url },
+  );
+
+  /** Label of the nav entry for the current screen, for the phone bar. The
+   * longest matching link wins, so /admin/news beats /admin (overview). */
+  readonly currentLabel = computed(() => {
+    const path = this.url().split(/[?#]/)[0];
+    let best: { label: string; len: number } | null = null;
+    for (const entry of this.navEntries()) {
+      const link = (entry.routerLink as string[]).join('/').replace(/\/+/g, '/');
+      if ((path === link || path.startsWith(link + '/')) && (!best || link.length > best.len)) best = { label: entry.label, len: link.length };
+    }
+    return best?.label ?? this.dict().nav.admin;
+  });
 
   // Per-row counts (plan P3, screenshot 11) come from the same
   // `GET admin/overview` the overview screen renders — shared through
@@ -102,6 +144,32 @@ export class AdminShellComponent {
     // on every navigation so picking a screen doesn't leave the drawer
     // open over it.
     this.router.events.pipe(filter((e) => e instanceof NavigationEnd), takeUntilDestroyed(this.destroyRef)).subscribe(() => this.navOpen.set(false));
+
+    // Drawer open: lock the page behind it (admin.css only applies the lock
+    // below 940px) and move focus into it; closed: hand focus back to the
+    // menu button — but only if focus was inside the drawer, so a route
+    // change that closes it doesn't yank focus from the new screen.
+    const isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
+    let wasOpen = false;
+    effect(() => {
+      const open = this.navOpen();
+      if (!isBrowser) return;
+      this.document.body.classList.toggle('adm-lock', open);
+      if (open) {
+        queueMicrotask(() => this.closeBtn()?.nativeElement.focus());
+      } else if (wasOpen && this.document.activeElement?.closest('.adm-side')) {
+        this.menuBtn()?.nativeElement.focus();
+      }
+      wasOpen = open;
+    });
+    this.destroyRef.onDestroy(() => {
+      if (isBrowser) this.document.body.classList.remove('adm-lock');
+    });
+  }
+
+  @HostListener('document:keydown.escape')
+  onEscape(): void {
+    if (this.navOpen()) this.navOpen.set(false);
   }
 
   // The locale toggle itself now lives on `<app-header>` (plan P2.2), whose
