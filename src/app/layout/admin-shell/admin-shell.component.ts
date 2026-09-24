@@ -86,7 +86,7 @@ import { AdminOverviewStore } from '../../features/admin/admin-overview.store';
             </div>
             <button #closeBtn type="button" class="adm-side-x" (click)="navOpen.set(false)" [attr.aria-label]="dict().close">&times;</button>
           </div>
-          <app-side-nav [entries]="navEntries()" [ariaLabel]="dict().admin.title" />
+          <app-side-nav [entries]="navEntries()" [ariaLabel]="dict().admin.title" [collapsible]="true" [filterable]="true" storageKey="adm-nav" />
           <button type="button" class="logout-link" (click)="logout()">{{ dict().admin.logout }}</button>
         </aside>
         <main class="adm-main">
