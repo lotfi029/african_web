@@ -1,0 +1,32 @@
+/*
+ * C1 (docs/39 P2 item 8) — the two site-map panels' <details>/<summary>
+ * chrome. In this component's own stylesheet (default encapsulation), not
+ * admin.css: rule 7's CSS budget. `.panel`/`.panel h3`/`.map`/`.mapgrid`
+ * themselves stay exactly as admin.css already defines them (global
+ * descendant selectors reach through <summary> the same as any other
+ * wrapper); only the disclosure chrome is new.
+ */
+.adm-map-grp summary {
+  cursor: pointer;
+  list-style: none;
+}
+.adm-map-grp summary::-webkit-details-marker {
+  display: none;
+}
+/* Physical, not logical (rule 8's own exception): a down-chevron points
+   the same way regardless of reading direction. Same idiom as the header's
+   .dd .car and the phone menu's .mnav .car. */
+.adm-map-grp .car {
+  width: 8px;
+  height: 8px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(45deg);
+  margin-inline-start: auto;
+  color: var(--muted);
+  transition: transform 0.2s var(--ease);
+  flex: none;
+}
+.adm-map-grp[open] .car {
+  transform: rotate(225deg);
+}
