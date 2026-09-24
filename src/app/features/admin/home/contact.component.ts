@@ -27,7 +27,7 @@ const EMPTY: Partial<AdminChannel> = { type: 'social', labelAr: '', labelEn: '',
     </div>
     <app-inline-editor collection="channels" [fields]="fields()" [draftInput]="editing()" [isNew]="isNew()" (saved)="onSaved()" (cancelled)="editing.set(null)" />
     <div class="panel">
-      <app-collection-table collection="channels" [rows]="rows()" [columns]="columns()" [publishable]="true" [sortable]="true" (edit)="onEdit($event)" (changed)="load()" />
+      <app-collection-table collection="channels" [rows]="rows()" [total]="total()" [columns]="columns()" [publishable]="true" [sortable]="true" (edit)="onEdit($event)" (changed)="load()" />
     </div>
   `,
 })
@@ -39,6 +39,7 @@ export class AdminContactComponent {
   readonly dict = this.localeSvc.dict;
   readonly publicHref = computed(() => publicPageHref(this.localeSvc.locale(), '#contact'));
   readonly rows = signal<AdminChannel[]>([]);
+  readonly total = signal<number | undefined>(undefined);
   readonly editing = signal<Record<string, unknown> | null>(null);
   readonly isNew = signal(false);
 
@@ -73,7 +74,10 @@ export class AdminContactComponent {
     this.api
       .list<PagedResult<AdminChannel>>('channels', { limit: 200 })
       .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe((res) => this.rows.set(res.data));
+      .subscribe((res) => {
+        this.rows.set(res.data);
+        this.total.set(res.total);
+      });
   }
 
   add(): void {

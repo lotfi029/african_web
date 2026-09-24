@@ -53,7 +53,7 @@ const EMPTY: Partial<AdminPost> = {
       (cancelled)="editing.set(null)"
     />
     <div class="panel">
-      <app-collection-table collection="news" [rows]="rows()" [columns]="columns()" [publishable]="true" [sortable]="false" (edit)="onEdit($event)" (changed)="load()" />
+      <app-collection-table collection="news" [rows]="rows()" [total]="total()" [columns]="columns()" [publishable]="true" [sortable]="false" (edit)="onEdit($event)" (changed)="load()" />
     </div>
   `,
 })
@@ -66,6 +66,11 @@ export class AdminNewsComponent {
   readonly dict = this.localeSvc.dict;
   readonly publicHref = computed(() => publicPageHref(this.localeSvc.locale(), '#news'));
   readonly rows = signal<AdminPost[]>([]);
+  // C4 (docs/39 P2 item 12, review addition): the API caps every admin
+  // list at 100 rows but always returns the real total — passed to
+  // app-collection-table so it can show "showing first N of M" once a
+  // collection actually grows past the cap.
+  readonly total = signal<number | undefined>(undefined);
   readonly editing = signal<Record<string, unknown> | null>(null);
   readonly isNew = signal(false);
 
@@ -101,7 +106,10 @@ export class AdminNewsComponent {
     this.api
       .list<PagedResult<AdminPost>>('news', { limit: 200 })
       .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe((res) => this.rows.set(res.data));
+      .subscribe((res) => {
+        this.rows.set(res.data);
+        this.total.set(res.total);
+      });
   }
 
   add(): void {

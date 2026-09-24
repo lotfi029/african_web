@@ -27,7 +27,7 @@ import { publicPageHref } from '../kernel/public-page-link';
     </div>
     <app-inline-editor collection="about-items" [fields]="fields()" [draftInput]="editing()" [isNew]="isNew()" [transform]="transform" (saved)="onSaved()" (cancelled)="editing.set(null)" />
     <div class="panel">
-      <app-collection-table collection="about-items" [rows]="rows()" [columns]="columns()" [publishable]="true" [sortable]="true" (edit)="onEdit($event)" (changed)="load()" />
+      <app-collection-table collection="about-items" [rows]="rows()" [total]="total()" [columns]="columns()" [publishable]="true" [sortable]="true" (edit)="onEdit($event)" (changed)="load()" />
     </div>
   `,
 })
@@ -39,6 +39,7 @@ export class AdminFeaturesComponent {
   readonly dict = this.localeSvc.dict;
   readonly publicHref = computed(() => publicPageHref(this.localeSvc.locale(), '#features'));
   readonly rows = signal<AdminAboutItem[]>([]);
+  readonly total = signal<number | undefined>(undefined);
   readonly editing = signal<Record<string, unknown> | null>(null);
   readonly isNew = signal(false);
   readonly transform = (body: Record<string, unknown>) => ({ ...body, kind: 'feature' });
@@ -70,7 +71,10 @@ export class AdminFeaturesComponent {
     this.api
       .list<PagedResult<AdminAboutItem>>('about-items', { kind: 'feature', limit: 200 })
       .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe((res) => this.rows.set(res.data));
+      .subscribe((res) => {
+        this.rows.set(res.data);
+        this.total.set(res.total);
+      });
   }
 
   add(): void {

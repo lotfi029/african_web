@@ -1,10 +1,12 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, inject, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, input, output, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { finalize } from 'rxjs';
 import { LocaleService } from '../../../core/locale.service';
 import { AdminApiService } from '../../../core/admin-api.service';
 import { ToastService } from '../../../shared/ui/toast/toast.service';
 import { messageFor } from '../../../core/error-messages';
+import { matchesSearch } from '../../../core/text-search';
+import { formatItemCount } from '../../../core/count-format';
 import type { ApiError } from '../../../core/interceptors/error.interceptor';
 import { DialogComponent } from '../../../shared/ui/dialog/dialog.component';
 import { ImgComponent } from '../../../shared/ui/img/img.component';
@@ -31,6 +33,35 @@ import { swapSortOrder, type ColumnDef, type KernelRow, type ThumbnailDef } from
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './collection-table.component.css',
   template: `
+    <!-- C4 (docs/39 P2 item 12): search + status filter + count, on every
+         collection screen (this one component). Above both the >=760px
+         table and the stacked cards, since it applies to whichever one is
+         actually visible. -->
+    <div class="adm-list-toolbar">
+      <input
+        type="search"
+        class="adm-list-search"
+        [attr.aria-label]="dict().admin.search"
+        [placeholder]="dict().admin.searchPh"
+        [value]="query()"
+        (input)="query.set($any($event.target).value)"
+      />
+      @if (publishable()) {
+        <select class="adm-list-status" [attr.aria-label]="dict().admin.handledFilter" [value]="statusFilter()" (change)="statusFilter.set($any($event.target).value)">
+          <option value="all">{{ dict().admin.all }}</option>
+          <option value="pub">{{ dict().admin.pub }}</option>
+          <option value="draft">{{ dict().admin.draft }}</option>
+        </select>
+      }
+      <span class="adm-list-count">{{ countLabel() }}</span>
+    </div>
+    @if (truncationNote(); as note) {
+      <p class="adm-list-note">{{ note }}</p>
+    }
+    @if (sortable() && filterActive()) {
+      <p class="adm-list-note">{{ dict().admin.reorderDisabledHint }}</p>
+    }
+
     <div class="tblw">
       <table class="tbl">
         <thead>
@@ -48,7 +79,7 @@ import { swapSortOrder, type ColumnDef, type KernelRow, type ThumbnailDef } from
           </tr>
         </thead>
         <tbody>
-          @for (row of rows(); track row.id; let i = $index) {
+          @for (row of visibleRows(); track row.id; let i = $index) {
             <tr>
               @if (thumbnail(); as thumb) {
                 <td>
@@ -84,8 +115,8 @@ import { swapSortOrder, type ColumnDef, type KernelRow, type ThumbnailDef } from
               <td>
                 <div class="acts">
                   @if (sortable()) {
-                    <button type="button" class="btn btn-quiet xs" [disabled]="i === 0" (click)="move(row, -1)" [attr.aria-label]="dict().admin.moveUp">↑</button>
-                    <button type="button" class="btn btn-quiet xs" [disabled]="i === rows().length - 1" (click)="move(row, 1)" [attr.aria-label]="dict().admin.moveDown">↓</button>
+                    <button type="button" class="btn btn-quiet xs" [disabled]="filterActive() || i === 0" (click)="move(row, -1)" [attr.aria-label]="dict().admin.moveUp">↑</button>
+                    <button type="button" class="btn btn-quiet xs" [disabled]="filterActive() || i === visibleRows().length - 1" (click)="move(row, 1)" [attr.aria-label]="dict().admin.moveDown">↓</button>
                   }
                   <button type="button" class="btn btn-quiet xs" (click)="edit.emit(row)">{{ dict().admin.edit }}</button>
                   <button type="button" class="btn btn-danger xs" (click)="askDelete(row)">{{ dict().admin.del }}</button>
@@ -93,7 +124,7 @@ import { swapSortOrder, type ColumnDef, type KernelRow, type ThumbnailDef } from
               </td>
             </tr>
           }
-          @if (!rows().length) {
+          @if (!visibleRows().length) {
             <tr>
               <td [attr.colspan]="columns().length + 2" class="td-empty">{{ dict().admin.nothing }}</td>
             </tr>
@@ -103,7 +134,7 @@ import { swapSortOrder, type ColumnDef, type KernelRow, type ThumbnailDef } from
     </div>
 
     <div class="rows">
-      @for (row of rows(); track row.id; let i = $index) {
+      @for (row of visibleRows(); track row.id; let i = $index) {
         <div class="row-card">
           <div class="rc-head">
             <span class="rc-title">
@@ -136,8 +167,8 @@ import { swapSortOrder, type ColumnDef, type KernelRow, type ThumbnailDef } from
           <div class="rc-foot">
             @if (sortable()) {
               <div class="rc-move">
-                <button type="button" class="btn btn-quiet xs" [disabled]="i === 0" (click)="move(row, -1)" [attr.aria-label]="dict().admin.moveUp">↑</button>
-                <button type="button" class="btn btn-quiet xs" [disabled]="i === rows().length - 1" (click)="move(row, 1)" [attr.aria-label]="dict().admin.moveDown">↓</button>
+                <button type="button" class="btn btn-quiet xs" [disabled]="filterActive() || i === 0" (click)="move(row, -1)" [attr.aria-label]="dict().admin.moveUp">↑</button>
+                <button type="button" class="btn btn-quiet xs" [disabled]="filterActive() || i === visibleRows().length - 1" (click)="move(row, 1)" [attr.aria-label]="dict().admin.moveDown">↓</button>
               </div>
             }
             <div class="acts">
@@ -147,7 +178,7 @@ import { swapSortOrder, type ColumnDef, type KernelRow, type ThumbnailDef } from
           </div>
         </div>
       }
-      @if (!rows().length) {
+      @if (!visibleRows().length) {
         <p class="muted">{{ dict().admin.nothing }}</p>
       }
     </div>
@@ -180,11 +211,47 @@ export class CollectionTableComponent<T extends KernelRow> {
   /** Plan P5, screenshot 12 — audios/videos/podcasts/images pass this;
    * every other screen omits it and the column doesn't render. */
   readonly thumbnail = input<ThumbnailDef<T> | null>(null);
+  /** C4 (docs/39 P2 item 12, review addition): the API caps every admin
+   * list at 100 rows regardless of the `limit` a screen requests
+   * (`crud.factory.ts`'s `MAX_PAGE_SIZE`), but always returns the true,
+   * unlimited `total`. Passed through from the parent screen's own
+   * `PagedResult.total` — optional, since a screen that never passes it
+   * just gets a plain count with no truncation note (correct for every
+   * collection nowhere near 100 rows, which is most of them today). */
+  readonly total = input<number | undefined>(undefined);
 
   readonly edit = output<T>();
   readonly changed = output<void>();
 
   readonly confirmTarget = signal<T | null>(null);
+  readonly query = signal('');
+  readonly statusFilter = signal<'all' | 'pub' | 'draft'>('all');
+
+  readonly filterActive = computed(() => this.query().trim() !== '' || (this.publishable() && this.statusFilter() !== 'all'));
+
+  // C4: search matches the primary column only (the row's own displayed
+  // "name"), the same field the row-card view shows as its heading —
+  // searching every column would surface a row by, say, a date that
+  // happens to contain the typed digits, which isn't what "search"
+  // reads as here.
+  readonly visibleRows = computed<T[]>(() => {
+    let list = this.rows();
+    const query = this.query().trim();
+    if (query) list = list.filter((row) => matchesSearch(this.primaryValue(row), query));
+    if (this.publishable() && this.statusFilter() !== 'all') {
+      const wantPublished = this.statusFilter() === 'pub';
+      list = list.filter((row) => !!row.isPublished === wantPublished);
+    }
+    return list;
+  });
+
+  readonly countLabel = computed(() => formatItemCount(this.visibleRows().length, this.localeSvc.locale()));
+
+  readonly truncationNote = computed(() => {
+    const total = this.total();
+    if (total === undefined || total <= this.rows().length) return null;
+    return this.dict().admin.truncatedNote.replace('{shown}', String(this.rows().length)).replace('{total}', String(total));
+  });
   /** Rows with a publish toggle in flight — disables the switch and blocks a second click while its own request is pending. */
   readonly busy = signal<ReadonlySet<string>>(new Set());
   /** Set once this instance is destroyed (a screen change while an undo toast is still up) -- guards `undoPublish`'s own callback from touching this component's state afterwards. See the constructor. */
@@ -277,6 +344,12 @@ export class CollectionTableComponent<T extends KernelRow> {
   }
 
   move(row: T, dir: -1 | 1): void {
+    // Defensive, in addition to the disabled buttons above: `rows` is
+    // exactly the sibling subset reorder scopes to (this file's own top
+    // comment), and a filtered *view* of it is not that subset — swapping
+    // within a filtered-down list would renumber based on positions that
+    // don't reflect the real, unfiltered sibling order.
+    if (this.filterActive()) return;
     const items = swapSortOrder(this.rows(), row.id, dir);
     if (!items) return;
     this.api

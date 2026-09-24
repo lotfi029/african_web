@@ -38,7 +38,7 @@ const KINDS: Kind[] = ['goal', 'mission', 'value'];
           <span class="pill ok">{{ rows()[kind].length }}</span>
           <button type="button" class="btn btn-quiet xs" (click)="add(kind)">+ {{ dict().admin.add }}</button>
         </h3>
-        <app-collection-table [collection]="'about-items'" [rows]="rows()[kind]" [columns]="columns()" [publishable]="true" [sortable]="true" (edit)="onEdit($event)" (changed)="load(kind)" />
+        <app-collection-table [collection]="'about-items'" [rows]="rows()[kind]" [total]="totals()[kind]" [columns]="columns()" [publishable]="true" [sortable]="true" (edit)="onEdit($event)" (changed)="load(kind)" />
       </div>
     }
   `,
@@ -52,6 +52,7 @@ export class AdminAboutComponent {
   readonly publicHref = computed(() => publicPageHref(this.localeSvc.locale(), '#about'));
   readonly kinds = KINDS;
   readonly rows = signal<Record<Kind, AdminAboutItem[]>>({ goal: [], mission: [], value: [] });
+  readonly totals = signal<Partial<Record<Kind, number>>>({});
   readonly editing = signal<Record<string, unknown> | null>(null);
   readonly isNew = signal(false);
 
@@ -82,7 +83,10 @@ export class AdminAboutComponent {
     this.api
       .list<PagedResult<AdminAboutItem>>('about-items', { kind, limit: 200 })
       .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe((res) => this.rows.update((r) => ({ ...r, [kind]: res.data })));
+      .subscribe((res) => {
+        this.rows.update((r) => ({ ...r, [kind]: res.data }));
+        this.totals.update((t) => ({ ...t, [kind]: res.total }));
+      });
   }
 
   add(kind: Kind): void {

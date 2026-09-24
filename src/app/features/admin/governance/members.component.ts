@@ -30,7 +30,7 @@ import type { ColumnDef, FieldDef } from '../kernel/collection-config';
     @for (body of bodies(); track body.id) {
       <div class="panel">
         <h3>{{ body.nameAr }} <span class="pill ok">{{ rows()[body.id]?.length ?? 0 }}</span></h3>
-        <app-collection-table collection="members" [rows]="rows()[body.id] ?? []" [columns]="columns()" [publishable]="true" [sortable]="true" (edit)="onEdit($event)" (changed)="load(body.id)" />
+        <app-collection-table collection="members" [rows]="rows()[body.id] ?? []" [total]="totals()[body.id]" [columns]="columns()" [publishable]="true" [sortable]="true" (edit)="onEdit($event)" (changed)="load(body.id)" />
       </div>
     }
   `,
@@ -43,6 +43,11 @@ export class AdminMembersComponent {
   readonly dict = this.localeSvc.dict;
   readonly bodies = signal<AdminGovernanceBody[]>([]);
   readonly rows = signal<Record<string, AdminBodyMember[]>>({});
+  // C4 (docs/39 P2 item 12, review addition): the API caps every admin
+  // list at 100 rows but always returns the real total, keyed by body id
+  // the same way `rows` is (each panel's own list is loaded, and could in
+  // principle be truncated, independently).
+  readonly totals = signal<Record<string, number>>({});
   readonly editing = signal<Record<string, unknown> | null>(null);
   readonly isNew = signal(false);
 
@@ -84,7 +89,10 @@ export class AdminMembersComponent {
     this.api
       .list<PagedResult<AdminBodyMember>>('members', { bodyId, limit: 200 })
       .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe((res) => this.rows.update((r) => ({ ...r, [bodyId]: res.data })));
+      .subscribe((res) => {
+        this.rows.update((r) => ({ ...r, [bodyId]: res.data }));
+        this.totals.update((t) => ({ ...t, [bodyId]: res.total }));
+      });
   }
 
   add(): void {
