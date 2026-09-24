@@ -16,6 +16,7 @@ import type { ApiError } from '../../core/interceptors/error.interceptor';
 import type {
   DocumentsResponse,
   GovDocCategorySlug,
+  GovDocument,
   HomePayload,
   Meeting,
   MeetingDetailResponse,
@@ -152,6 +153,9 @@ type Loaded =
               @if (!d.documents.length) {
                 <app-empty-state [title]="dict().govPage.noDocs" />
               } @else {
+                @if (hasPendingDocuments(d.documents)) {
+                  <p class="text-muted-sm gov-docs-note">{{ dict().govPage.pendingNote }}</p>
+                }
                 <div class="docs">
                   @for (doc of d.documents; track doc.id; let i = $index) {
                     @if (doc.asset; as asset) {
@@ -165,6 +169,11 @@ type Loaded =
                         <span class="dl">{{ dict().govPage.dlPdf }} ↓</span>
                       </a>
                     } @else {
+                      <!-- A4 (docs/39 P1 item 4): kept in the list, not
+                           hidden -- the register itself is the governance
+                           disclosure -- but with no per-row "قريباً"
+                           anymore; hasPendingDocuments() above already
+                           says so once, for the whole list. -->
                       <span class="doc pending">
                         <span class="ix">{{ i + 1 }}</span>
                         <span class="ic"><app-icon name="doc" /></span>
@@ -172,7 +181,6 @@ type Loaded =
                           <span class="t">{{ doc.title }}</span>
                           <span class="m">{{ doc.effectiveOn ? formatDate(doc.effectiveOn) : (doc.year ?? doc.version ?? '') }}</span>
                         </span>
-                        <span class="dl">{{ dict().govPage.pending }}</span>
                       </span>
                     }
                   }
@@ -411,6 +419,11 @@ export class GovernanceComponent {
   }
   asDocuments(l: Loaded): DocumentsResponse {
     return (l as { kind: 'documents'; data: DocumentsResponse }).data;
+  }
+  // A4: one notice above the whole list, rather than the "قريباً" every
+  // pending row used to carry on its own.
+  hasPendingDocuments(documents: GovDocument[]): boolean {
+    return documents.some((d) => !d.asset);
   }
   asError(l: Loaded): string {
     return (l as { kind: 'error'; message: string }).message;

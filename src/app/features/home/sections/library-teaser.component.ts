@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { LocaleService } from '../../../core/locale.service';
 import { RevealOnScrollDirective } from '../../../shared/directives/reveal-on-scroll.directive';
@@ -34,15 +34,19 @@ const SLUG_MAP: Record<LibraryItemType, (typeof LIBRARY_TYPES)[number]> = {
           </div>
           <a class="btn btn-ghost sm" [routerLink]="['/', locale(), 'library', 'audios']">{{ dict().viewAll }} <span class="arr">→</span></a>
         </div>
-        <div class="grid g4 rv stagger" appRevealOnScroll>
-          @for (slug of librarySlugs; track slug) {
-            <a class="card link" [routerLink]="['/', locale(), 'library', slug]">
-              <h3>{{ dict().lib[slug] }}</h3>
-              <p class="text-sm">{{ counts()[typeFor(slug)] }} {{ dict().libPage.count }}</p>
-              <span class="go-i">→</span>
-            </a>
-          }
-        </div>
+        @if (visibleSlugs().length) {
+          <div class="grid g4 rv stagger" appRevealOnScroll>
+            @for (slug of visibleSlugs(); track slug) {
+              <a class="card link" [routerLink]="['/', locale(), 'library', slug]">
+                <h3>{{ dict().lib[slug] }}</h3>
+                <p class="text-sm">{{ counts()[typeFor(slug)] }} {{ dict().libPage.count }}</p>
+                <span class="go-i">→</span>
+              </a>
+            }
+          </div>
+        } @else {
+          <p class="text-muted-sm">{{ dict().home.libEmpty }}</p>
+        }
         @if (latest().length) {
           <div class="media-grid rv stagger mt-24" appRevealOnScroll>
             @for (item of latest(); track item.id) {
@@ -64,6 +68,13 @@ export class LibraryTeaserComponent {
   readonly locale = this.localeSvc.locale;
   readonly dict = this.localeSvc.dict;
   readonly librarySlugs = LIBRARY_TYPES;
+
+  // A4 (docs/39 P1 item 4): a type with nothing published yet used to show
+  // "0 مادة" and a bare arrow — noise, not information. Showing only the
+  // types that actually have items, and one short line when every type is
+  // still empty, matches library-teaser's own zero state to the hero
+  // facts' (hero.component.ts).
+  readonly visibleSlugs = computed(() => this.librarySlugs.filter((slug) => this.counts()[TYPE_MAP[slug]] > 0));
 
   typeFor(slug: (typeof LIBRARY_TYPES)[number]): LibraryItemType {
     return TYPE_MAP[slug];
