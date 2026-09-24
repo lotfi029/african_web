@@ -320,12 +320,24 @@ html[dir=rtl] .adm-side .grp{letter-spacing:0;text-transform:none;font-family:va
 @media(max-width:819px){.md-prev{border-inline-start:0;border-top:1px solid var(--line)}}
 .md-foot{padding:6px 12px;background:var(--paper);border-top:1px solid var(--line);font-family:var(--fm);font-size:.72rem;color:var(--muted)}
 
-/* ---- asset picker / upload / media grid ---- */
+/* ---- asset picker / upload / media grid ----
+ * C3 (docs/39 P2 item 11) looked for "the media-specific rules" to move
+ * into media-library.component.ts's own stylesheet (rule 7). Grepped
+ * first: every rule below is also rendered by
+ * kernel/asset-picker.component.ts (`.drop`, `.mgrid`, `.masset` and
+ * every descendant, including `.kb`) — a component-scoped stylesheet on
+ * one of the two would simply not reach the other's template at all.
+ * `.noalt` was the one genuinely media-library-only selector (the picker
+ * has no "missing alt text" badge); it moved. `.mgrid`'s own
+ * grid-template-columns was still updated in place, here, shared, for the
+ * same reason: media-library's own ask ("wide screens don't leave a
+ * ragged band") is a real fix for the picker's identical grid too, not
+ * a media-library-only change to fork into a shadow copy of this rule. */
 .drop{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border:2px dashed var(--line);border-radius:var(--r2);padding:28px 16px;text-align:center;cursor:pointer;color:var(--ink-2)}
 .drop input{display:none}
 .drop.over{border-color:var(--teal);background:var(--paper)}
 .drop.disabled{opacity:.55;cursor:default;pointer-events:none}
-.mgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,180px));gap:12px;justify-content:start}
+.mgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px}
 .masset{border:1px solid var(--line);border-radius:var(--r2);overflow:hidden;background:#fff;cursor:pointer;position:relative;text-align:start;padding:0;font:inherit;color:inherit}
 .masset:hover{border-color:rgba(48,79,80,.3)}
 .masset .pv{aspect-ratio:4/3;background:var(--paper);display:grid;place-items:center;overflow:hidden}
@@ -334,7 +346,6 @@ html[dir=rtl] .adm-side .grp{letter-spacing:0;text-transform:none;font-family:va
 .masset .mt b{display:block;font-weight:600;overflow-wrap:anywhere}
 .masset .mt span{color:var(--muted);font-family:var(--fm);font-size:.72rem}
 .masset .kb{position:absolute;top:8px;inset-inline-start:8px;background:rgba(27,46,46,.82);color:#fff;font-size:.66rem;padding:2px 7px;border-radius:4px;font-family:var(--fm);z-index:1}
-.masset .noalt{position:absolute;top:8px;inset-inline-end:8px;background:var(--danger);color:#fff;font-size:.66rem;padding:2px 6px;border-radius:4px;z-index:1}
 
 /* ---- attachments ---- */
 /* B1: scoped under `.adm-page` -- `.atts`/`.att` also exist in
