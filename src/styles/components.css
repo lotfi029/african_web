@@ -95,6 +95,12 @@ html[dir=rtl] .btn:hover .arr{transform:scaleX(-1) translateX(4px)}
 .hero{position:relative;overflow:hidden;background:radial-gradient(760px 420px at 82% -12%,rgba(186,168,126,.22),transparent 62%),radial-gradient(680px 420px at 6% 112%,rgba(48,79,80,.09),transparent 60%),var(--paper);border-bottom:1px solid var(--line)}
 .hero .wrap{display:grid;grid-template-columns:minmax(0,1fr);gap:34px;padding-block:52px 56px;align-items:center}
 @media(min-width:920px){.hero .wrap{grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:56px;padding-block:72px 76px}}
+/* A3 (docs/39 P1 item 3): no `.vid` column at all once `introEmbedUrl` is
+   null (hero.component.ts) -- an empty dark box with a play button that
+   plays nothing was the first thing a visitor saw. The text column takes
+   the full width instead of leaving half the hero blank. */
+@media(min-width:920px){.hero .wrap.hero-solo{grid-template-columns:minmax(0,1fr)}}
+.hero .wrap.hero-solo h1{max-width:22ch}
 .hero .tag{display:inline-flex;align-items:center;gap:9px;font-size:.85rem;color:var(--teal);background:rgba(255,255,255,.8);backdrop-filter:blur(6px);border:1px solid var(--line);border-radius:999px;padding:7px 15px;margin-bottom:20px;box-shadow:var(--sh-1)}
 .hero .tag i{width:7px;height:7px;background:var(--sand);display:inline-block;border-radius:2px;animation:blink 3.2s var(--ease-2) infinite}
 @keyframes blink{0%,100%{opacity:1}50%{opacity:.35}}
@@ -498,7 +504,6 @@ footer p{font-size:.94rem;max-width:38ch}
 .text-sm{font-size:.9rem}
 .dl-spaced{margin:18px 0 0}
 .gap-0-34{gap:0 34px}
-.frame-empty{display:grid;place-items:center;color:#fff}
 .video-frame{aspect-ratio:16/9}
 .video-frame iframe{width:100%;height:100%;border:0}
 .load-more-wrap{text-align:center;margin-top:24px}
