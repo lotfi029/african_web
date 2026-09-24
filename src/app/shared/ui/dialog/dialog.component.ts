@@ -147,6 +147,15 @@ export class DialogComponent {
 
   onKeydown(event: KeyboardEvent): void {
     if (event.key === 'Escape') {
+      // B3 (inline-editor's confirm-discard dialog is the first caller to
+      // actually nest one open `<app-dialog>` inside another — the asset
+      // picker's own nested alt-edit dialog exists but isn't reachable
+      // while a *different* dialog sits on top of it): without this, the
+      // keydown bubbles from the inner `.modal` up through the DOM to the
+      // outer one, and outer's own `onKeydown` also sees the same
+      // Escape and closes too — one keypress closing both, discarding the
+      // confirm along with whatever it was meant to confirm.
+      event.stopPropagation();
       this.close.emit();
       return;
     }
