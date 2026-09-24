@@ -297,6 +297,13 @@ html[dir=rtl] .adm-side .grp{letter-spacing:0;text-transform:none;font-family:va
 /* Touch tablets see the real table (>=760px) — keep its row buttons finger-sized too. */
 @media(pointer:coarse){.adm-main .btn.xs,.adm-main .btn.sm{min-height:40px}}
 @media(min-width:760px){ .rows{display:none} }
+/* Checkpoint finding: `.chk input` (components.css) is a hardcoded 18x18
+ * checkbox — global by name, but used only by admin screens today
+ * (mail-settings, inline-editor's checkbox fields, users, mail-templates
+ * — grepped, zero public usage). Scoped under `.adm-page`, same as B1's
+ * own rules, rather than resizing the shared global class for a change
+ * only the admin actually needs right now. */
+@media(max-width:759.98px),(pointer:coarse){.adm-page .chk input{width:40px;height:40px}}
 @media(max-width:759.98px){ .tblw{display:none} }
 
 /* ---- editor / form ---- */

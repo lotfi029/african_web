@@ -211,7 +211,8 @@ async function checkRoute(context, area, routePath, viewport) {
     const response = await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 30000 });
     status = response ? response.status() : null;
 
-    if (area === 'admin' && /\/admin\/login(\?|$)/.test(page.url())) {
+    const isLoginRedirect = () => area === 'admin' && /\/admin\/login(\?|$)/.test(page.url());
+    if (isLoginRedirect()) {
       failures.push({ type: 'auth', message: `ADMIN_STATE expired or missing — redirected to ${page.url()}` });
       return { area, route: routePath, viewport: viewport.name, status, failures };
     }
@@ -224,6 +225,18 @@ async function checkRoute(context, area, routePath, viewport) {
     await page.waitForLoadState('networkidle', { timeout: 8000 }).catch(() => {});
     await page.evaluate(() => (document.fonts ? document.fonts.ready : true)).catch(() => {});
     await page.waitForTimeout(150); // one more layout/paint pass after fonts settle
+
+    // Re-check for a login redirect after settling, not just right after
+    // goto(): admin-session-expired.interceptor.ts's own redirect fires
+    // only once a later API call comes back 401, which can land anywhere
+    // in the networkidle/fonts/timeout window above -- found live, a
+    // session that expired mid-run otherwise got scanned as if it were
+    // the real admin page, misreporting the login screen's own "نسيت كلمة
+    // المرور؟" link as a tap-target bug on /admin.
+    if (isLoginRedirect()) {
+      failures.push({ type: 'auth', message: `ADMIN_STATE expired mid-check — redirected to ${page.url()}` });
+      return { area, route: routePath, viewport: viewport.name, status, failures };
+    }
 
     const overflow = await page.evaluate(collectOverflow);
     if (overflow.overflowing) {
