@@ -78,6 +78,15 @@
 .btn-danger{background:none;color:var(--danger);border-color:var(--line)}
 .btn-danger:hover{background:#FBEFEE}
 .btn.sm{padding:8px 15px;font-size:.9rem}
+/* A6 (docs/39 §3 item 17's own responsive-check harness, S0.5 baseline):
+   `.btn.sm`'s padding alone gives a ~37px box — 3px short of the 40px tap
+   target every other phone-width control in this pass was raised to. Only
+   `min-height`, not more padding, so the desktop/tablet size (and the
+   handful of `.sm` buttons that sit inline with running text) is
+   untouched above 600px. `.btn` is already `display:inline-flex;
+   align-items:center`, so the extra height centers the label instead of
+   just growing downward. */
+@media(max-width:599.98px){.btn.sm{min-height:40px}}
 .btn.xs{padding:5px 11px;font-size:.82rem}
 .btn.block{width:100%}
 .btn svg{width:18px;height:18px;flex:none}
@@ -255,8 +264,16 @@ textarea{min-height:130px;resize:vertical}
 @media(max-width:599.98px){.ph{padding:24px 0 22px}}
 .ph h1{font-size:clamp(1.7rem,3.4vw,2.5rem)}
 .ph p{color:var(--ink-2);margin-top:10px;font-size:1.02rem}
-.crumbs{font-size:.85rem;color:var(--muted);margin-bottom:12px;display:flex;gap:8px;flex-wrap:wrap}
+.crumbs{font-size:.85rem;color:var(--muted);margin-bottom:12px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .crumbs a{color:var(--muted);text-decoration:none}
+/* A6: the breadcrumb's own text line is ~24px tall — the check's list of
+   real interactive elements (`a[href]`), not just `.prose`/footer text
+   links, so it isn't one of that check's deliberate exclusions. Growing
+   the link's own box (not a phantom hit-area) is what a genuinely
+   automatable tap-target check can measure; `.crumbs`'s `align-items:
+   center` above keeps the "/" separators vertically centered against the
+   taller link instead of sitting high. */
+@media(max-width:599.98px){.crumbs a{display:inline-flex;align-items:center;min-height:40px}}
 .crumbs a:hover{color:var(--teal)}
 
 /* ===== two-column page (sub-nav + content) ===== */
