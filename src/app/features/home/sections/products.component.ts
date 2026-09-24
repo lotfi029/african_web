@@ -17,7 +17,6 @@ import type { Product } from '../../../core/api-types.public';
       <div class="wrap">
         <div class="sec-head">
           <div>
-            <span class="eyebrow">{{ dict().donate }}</span>
             <h2 class="h2">{{ dict().home.prodT }}</h2>
             <p class="lede">{{ dict().home.prodL }}</p>
           </div>

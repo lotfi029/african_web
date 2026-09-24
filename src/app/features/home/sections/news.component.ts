@@ -15,7 +15,6 @@ import type { NewsItem } from '../../../core/api-types.public';
       <div class="wrap">
         <div class="sec-head">
           <div>
-            <span class="eyebrow">{{ dict().nav.home }}</span>
             <h2 class="h2">{{ dict().home.newsT }}</h2>
           </div>
         </div>
