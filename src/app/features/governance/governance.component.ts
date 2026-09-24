@@ -10,7 +10,7 @@ import { EmptyStateComponent } from '../../shared/ui/empty-state/empty-state.com
 import { SideNavComponent, type SideNavEntry } from '../../shared/ui/side-nav/side-nav.component';
 import { ImgComponent } from '../../shared/ui/img/img.component';
 import { IconComponent } from '../../shared/ui/icon/icon.component';
-import { formatBytes, formatDate } from '../../core/format';
+import { formatBytes, formatDate as formatDateFor } from '../../core/format';
 import { messageFor } from '../../core/error-messages';
 import type { ApiError } from '../../core/interceptors/error.interceptor';
 import type {
@@ -207,7 +207,9 @@ export class GovernanceComponent {
 
   readonly dict = this.localeSvc.dict;
   readonly locale = this.localeSvc.locale;
-  readonly formatDate = formatDate;
+  // A1: locale-bound so the template's `formatDate(...)` calls read Arabic
+  // month names (Latin digits, `ar-u-nu-latn`) on `/ar` instead of English.
+  readonly formatDate = (iso: string | null | undefined) => formatDateFor(iso, this.localeSvc.locale());
   readonly formatBytes = formatBytes;
 
   // FR-V-08: the licence number reached the footer but not here. Resolved

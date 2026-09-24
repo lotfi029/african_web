@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject, input, signal } from '@angular/core';
 import { LocaleService } from '../../../core/locale.service';
-import { formatDate } from '../../../core/format';
+import { formatDate as formatDateFor } from '../../../core/format';
 import { RevealOnScrollDirective } from '../../../shared/directives/reveal-on-scroll.directive';
 import { EmptyStateComponent } from '../../../shared/ui/empty-state/empty-state.component';
 import { DialogComponent } from '../../../shared/ui/dialog/dialog.component';
@@ -54,5 +54,8 @@ export class NewsComponent {
   readonly news = input.required<NewsItem[]>();
   readonly dict = this.localeSvc.dict;
   readonly opened = signal<NewsItem | null>(null);
-  readonly formatDate = formatDate;
+  // A1: bound to the current locale so the template's plain `formatDate(...)`
+  // calls read Arabic month names (Latin digits, `ar-u-nu-latn`) on `/ar`
+  // instead of always English.
+  readonly formatDate = (iso: string | null | undefined) => formatDateFor(iso, this.localeSvc.locale());
 }

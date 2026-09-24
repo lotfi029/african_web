@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { LocaleService } from '../../../core/locale.service';
 import { AdminApiService } from '../../../core/admin-api.service';
-import { formatDate } from '../../../core/format';
+import { formatDate as formatDateFor } from '../../../core/format';
 import { messageFor } from '../../../core/error-messages';
 import type { ApiError } from '../../../core/interceptors/error.interceptor';
 import type { SessionSummary } from '../../../core/api-types.admin';
@@ -61,7 +61,8 @@ export class SessionsComponent {
   private readonly destroyRef = inject(DestroyRef);
 
   readonly dict = this.localeSvc.dict;
-  readonly formatDate = formatDate;
+  // A1: locale-bound so Arabic sessions read Arabic month names.
+  readonly formatDate = (iso: string | null | undefined) => formatDateFor(iso, this.localeSvc.locale());
   readonly sessions = signal<SessionSummary[]>([]);
   readonly errorMessage = signal<string | null>(null);
 

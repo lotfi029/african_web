@@ -1,3 +1,5 @@
+import type { Locale } from './i18n-strings';
+
 /**
  * NFR-10 has two halves and it's easy to only fix one: Latin digits (the
  * obvious half) and a pinned timezone (the easy one to miss). Without
@@ -5,21 +7,45 @@
  * `2026-03-11` as UTC midnight and then renders it in the *runtime's local
  * zone* — so the SSR server and a visitor's browser in a different African
  * timezone can render the same value as two different days: a hydration
- * mismatch and a wrong date at once. Always `en-US` + UTC, regardless of UI
- * locale — this is a data-formatting choice, not a translation.
+ * mismatch and a wrong date at once.
+ *
+ * A1 (docs/40-ui-ux-pass-2-prompt.md, revising docs/39 §3 item 2): this
+ * used to always format as `en-US` regardless of UI locale, on the theory
+ * that "Latin digits" meant "English" — which is what made `/ar` news read
+ * "September 21, 2026" in the middle of an Arabic page. NFR-10's two rules
+ * — Latin digits, UTC — hold for Arabic too, but via `ar-u-nu-latn` (the
+ * `-u-nu-latn` Unicode extension forces Latin numerals onto an otherwise-
+ * Arabic `Intl.DateTimeFormat`), not by falling back to English. Plain
+ * `ar`, never `ar-SA`: some ICU builds default `ar-SA` to the Umm al-Qura
+ * calendar, which would silently change the date itself, not just its
+ * digits or month names — `calendar: 'gregory'` is pinned explicitly so
+ * that can't happen regardless of locale string or ICU data.
+ *
+ * One formatter per locale, built once at module scope —
+ * `Intl.DateTimeFormat` construction is the expensive part; `.format()`
+ * itself is cheap and safe to call repeatedly.
  */
-const DATE_FORMATTER = new Intl.DateTimeFormat('en-US', {
-  year: 'numeric',
-  month: 'long',
-  day: 'numeric',
-  timeZone: 'UTC',
-});
+const DATE_FORMATTERS: Record<Locale, Intl.DateTimeFormat> = {
+  ar: new Intl.DateTimeFormat('ar-u-nu-latn', {
+    year: 'numeric',
+    month: 'long',
+    day: 'numeric',
+    timeZone: 'UTC',
+    calendar: 'gregory',
+  }),
+  en: new Intl.DateTimeFormat('en-US', {
+    year: 'numeric',
+    month: 'long',
+    day: 'numeric',
+    timeZone: 'UTC',
+  }),
+};
 
-export function formatDate(iso: string | null | undefined): string {
+export function formatDate(iso: string | null | undefined, locale: Locale): string {
   if (!iso) return '';
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return '';
-  return DATE_FORMATTER.format(date);
+  return DATE_FORMATTERS[locale].format(date);
 }
 
 export function formatDuration(seconds: number | null | undefined): string {
