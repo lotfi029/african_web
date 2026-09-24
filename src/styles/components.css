@@ -502,6 +502,14 @@ footer p{font-size:.94rem;max-width:38ch}
 .toast{position:fixed;bottom:26px;left:50%;transform:translateX(-50%) translateY(14px);background:var(--teal-900);color:#fff;padding:14px 24px;border-radius:999px;font-size:.94rem;opacity:0;pointer-events:none;transition:all .34s var(--ease);z-index:200;max-width:90vw;box-shadow:0 16px 40px rgba(27,46,46,.34)}
 .toast.show{opacity:1;transform:translateX(-50%)}
 .toast.bad{background:var(--danger)}
+/* B2 (docs/39 P1 item 6): the toast itself stays `pointer-events:none`
+   above — deliberate, so it never blocks a click on whatever's behind it
+   — this is the one child that opts back in, for the publish toggle's
+   "تراجع" undo action. Physical `margin-inline-start` reads correctly in
+   both directions since it's relative to the text just before it, not to
+   the (symmetric) toast container. */
+.toast-act{pointer-events:auto;margin-inline-start:14px;background:none;border:0;padding:0;color:inherit;font:inherit;font-weight:700;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.toast-act:hover{opacity:.85}
 
 /* =====================================================================
    Former inline `style="…"` attributes, moved to classes (plan W2-6).

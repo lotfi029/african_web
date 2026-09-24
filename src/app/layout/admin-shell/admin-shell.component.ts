@@ -5,7 +5,6 @@ import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
 import { filter, map } from 'rxjs';
 import { LocaleService, dirFor } from '../../core/locale.service';
 import { AdminAuthService } from '../../core/admin-auth.service';
-import { ToastComponent } from '../../shared/ui/toast/toast.component';
 import { SideNavComponent } from '../../shared/ui/side-nav/side-nav.component';
 import { HeaderComponent } from '../header/header.component';
 import { buildAdminNav } from '../../features/admin/admin-nav-data';
@@ -37,10 +36,17 @@ import { AdminOverviewStore } from '../../features/admin/admin-overview.store';
  * own check (distinct admin chunk, unchanged public initial bundle)
  * catches a regression here for free — component styles are chunked with
  * the component, never folded into the global `styles.css`.
+ *
+ * No `<app-toast>` here (B2, docs/39 P1 item 6): `app.component.ts` already
+ * mounts one at the app root, above every `<router-outlet>` including this
+ * shell's own — a second instance here rendered two toasts bound to the
+ * same singleton `ToastService`, invisible for a plain message (both sit
+ * at the identical fixed position) but not once B2 gave the toast a
+ * clickable action button: two overlapping buttons for one action.
  */
 @Component({
   selector: 'app-admin-shell',
-  imports: [RouterOutlet, SideNavComponent, ToastComponent, HeaderComponent],
+  imports: [RouterOutlet, SideNavComponent, HeaderComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   encapsulation: ViewEncapsulation.None,
   styleUrl: './admin.css',
@@ -88,7 +94,6 @@ import { AdminOverviewStore } from '../../features/admin/admin-overview.store';
         </main>
       </div>
     </div>
-    <app-toast />
   `,
 })
 export class AdminShellComponent {

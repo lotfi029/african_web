@@ -164,11 +164,13 @@ html[dir=rtl] .adm-side .grp{letter-spacing:0;text-transform:none;font-family:va
 .login p{font-size:.92rem;color:var(--muted);margin-bottom:22px}
 
 /* ---- pills, tags, buttons-in-rows ---- */
+/* Still used as a plain <span> status badge (role/handled/etc. across
+   several screens — users, submissions, meetings, members, mail log). The
+   publish toggle stopped being one of them in B2 (docs/39 P1 item 6): it's
+   a labelled switch now, in collection-table.component.ts's own
+   stylesheet — `button.pill`'s button-reset rules moved there with it
+   (grepped first: no other screen renders a `<button class="pill">`). */
 .pill{display:inline-block;font-size:.74rem;font-weight:600;padding:2px 9px;border-radius:4px;white-space:nowrap}
-/* The publish toggle is a <button class="pill">: without this it drew the
-   browser's default button border and font around the status. */
-button.pill{border:0;font-family:inherit;line-height:1.6;cursor:pointer}
-button.pill:hover{filter:brightness(.96)}
 .pill.ok{background:#E6F1EB;color:var(--ok)}
 .pill.draft{background:var(--line-2);color:var(--muted)}
 .pill.warn{background:#FAF1E2;color:var(--warn)}
@@ -284,12 +286,12 @@ button.pill:hover{filter:brightness(.96)}
 .row-card .rc-move{display:flex;gap:4px}
 
 /* Finger-sized controls in the stacked cards (phones): the .xs buttons
- * were 29px tall and the publish pill 22px — easy to miss, easy to hit
- * the neighbouring Delete instead. */
+ * were 29px tall — easy to miss, easy to hit the neighbouring Delete
+ * instead. (The 22px publish pill this comment used to also cover is B2's
+ * switch now, sized in collection-table.component.css.) */
 @media(max-width:759.98px){
   .adm-main .btn.xs,.adm-main .btn.sm{min-height:42px;padding-inline:16px}
   .row-card .rc-move .btn{min-width:42px;padding-inline:0}
-  .row-card button.pill{min-height:34px;padding:4px 12px}
   .row-card .rc-foot{gap:12px}
 }
 /* Touch tablets see the real table (>=760px) — keep its row buttons finger-sized too. */
