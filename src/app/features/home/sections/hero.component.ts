@@ -19,7 +19,15 @@ import { safeEmbedUrl } from '../../../core/embed-url';
           <h1 class="hin hin-2">{{ settings().heroTitle }}</h1>
           <p class="lede hin hin-3">{{ settings().tagline }}</p>
           <div class="cta hin hin-4">
-            <a class="btn btn-primary" [routerLink]="['/', locale(), 'library', 'audios']">{{ settings().ctaLabel || dict().nav.library }} <span class="arr">→</span></a>
+            <!-- docs/42 §4: the admin-set link (african.byenah.com/ar or /en,
+                 already collapsed per locale by the API), in the same tab as
+                 asked. For a new tab add target="_blank" rel="noopener".
+                 Unset → the library, as before. -->
+            @if (settings().ctaUrl; as url) {
+              <a class="btn btn-primary" [href]="url">{{ settings().ctaLabel || dict().nav.library }} <span class="arr">→</span></a>
+            } @else {
+              <a class="btn btn-primary" [routerLink]="['/', locale(), 'library', 'audios']">{{ settings().ctaLabel || dict().nav.library }} <span class="arr">→</span></a>
+            }
             @if (settings().introEmbedUrl) {
               <button class="btn btn-ghost" type="button" (click)="videoOpen.set(true)">{{ dict().watch }}</button>
             }

@@ -120,6 +120,11 @@ export class AdminSettingsFormComponent {
         { name: 'taglineEn', label: a.fSumEn, kind: 'textarea', dir: 'ltr', full: true },
         { name: 'ctaLabelAr', label: 'CTA (عربي)', kind: 'text' },
         { name: 'ctaLabelEn', label: 'CTA (English)', kind: 'text', dir: 'ltr' },
+        // docs/42 §4: where the CTA goes, per locale. The API accepts only
+        // https:// (400 VALIDATION_FAILED otherwise, shown under the field
+        // like any other issue); empty → null → the hero links the library.
+        { name: 'ctaUrlAr', label: a.fCtaUrlAr, kind: 'text', dir: 'ltr', hint: a.fHttpsHint },
+        { name: 'ctaUrlEn', label: a.fCtaUrlEn, kind: 'text', dir: 'ltr', hint: a.fHttpsHint },
         { name: 'videoTitleAr', label: a.fTitleAr, kind: 'text' },
         { name: 'videoTitleEn', label: a.fTitleEn, kind: 'text', dir: 'ltr' },
         { name: 'introSourceUrl', label: a.fSourceUrl, kind: 'text', dir: 'ltr', hint: a.fEmbedNote, full: true },

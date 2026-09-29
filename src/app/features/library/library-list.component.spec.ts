@@ -9,9 +9,9 @@ import { SeoService } from '../../core/seo.service';
 import type { Language, LibraryItem, Paginated } from '../../core/api-types.public';
 
 const LANGUAGES: Language[] = [
-  { id: '1', code: 'ha', name: 'Hausa (ar)', nativeName: 'Hausa', direction: 'ltr', url: null, sortOrder: 1 },
-  { id: '2', code: 'am', name: 'Amharic (ar)', nativeName: 'አማርኛ', direction: 'ltr', url: null, sortOrder: 2 },
-  { id: '3', code: 'en', name: 'English (ar)', nativeName: 'English', direction: 'ltr', url: null, sortOrder: 3 },
+  { id: '1', code: 'ha', name: 'Hausa (ar)', nativeName: 'Hausa', direction: 'ltr', url: null, sortOrder: 1, libraryCounts: { audio: 1, video: 1, podcast: 0, image: 0 } },
+  { id: '2', code: 'am', name: 'Amharic (ar)', nativeName: 'አማርኛ', direction: 'ltr', url: null, sortOrder: 2, libraryCounts: { audio: 1, video: 1, podcast: 0, image: 0 } },
+  { id: '3', code: 'en', name: 'English (ar)', nativeName: 'English', direction: 'ltr', url: null, sortOrder: 3, libraryCounts: { audio: 1, video: 1, podcast: 0, image: 0 } },
 ];
 
 // Plan D12/B2/B3: two behaviours with no visual signature of their own —
