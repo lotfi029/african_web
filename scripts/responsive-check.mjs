@@ -3,7 +3,8 @@
  * Responsive/tap-target regression check (docs/39-ui-ux-review-and-plan.md
  * §3 item 17, promoted to docs/40-ui-ux-pass-2-prompt.md S0.4 — build the
  * safety net before changing anything), extended for docs/42 Phase 3.
- * Renders every admin route given a saved session (first, and once with an
+ * Every check runs in the light and the dark theme (the device setting,
+ * emulated). Renders every admin route given a saved session (first, and once with an
  * editor dialog open), then every public route, at 360, 390, 768, 820, 960,
  * 1024, 1280 and 1440px wide plus an 844×390 landscape phone, and fails
  * (exit 1) on:
@@ -17,6 +18,10 @@
  *     covers: anything at all on the unscrolled page, and anything inside a
  *     stuck sticky/fixed box once the page scrolls (the class of bug behind
  *     docs/42 §1b);
+ *   - at every width and in both themes, text under WCAG AA contrast (4.5:1,
+ *     3:1 for large text) — strict, no allowlist (docs/42 Phase 4);
+ *   - once, the wrong theme on first paint (theme-init.js alone, scripts
+ *     otherwise blocked) for a stored choice vs. the device setting;
  *   - at every width, a page with no way to navigate on screen (neither the
  *     header nav nor its burger, or in the admin, the admin bar);
  *   - admin at 1280px, a side-nav group toggle or filter box that something
@@ -25,7 +30,7 @@
  * 960px is not on doc 42's list: it sits in the old 940–999px gap where the
  * admin showed no navigation bar at all, which the drawer switch moving to
  * 1000px closes — the no-navigation check at 960px keeps it closed. Screenshots go to
- * tmp/screens/<width>/ (git-ignored, never committed).
+ * tmp/screens/<width>/<theme>/ (git-ignored, never committed).
  *
  * Plain Node ESM + the `playwright` package directly (no `@playwright/test`
  * runner) — this is a one-shot CLI check invoked from `npm run
@@ -38,6 +43,7 @@
  *   npm run check:responsive -- --admin        # admin only (needs ADMIN_STATE)
  *   npm run check:responsive -- --public --admin
  *   npm run check:responsive -- --admin --widths=360,390   # a subset of sizes
+ *   npm run check:responsive -- --themes=dark                 # one theme only
  *   npm run check:responsive -- --login        # open a headed browser, sign
  *                                               # in by hand, save ADMIN_STATE
  *
@@ -375,6 +381,88 @@ function collectHeaderCovered() {
   return bad.slice(0, 15);
 }
 
+// In-page, every size and both themes (docs/42 Phase 4): WCAG AA contrast
+// for every piece of visible text — 4.5:1, or 3:1 for large text (≥ 24px,
+// or ≥ 18.66px bold). Strict: any pair under the line fails the run, with
+// no allowlist. The foreground is the computed colour, faded by any
+// ancestor opacity; the background is every ancestor's background-color
+// composited from the page up. Background *images* are not sampled (text
+// over photos here always sits on its own solid badge). Disabled controls
+// are exempt, as WCAG exempts them; hidden and aria-hidden text is skipped.
+function collectLowContrast() {
+  const parse = (c) => {
+    const m = c.match(/rgba?\(([^)]+)\)/);
+    if (!m) return null;
+    const p = m[1].split(/[ ,/]+/).filter(Boolean).map(Number);
+    return { r: p[0], g: p[1], b: p[2], a: p.length > 3 ? p[3] : 1 };
+  };
+  const over = (top, under) => {
+    const a = top.a + under.a * (1 - top.a);
+    if (a === 0) return { r: 0, g: 0, b: 0, a: 0 };
+    const mix = (k) => (top[k] * top.a + under[k] * under.a * (1 - top.a)) / a;
+    return { r: mix('r'), g: mix('g'), b: mix('b'), a };
+  };
+  const lum = (c) => {
+    const f = (v) => {
+      v /= 255;
+      return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+    };
+    return 0.2126 * f(c.r) + 0.7152 * f(c.g) + 0.0722 * f(c.b);
+  };
+  const ratio = (a, b) => {
+    const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x);
+    return (hi + 0.05) / (lo + 0.05);
+  };
+  const canvas = parse(getComputedStyle(document.documentElement).backgroundColor);
+  const page = canvas && canvas.a > 0 ? canvas : parse(getComputedStyle(document.body).backgroundColor);
+  const base = page && page.a > 0 ? { ...page, a: 1 } : { r: 255, g: 255, b: 255, a: 1 };
+  const backgroundOf = (el) => {
+    const layers = [];
+    for (let e = el; e; e = e.parentElement) {
+      const bg = parse(getComputedStyle(e).backgroundColor);
+      if (bg && bg.a > 0) {
+        layers.push(bg);
+        if (bg.a >= 1) break;
+      }
+    }
+    let c = base;
+    for (let i = layers.length - 1; i >= 0; i--) c = over(layers[i], c);
+    return c;
+  };
+  const bad = [];
+  const seen = new Set();
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    if (!node.textContent.trim()) continue;
+    const el = node.parentElement;
+    if (!el || seen.has(el)) continue;
+    seen.add(el);
+    if (el.closest('.sr, [aria-hidden="true"], script, style, noscript, option')) continue;
+    if (el.closest('[disabled], [aria-disabled="true"], .disabled')) continue;
+    if (typeof el.checkVisibility === 'function' && !el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) continue;
+    const rect = el.getBoundingClientRect();
+    if (rect.width === 0 || rect.height === 0) continue;
+    const cs = getComputedStyle(el);
+    const fg = parse(cs.color);
+    if (!fg) continue;
+    let opacity = 1;
+    for (let e = el; e; e = e.parentElement) opacity *= Number(getComputedStyle(e).opacity);
+    const bg = backgroundOf(el);
+    const text = over({ ...fg, a: fg.a * opacity }, bg);
+    const size = parseFloat(cs.fontSize);
+    const large = size >= 24 || (size >= 18.66 && Number(cs.fontWeight) >= 700);
+    const need = large ? 3 : 4.5;
+    const r = ratio(text, bg);
+    if (r < need - 0.005) {
+      const cls = typeof el.className === 'string' && el.className.trim() ? '.' + el.className.trim().split(/\s+/).slice(0, 3).join('.') : '';
+      const hex = (c) => '#' + [c.r, c.g, c.b].map((v) => Math.round(v).toString(16).padStart(2, '0')).join('');
+      bad.push(`${r.toFixed(2)}:1 < ${need} — ${el.tagName.toLowerCase()}${cls} "${node.textContent.trim().replace(/\s+/g, ' ').slice(0, 30)}" ${hex(text)} on ${hex(bg)}`);
+      if (bad.length >= 15) break;
+    }
+  }
+  return bad;
+}
+
 // In-page, every size: some way to navigate is on screen. Public pages have
 // the header nav (≥ 1000px) or the burger (below). The admin hides the
 // public burger (one menu, not two) and replaces it with `.adm-bar` — which
@@ -390,7 +478,7 @@ function collectMissingNav(area) {
   return ok ? null : area === 'admin' ? 'neither the header nav nor the admin bar is shown' : 'neither the header nav nor the burger is shown';
 }
 
-async function checkRoute(context, area, route, viewport) {
+async function checkRoute(context, area, route, viewport, theme) {
   const routePath = route.path;
   const page = await context.newPage();
   const url = new URL(routePath, BASE_URL).toString();
@@ -404,7 +492,7 @@ async function checkRoute(context, area, route, viewport) {
     const isLoginRedirect = () => area === 'admin' && /\/admin\/login(\?|$)/.test(page.url());
     if (isLoginRedirect()) {
       failures.push({ type: 'auth', message: `ADMIN_STATE expired or missing — redirected to ${page.url()}` });
-      return { area, route: route.label, viewport: viewport.name, status, failures };
+      return { area, route: route.label, viewport: viewport.name, theme, status, failures };
     }
 
     // `networkidle` is a best-effort settle, not a gate: under `ng serve`
@@ -425,7 +513,7 @@ async function checkRoute(context, area, route, viewport) {
     // المرور؟" link as a tap-target bug on /admin.
     if (isLoginRedirect()) {
       failures.push({ type: 'auth', message: `ADMIN_STATE expired mid-check — redirected to ${page.url()}` });
-      return { area, route: route.label, viewport: viewport.name, status, failures };
+      return { area, route: route.label, viewport: viewport.name, theme, status, failures };
     }
 
     if (route.open) {
@@ -450,6 +538,9 @@ async function checkRoute(context, area, route, viewport) {
       }
     }
 
+    const lowContrast = await page.evaluate(collectLowContrast);
+    if (lowContrast.length) failures.push({ type: 'contrast', items: lowContrast });
+
     const missingNav = await page.evaluate(collectMissingNav, area);
     if (missingNav) failures.push({ type: 'no-nav', message: missingNav });
 
@@ -471,21 +562,54 @@ async function checkRoute(context, area, route, viewport) {
       }
     }
 
-    const shotPath = path.join(OUT_DIR, viewport.name, `${area}-${slugFor(routePath)}${route.open ? '-' + slugFor(route.label.replace(/^.*\[|\]$/g, '')) : ''}.png`);
+    const shotPath = path.join(OUT_DIR, viewport.name, theme, `${area}-${slugFor(routePath)}${route.open ? '-' + slugFor(route.label.replace(/^.*\[|\]$/g, '')) : ''}.png`);
     await mkdir(path.dirname(shotPath), { recursive: true });
     await page.screenshot({ path: shotPath, fullPage: true });
 
-    return { area, route: route.label, viewport: viewport.name, status, failures, screenshot: shotPath };
+    return { area, route: route.label, viewport: viewport.name, theme, status, failures, screenshot: shotPath };
   } catch (err) {
     failures.push({ type: 'error', message: String((err && err.message) || err) });
-    return { area, route: route.label, viewport: viewport.name, status, failures };
+    return { area, route: route.label, viewport: viewport.name, theme, status, failures };
   } finally {
     await page.close();
   }
 }
 
+// docs/42 Phase 4: no flash of the wrong theme on a hard reload. Loads a
+// page with every script blocked except public/theme-init.js, so what
+// renders is exactly the first paint, before Angular boots — then checks
+// the page background against the theme that should be showing, for a
+// stored choice against the opposite device setting, and for no choice.
+async function checkThemeInit(browser) {
+  const cases = [
+    { device: 'dark', stored: null, expect: 'dark' },
+    { device: 'dark', stored: 'light', expect: 'light' },
+    { device: 'light', stored: 'dark', expect: 'dark' },
+    { device: 'light', stored: null, expect: 'light' },
+  ];
+  const failures = [];
+  for (const c of cases) {
+    const context = await browser.newContext({ colorScheme: c.device });
+    if (c.stored) await context.addInitScript((v) => localStorage.setItem('theme', v), c.stored);
+    const page = await context.newPage();
+    await page.route('**/*.js', (route) => (route.request().url().endsWith('/theme-init.js') ? route.continue() : route.abort()));
+    await page.goto(new URL('/ar', BASE_URL).toString(), { waitUntil: 'domcontentloaded' });
+    const got = await page.evaluate(() => {
+      const [r, g, b] = getComputedStyle(document.body).backgroundColor.match(/\d+/g).map(Number);
+      return { dark: 0.2126 * r + 0.7152 * g + 0.0722 * b < 128, attr: document.documentElement.getAttribute('data-theme') };
+    });
+    const shown = got.dark ? 'dark' : 'light';
+    const label = `device ${c.device}, stored ${c.stored ?? 'nothing'} → ${shown} (data-theme=${got.attr ?? 'none'})`;
+    if (shown !== c.expect) failures.push(`${label}, expected ${c.expect}`);
+    else console.log(`  ok   [theme-init] ${label}`);
+    await context.close();
+  }
+  for (const f of failures) console.log(`  FAIL [theme-init] ${f}`);
+  return failures;
+}
+
 function logResult(result) {
-  const label = `[${result.area} ${result.viewport}px] ${result.route}`;
+  const label = `[${result.area} ${result.viewport}px ${result.theme}] ${result.route}`;
   if (!result.failures.length) {
     console.log(`  ok   ${label}`);
     return;
@@ -503,6 +627,9 @@ function logResult(result) {
       for (const t of f.items) console.log(`           - ${t}`);
     } else if (f.type === 'header-hit') {
       console.log(`         ${f.items.length} element(s) under the sticky header/bar:`);
+      for (const t of f.items) console.log(`           - ${t}`);
+    } else if (f.type === 'contrast') {
+      console.log(`         ${f.items.length} text pair(s) under WCAG AA:`);
       for (const t of f.items) console.log(`           - ${t}`);
     } else if (f.type === 'no-nav') {
       console.log(`         no navigation on screen: ${f.message}`);
@@ -574,19 +701,32 @@ async function main() {
   // sections can be mid-animation (or not yet triggered) when the full-page
   // screenshot is taken, making a perfectly fine page look blank in the
   // artifact.
+  // docs/42 Phase 4: every page in both themes. `colorScheme` emulates the
+  // device setting, so dark here is the "follow the device" path — the
+  // default for anyone who never touched the toggle.
+  const themeArg = args.find((a) => a.startsWith('--themes='));
+  const themes = themeArg ? themeArg.slice('--themes='.length).split(',') : ['light', 'dark'];
+
   const runArea = async (area, routes, extraContext) => {
-    for (const viewport of viewports) {
-      const context = await browser.newContext({ ...viewport.context, reducedMotion: 'reduce', ...extraContext });
-      for (const route of routes.map(normalizeRoute)) {
-        const result = await checkRoute(context, area, route, viewport);
-        results.push(result);
-        logResult(result);
+    for (const theme of themes) {
+      for (const viewport of viewports) {
+        const context = await browser.newContext({ ...viewport.context, reducedMotion: 'reduce', colorScheme: theme, ...extraContext });
+        for (const route of routes.map(normalizeRoute)) {
+          const result = await checkRoute(context, area, route, viewport, theme);
+          results.push(result);
+          logResult(result);
+        }
+        await context.close();
       }
-      await context.close();
     }
   };
 
+  let themeInitFailures = [];
   try {
+    if (runPublic) {
+      console.log(`\nFirst paint, before the app boots (theme-init.js) against ${BASE_URL}`);
+      themeInitFailures = await checkThemeInit(browser);
+    }
     // Admin first (docs/42 Phase 3: the admin on phones is what the client
     // asked about first).
     if (runAdmin) {
@@ -607,12 +747,15 @@ async function main() {
     ranPublic: runPublic,
     ranAdmin: runAdmin,
     viewports: viewports.map((v) => v.name),
+    themes,
     totalChecks: results.length,
     overflowFailures: countByType(results, 'overflow'),
     tapTargetFailures: countByType(results, 'tap-target'),
     inputFontFailures: countByType(results, 'input-font'),
     headerHitFailures: countByType(results, 'header-hit'),
     noNavFailures: countByType(results, 'no-nav'),
+    contrastFailures: countByType(results, 'contrast'),
+    themeInitFailures,
     hitTestFailures: countByType(results, 'hit-test'),
     authFailures: countByType(results, 'auth'),
     errorFailures: countByType(results, 'error'),
@@ -626,12 +769,14 @@ async function main() {
   console.log(`Text fields under ${MIN_INPUT_FONT}px (touch sizes): ${summary.inputFontFailures}`);
   console.log(`Elements under the sticky header/bar: ${summary.headerHitFailures}`);
   console.log(`Pages with no navigation on screen: ${summary.noNavFailures}`);
+  console.log(`Pages with text under WCAG AA contrast: ${summary.contrastFailures}`);
+  if (summary.ranPublic) console.log(`Wrong theme on first paint: ${themeInitFailures.length}`);
   if (summary.ranAdmin) console.log(`Covered side-nav controls (admin 1280px, scrolled): ${summary.hitTestFailures}`);
   if (summary.authFailures) console.log(`Auth failures (ADMIN_STATE expired?): ${summary.authFailures}`);
   if (summary.errorFailures) console.log(`Errors: ${summary.errorFailures}`);
   console.log(`Summary: ${summaryPath}`);
 
-  const hasFailure = results.some((r) => r.failures.length > 0);
+  const hasFailure = results.some((r) => r.failures.length > 0) || themeInitFailures.length > 0;
   process.exitCode = hasFailure ? 1 : 0;
 }
 
