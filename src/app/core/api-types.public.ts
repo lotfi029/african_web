@@ -33,6 +33,10 @@ export interface Language {
   direction: LangDirection;
   url: string | null;
   sortOrder: number;
+  /** Published library items per type (doc 41 §2), on both `/home`'s
+   * `languages` and `/languages`. Drives where a language chip links
+   * (docs/42 §5, `targetFor()` in core/nav-data.ts). */
+  libraryCounts: Record<LibraryItemType, number>;
 }
 
 export interface SiteSettings {
@@ -43,6 +47,10 @@ export interface SiteSettings {
   heroTitle: string;
   tagline: string;
   ctaLabel: string | null;
+  /** The hero CTA's link (doc 41 §1), collapsed per locale like every other
+   * pair: https://african.byenah.com/ar on Arabic pages, /en on English
+   * ones. null when unset — the hero then falls back to the library. */
+  ctaUrl: string | null;
   videoTitle: string | null;
   introSourceUrl: string | null;
   introSourceType: ProviderSourceType | null;

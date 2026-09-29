@@ -341,6 +341,9 @@ export interface AdminSiteSettings {
   taglineEn: string | null;
   ctaLabelAr: string | null;
   ctaLabelEn: string | null;
+  /** https:// only — anything else is a 400 VALIDATION_FAILED. */
+  ctaUrlAr: string | null;
+  ctaUrlEn: string | null;
   videoTitleAr: string | null;
   videoTitleEn: string | null;
   introSourceUrl: string | null;
