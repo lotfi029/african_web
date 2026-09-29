@@ -145,6 +145,7 @@ export function socialIconFor(label: string, url: string | null | undefined): st
             @for (type of libraryTypes; track type) {
               <a [routerLink]="['/', locale(), 'library', type]">{{ dict().lib[type] }}</a>
             }
+            <a [routerLink]="['/', locale(), 'beneficiaries']">{{ dict().nav.beneficiaries }}</a>
             <a [routerLink]="['/', locale(), 'gate']">{{ dict().nav.gate }}</a>
           </div>
           <div>

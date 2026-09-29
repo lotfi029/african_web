@@ -11,6 +11,7 @@ import { LanguageStripComponent } from './sections/language-strip.component';
 import { StatsComponent } from './sections/stats.component';
 import { LibraryTeaserComponent } from './sections/library-teaser.component';
 import { NewsComponent } from './sections/news.component';
+import { BeneficiariesTeaserComponent } from './sections/beneficiaries-teaser.component';
 import { ProductsComponent } from './sections/products.component';
 import { AboutComponent } from './sections/about.component';
 import { FeaturesComponent } from './sections/features.component';
@@ -27,6 +28,7 @@ import type { HomePayload } from '../../core/api-types.public';
     StatsComponent,
     LibraryTeaserComponent,
     NewsComponent,
+    BeneficiariesTeaserComponent,
     ProductsComponent,
     AboutComponent,
     FeaturesComponent,
@@ -41,6 +43,7 @@ import type { HomePayload } from '../../core/api-types.public';
       <app-home-stats [stats]="p.stats" />
       <app-home-library-teaser [counts]="p.library.counts" [latest]="p.library.latest" />
       <app-home-news [news]="p.news" />
+      <app-home-beneficiaries [latest]="p.beneficiaries.latest" />
       <app-home-products [products]="p.products" [donationsEnabled]="p.features.donations" />
       <app-home-about [goals]="p.aboutItems.goal" [missions]="p.aboutItems.mission" [values]="p.aboutItems.value" />
       <app-home-features [features]="p.aboutItems.feature" />
