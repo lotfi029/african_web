@@ -102,6 +102,55 @@ describe('SideNavComponent', () => {
     expect(JSON.parse(localStorage.getItem(STORAGE_KEY)!)).toEqual(['home']);
   });
 
+  // docs/42 §1a: the active group used to be forced open forever, so
+  // clicking its header flipped the stored state but nothing changed.
+  it('clicking the header of the group you are in collapses it', async () => {
+    const router = TestBed.inject(Router);
+    await router.navigateByUrl('/admin/library/audios');
+    const fixture = setup();
+    expect(fixture.componentInstance.isOpen('library')).toBe(true);
+
+    fixture.componentInstance.toggleGroup('library');
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance.isOpen('library')).toBe(false);
+  });
+
+  it('a collapsed active group stays collapsed while you move between its own screens', async () => {
+    const router = TestBed.inject(Router);
+    await router.navigateByUrl('/admin/library/audios');
+    const fixture = setup();
+    fixture.componentInstance.toggleGroup('library');
+
+    await router.navigateByUrl('/admin/library/videos');
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance.isOpen('library')).toBe(false);
+  });
+
+  it('navigating into another group opens it, and leaves the one you came from as it was', async () => {
+    const router = TestBed.inject(Router);
+    await router.navigateByUrl('/admin/library/audios');
+    const fixture = setup();
+    expect(fixture.componentInstance.isOpen('home')).toBe(false);
+
+    await router.navigateByUrl('/admin/hero');
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance.isOpen('home')).toBe(true);
+    expect(fixture.componentInstance.isOpen('library')).toBe(true);
+  });
+
+  it('merges the persisted groups with the active one instead of replacing it', async () => {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(['home']));
+    const router = TestBed.inject(Router);
+    await router.navigateByUrl('/admin/library/audios');
+    const fixture = setup();
+
+    expect(fixture.componentInstance.isOpen('home')).toBe(true);
+    expect(fixture.componentInstance.isOpen('library')).toBe(true);
+  });
+
   it('restores persisted open groups on a fresh instance', () => {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(['library']));
     const fixture = setup();
