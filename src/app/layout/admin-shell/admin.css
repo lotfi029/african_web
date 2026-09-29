@@ -37,7 +37,7 @@
 .adm-side{background:var(--teal-900);color:#9FB0AD;padding:20px 12px}
 @media(max-width:939.98px){
   .adm-side{display:none;position:fixed;inset-block:0;inset-inline-start:0;width:min(86vw,320px);z-index:120;overflow-y:auto;overscroll-behavior:contain;padding-bottom:calc(20px + env(safe-area-inset-bottom));box-shadow:0 0 60px rgba(0,0,0,.3)}
-  .adm-side.open{display:block;animation:admDrawer .26s var(--ease)}
+  .adm-side.open{display:flex;flex-direction:column;animation:admDrawer .26s var(--ease)}
   html[dir=rtl] .adm-side.open{animation-name:admDrawerRtl}
   .adm-side-scrim.open{animation:admScrim .26s var(--ease)}
   body.adm-lock{overflow:hidden}
@@ -49,6 +49,18 @@
 @keyframes admDrawerRtl{from{transform:translateX(100%)}to{transform:none}}
 @keyframes admScrim{from{opacity:0}to{opacity:1}}
 @media(min-width:940px){.adm{grid-template-columns:268px minmax(0,1fr)}}
+/* docs/42 §1 b/c. As a grid column the side panel is sticky right under the
+ * public header (--hdr-h plus its 1px border), exactly one viewport tall, and
+ * only the nav inside it scrolls. Before, the nav itself was sticky at
+ * top:20px, under the 84px sticky header, so after a scroll the header ate
+ * the clicks on its first group toggles, and an opened group grew below the
+ * fold with no way to reach it. The drawer (<940px) gets the same flex column
+ * above, so the Logout footer stays pinned there too. */
+@media(min-width:940px){
+  .adm-side{position:sticky;top:calc(var(--hdr-h) + 1px);align-self:start;height:calc(100dvh - var(--hdr-h) - 1px);display:flex;flex-direction:column;overflow:hidden}
+}
+.adm-side app-side-nav{display:block;flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain}
+.adm-side .who,.adm-side-foot{flex:none}
 .adm-side-scrim{display:none}
 .adm-side-scrim.open{display:block;position:fixed;inset:0;background:rgba(27,46,46,.45);z-index:110}
 @media(min-width:940px){.adm-side-scrim{display:none!important}}
@@ -66,16 +78,19 @@ html[dir=rtl] .adm-side .grp{letter-spacing:0;text-transform:none;font-family:va
 .adm-side a.on{background:var(--sand);color:var(--teal-900);font-weight:600}
 .adm-side a .n{margin-inline-start:auto;font-family:var(--fm);font-size:.74rem;opacity:.75}
 .adm-side a .ico{width:16px;height:16px;flex:none;opacity:.8}
-.adm-side .logout-link{margin-top:18px;cursor:pointer;border:0;background:none;font:inherit;width:100%;text-align:start}
+.adm-side-foot{margin-top:auto;border-top:1px solid rgba(255,255,255,.12);padding:12px 0 calc(12px + env(safe-area-inset-bottom))}
+.adm-logout{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:0 12px;border:0;border-radius:var(--r);background:none;color:#9FB0AD;font:inherit;font-size:.92rem;text-align:start;cursor:pointer;transition:background .25s var(--ease),color .25s var(--ease)}
+.adm-logout:hover{background:rgba(255,255,255,.07);color:#fff}
+.adm-logout:disabled{opacity:.6;cursor:progress}
+.adm-logout .ico{width:16px;height:16px;flex:none}
 /* `.sidenav` (shared/ui/side-nav) is also styled globally by
  * src/styles/components.css for the public library/governance pages,
  * including a <900px override that turns it into a horizontally-scrolling
  * chip row with group headings hidden (components.css:239) — wrong here,
  * where the admin drawer already handles small widths on its own terms.
  * Re-assert a vertical, grouped list inside `.adm-side` at every width,
- * and keep it sticky only once it's a real grid column (>=940px). */
-.adm-side .sidenav{position:sticky;top:20px}
-@media(max-width:939.98px){.adm-side .sidenav{position:static}}
+ * The panel around it is what sticks now (see the shell layout above). */
+.adm-side .sidenav{position:static}
 @media(max-width:899px){
   .adm-side .sidenav{flex-direction:column;overflow-x:visible;padding-bottom:0}
   .adm-side .sidenav .grp{display:block}
