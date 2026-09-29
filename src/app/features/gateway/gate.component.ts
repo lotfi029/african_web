@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { catchError, map, of } from 'rxjs';
 import { LocaleService } from '../../core/locale.service';
@@ -7,11 +7,13 @@ import { ApiService } from '../../core/api.service';
 import { SeoService } from '../../core/seo.service';
 import { messageFor } from '../../core/error-messages';
 import { EmptyStateComponent } from '../../shared/ui/empty-state/empty-state.component';
+import { IconComponent } from '../../shared/ui/icon/icon.component';
+import { targetFor } from '../../core/nav-data';
 import type { HomePayload, Language } from '../../core/api-types.public';
 
 @Component({
   selector: 'app-gate',
-  imports: [EmptyStateComponent],
+  imports: [EmptyStateComponent, RouterLink, IconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="ph">
@@ -27,8 +29,30 @@ import type { HomePayload, Language } from '../../core/api-types.public';
         <app-empty-state [title]="loadError()!" />
       }
       <div class="gate">
+        <!-- docs/42 §5, same rule as the home strip: a language with library
+             items opens its library (filtered); one without keeps the old
+             behaviour — its external site, or a disabled card. With both, the
+             external site is a separate small link under the card, never an
+             <a> nested inside the card's own <a>. -->
         @for (lang of languages(); track lang.code) {
-          @if (lang.url) {
+          @if (target(lang); as t) {
+            @if (lang.url) {
+              <div class="gate-cell">
+                <a [routerLink]="['/', locale(), 'library', t]" [queryParams]="{ itemLang: lang.code }" [attr.dir]="lang.direction">
+                  <span class="nat">{{ lang.nativeName }}</span>
+                  <span class="en">{{ lang.name }}</span>
+                  <span class="go">{{ dict().gatePage.library }} →</span>
+                </a>
+                <a class="gate-visit" [href]="lang.url">{{ dict().gatePage.visit }} <app-icon class="ico" name="external" /></a>
+              </div>
+            } @else {
+              <a [routerLink]="['/', locale(), 'library', t]" [queryParams]="{ itemLang: lang.code }" [attr.dir]="lang.direction">
+                <span class="nat">{{ lang.nativeName }}</span>
+                <span class="en">{{ lang.name }}</span>
+                <span class="go">{{ dict().gatePage.library }} →</span>
+              </a>
+            }
+          } @else if (lang.url) {
             <a [href]="lang.url" [attr.dir]="lang.direction">
               <span class="nat">{{ lang.nativeName }}</span>
               <span class="en">{{ lang.name }}</span>
@@ -52,6 +76,8 @@ export class GateComponent {
   private readonly seo = inject(SeoService);
 
   readonly dict = this.localeSvc.dict;
+  readonly locale = this.localeSvc.locale;
+  readonly target = targetFor;
   readonly loadError = signal<string | null>(null);
   // A bare `toSignal(..., {initialValue: []})` reads as a safe fallback but
   // isn't one (plan W0-2): a signal built from an errored observable throws

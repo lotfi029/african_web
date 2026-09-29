@@ -449,6 +449,12 @@ html[dir=ltr] .sidenav a:hover{transform:translateX(3px)}
 .gate .nat{font-size:1.35rem;font-weight:600;color:var(--teal-900)}
 .gate .en{font-size:.86rem;color:var(--muted)}
 .gate .go{margin-top:auto;font-size:.86rem;color:var(--teal);font-weight:600}
+/* docs/42 §5: a language with library items *and* its own site — the card
+   opens the library; the site is a second, smaller link under it. */
+.gate .gate-cell{display:flex;flex-direction:column;background:#fff}
+.gate .gate-cell>a:first-child{flex:1}
+.gate a.gate-visit{flex-direction:row;align-items:center;gap:6px;min-height:44px;padding:0 24px 14px;font-size:.86rem;font-weight:600;color:var(--teal);width:auto;align-self:flex-start}
+.gate a.gate-visit .ico{width:14px;height:14px;flex:none}
 
 /* ===== footer ===== */
 footer{background:var(--teal-900);color:#9FB0AD;padding:56px 0 26px;margin-top:0}
