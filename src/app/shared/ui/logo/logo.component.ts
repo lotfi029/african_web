@@ -31,23 +31,24 @@ export class LogoComponent {
   readonly cls = computed(() => (this.variant() === 'mono' ? 'mono-logo' : ''));
   readonly label = computed(() => this.localeSvc.dict().full);
 
-  // The mark is genuinely two-tone (8 sand + 8 teal shapes, verified
-  // per-shape) in its colour rendering, not a single fill — so unlike the
-  // text below, there is no shared-geometry win available here without
-  // authoring per-shape <use> overrides for a ~2KB asset, which isn't worth
-  // the risk to a brand mark. It stays two small, independent, hand-kept
-  // groups. `lg-mark-mono` stays same-document (rendered inline by
-  // <app-logo-sprite>): it uses `fill:currentColor` to track the footer's
-  // text colour, and cross-document `<use href="external.svg#id">` has
-  // historically inconsistent `currentColor` inheritance across browsers.
-  readonly markRef = computed(() => (this.variant() === 'mono' ? '#lg-mark-mono' : '/logo-sprite.svg#lg-mark'));
+  // The mark is genuinely two-tone (8 sand + 8 teal shapes), and in dark
+  // mode (docs/42 §4.5) the teal half has to turn light while the sand half
+  // stays sand — two colours no single inherited `fill` can carry. So both
+  // mark variants live same-document in <app-logo-sprite> (~2KB each),
+  // where the page's own stylesheet reaches the <use> clones by class:
+  // `.lgi{fill:var(--logo-ink)}` / `.lgs{fill:var(--logo-sand)}` for this
+  // colour mark, `.lgm{fill:currentColor}` for the mono one
+  // (components.css). Cross-document `<use>` can't take that route: the
+  // external sprite would need its own <style> or style attributes, and
+  // the CSP blocks both.
+  readonly markRef = computed(() => (this.variant() === 'mono' ? '#lg-mark-mono' : '#lg-mark'));
   // The text, unlike the mark, is uniformly one colour in *each* variant
-  // (79 shapes, all `cls-2`/teal in colour, all `currentColor` in mono) —
-  // genuinely the same geometry rendered twice for one fill difference. So
-  // `public/logo-sprite.svg`'s `#lg-text-mono` is now a same-document
-  // `<use href="#lg-text">` wrapped in `fill:#fff`, not a second copy of
-  // the 79 shapes: this reference is cross-document like the colour
-  // variant, safely, because a *baked-in* `#fff` fill (not `currentColor`)
-  // carries none of the cross-document inheritance risk above.
+  // (79 shapes), so it stays in the external sprite and shares one geometry:
+  // `#lg-text` carries no fill of its own and inherits it from the host
+  // <svg class="name"> (`.brand .name{fill:var(--logo-ink)}`,
+  // components.css) — an inherited property crosses into the <use> clone
+  // with no stylesheet needed inside the sprite, which is what lets the
+  // header logo follow the theme. `#lg-text-mono` is the same geometry
+  // wrapped in a baked-in `fill:#fff` for the footer.
   readonly textRef = computed(() => (this.variant() === 'mono' ? '/logo-sprite.svg#lg-text-mono' : '/logo-sprite.svg#lg-text'));
 }
