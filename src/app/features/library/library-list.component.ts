@@ -115,7 +115,14 @@ const LIMIT = 24;
           <div class="player">
             <div class="pic">
               @if (safeEmbed(); as embed) {
-                <iframe [src]="embed" allow="autoplay; encrypted-media" allowfullscreen></iframe>
+                <!-- docs/42 §3: same attributes as the hero's intro video. -->
+                <iframe
+                  [src]="embed"
+                  [title]="item.title"
+                  referrerpolicy="strict-origin-when-cross-origin"
+                  allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+                  allowfullscreen
+                ></iframe>
               } @else if (item.coverAsset; as cover) {
                 <app-img [publicId]="cover.publicId" [alt]="cover.alt ?? item.title" [width]="cover.widthPx" [height]="cover.heightPx" />
               } @else {

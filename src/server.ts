@@ -176,6 +176,12 @@ app.use((req, res, next) => {
  */
 app.use(
   helmet({
+    // docs/42 §3: helmet 8 defaults to `Referrer-Policy: no-referrer`, and
+    // YouTube's embed refuses to play without a referrer (Error 153) — the
+    // console noise from its base.js was never the failure. This is the
+    // browsers' own default policy: the origin only, never the path, on a
+    // cross-origin request, and nothing at all on an https→http downgrade.
+    referrerPolicy: { policy: 'strict-origin-when-cross-origin' },
     contentSecurityPolicy: {
       useDefaults: false,
       directives: {
