@@ -83,10 +83,11 @@
    target every other phone-width control in this pass was raised to. Only
    `min-height`, not more padding, so the desktop/tablet size (and the
    handful of `.sm` buttons that sit inline with running text) is
-   untouched above 600px. `.btn` is already `display:inline-flex;
+   untouched above 600px on a mouse (docs/42 Phase 3: touch screens of
+   any width get the 40px too). `.btn` is already `display:inline-flex;
    align-items:center`, so the extra height centers the label instead of
    just growing downward. */
-@media(max-width:599.98px){.btn.sm{min-height:40px}}
+@media(max-width:599.98px),(pointer:coarse){.btn.sm{min-height:40px}}
 .btn.xs{padding:5px 11px;font-size:.82rem}
 .btn.block{width:100%}
 .btn svg{width:18px;height:18px;flex:none}
