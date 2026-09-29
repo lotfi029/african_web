@@ -116,6 +116,10 @@ import { stableStringify } from '../../../core/dirty-check';
             }
           </div>
         }
+        <!-- docs/42 §5.5: an optional slot for screen-specific UI inside the
+             dialog, after the fields (the Beneficiaries attachments panel).
+             Every other screen projects nothing, so nothing renders. -->
+        <ng-content select="[adm-editor-extra]" />
         @if (errorMessage(); as msg) {
           <p class="field-error full">{{ msg }}</p>
         }
@@ -184,7 +188,10 @@ export class InlineEditorComponent {
    * since there is nothing to preview before the first save). */
   readonly previewLabel = input<string | null>(null);
 
-  readonly saved = output<void>();
+  /** Emits the API's response — the saved row, with its id (and, for a
+   * Beneficiaries post, its slug) — so a screen can keep a brand-new row open
+   * after its first save (docs/42 §5.5). Screens that only reload ignore it. */
+  readonly saved = output<Record<string, unknown>>();
   readonly cancelled = output<void>();
   readonly previewClick = output<void>();
 
@@ -314,13 +321,13 @@ export class InlineEditorComponent {
     this.submitting.set(true);
     const collection = this.collection();
     const id = this.draft()['id'] as string | undefined;
-    const req = this.isNew() || !id ? this.api.create(collection, body) : this.api.update(collection, id, body);
+    const req = this.isNew() || !id ? this.api.create<Record<string, unknown>>(collection, body) : this.api.update<Record<string, unknown>>(collection, id, body);
     req.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: () => {
+      next: (row) => {
         this.submitting.set(false);
         this.snapshot.set(null); // B3: saved, so nothing left to guard against discarding
         this.toast.show(this.dict().admin.saved);
-        this.saved.emit();
+        this.saved.emit(row ?? {});
       },
       error: (err: ApiError) => {
         this.submitting.set(false);
