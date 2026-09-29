@@ -43,6 +43,6 @@ export class NotFoundComponent {
     // a page that doesn't exist — fabricating one (e.g. pointing it at
     // home) would be a worse SEO signal than leaving it unset.
     const dict = this.dict();
-    this.titleSvc.setTitle(`${dict.notFound} — ${dict.name}`);
+    this.titleSvc.setTitle(`${dict.notFound} — ${dict.short}`);
   }
 }
