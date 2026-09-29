@@ -48,7 +48,7 @@ const STRICT = process.env.CHECK_CONTRACT_STRICT === '1';
 
 const SITE_SETTINGS_KEYS = [
   'id', 'licenceNo', 'authority', 'foundedYear', 'heroTitle', 'tagline',
-  'ctaLabel', 'videoTitle', 'introSourceUrl', 'introSourceType', 'introEmbedUrl',
+  'ctaLabel', 'ctaUrl', 'videoTitle', 'introSourceUrl', 'introSourceType', 'introEmbedUrl',
   'gateTitle', 'gateLede',
 ];
 const STAT_KEYS = ['id', 'value', 'label', 'sub', 'sortOrder'];
@@ -56,7 +56,8 @@ const NEWS_ITEM_KEYS = ['id', 'slug', 'title', 'excerpt', 'body', 'coverAsset', 
 const PRODUCT_KEYS = ['id', 'slug', 'title', 'summary', 'priceSar', 'imageAsset', 'sortOrder'];
 const PARTNER_KEYS = ['id', 'name', 'brief', 'logoAsset', 'url', 'sortOrder'];
 const CHANNEL_KEYS = ['id', 'type', 'label', 'value', 'url', 'iconAssetId', 'sortOrder'];
-const LANGUAGE_KEYS = ['id', 'code', 'name', 'nativeName', 'direction', 'url', 'sortOrder'];
+// libraryCounts (docs/42 §5): drives where a language chip links.
+const LANGUAGE_KEYS = ['id', 'code', 'name', 'nativeName', 'direction', 'url', 'sortOrder', 'libraryCounts'];
 const LIBRARY_ITEM_KEYS = [
   'id', 'type', 'slug', 'title', 'nativeTitle', 'description', 'languageCode',
   'presenter', 'series', 'episodeNo', 'durationSeconds', 'publishedOn',
