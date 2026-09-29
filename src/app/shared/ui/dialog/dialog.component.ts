@@ -130,13 +130,18 @@ export class DialogComponent {
         );
       } else if (this.wasOpen) {
         this.wasOpen = false;
+        // Un-inert the page *before* handing focus back (docs/42 §5.3, found
+        // by scripts/e2e-beneficiaries.mjs): `focus()` on an element inside
+        // an inert subtree is silently ignored, so restoring first left focus
+        // on <body> after every dialog closed, never on the control that
+        // opened it.
+        for (const el of this.inertedSiblings) el.removeAttribute('inert');
+        this.inertedSiblings = [];
+        this.dialogStack.close();
         if (this.restoreFocusTo) {
           this.restoreFocusTo.focus();
           this.restoreFocusTo = null;
         }
-        this.dialogStack.close();
-        for (const el of this.inertedSiblings) el.removeAttribute('inert');
-        this.inertedSiblings = [];
       }
     });
   }
