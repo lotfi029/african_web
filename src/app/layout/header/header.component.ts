@@ -6,12 +6,13 @@ import { filter } from 'rxjs';
 import { LocaleService, dirFor } from '../../core/locale.service';
 import { LIBRARY_TYPES, GOVERNANCE_PAGES } from '../../core/nav-data';
 import { LogoComponent } from '../../shared/ui/logo/logo.component';
+import { ThemeToggleComponent } from '../../shared/ui/theme-toggle/theme-toggle.component';
 
 type DropdownName = 'library' | 'governance';
 
 @Component({
   selector: 'app-header',
-  imports: [CommonModule, RouterLink, LogoComponent],
+  imports: [CommonModule, RouterLink, LogoComponent, ThemeToggleComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <header class="hdr" [class.scrolled]="scrolled()">
@@ -67,6 +68,8 @@ type DropdownName = 'library' | 'governance';
           <a [routerLink]="['/', locale()]" fragment="contact">{{ dict().nav.contact }}</a>
         </nav>
         <div class="acts">
+          <!-- docs/42 §4.4: the theme toggle, next to EN/عربي. -->
+          <app-theme-toggle />
           <button class="lang" type="button" (click)="switchLocale()">{{ locale() === 'ar' ? 'EN' : 'عربي' }}</button>
           <button
             #burger
@@ -122,6 +125,7 @@ type DropdownName = 'library' | 'governance';
         <a [routerLink]="['/', locale()]" fragment="about">{{ dict().nav.about }}</a>
         <a [routerLink]="['/', locale()]" fragment="contact">{{ dict().nav.contact }}</a>
         <a class="mnav-cta" [routerLink]="['/', locale(), 'gate']">{{ dict().nav.gate }}</a>
+        <app-theme-toggle class="mnav-thm" variant="row" />
       </nav>
     </div>
   `,

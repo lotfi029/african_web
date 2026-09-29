@@ -8,6 +8,7 @@
 export const T = {
   ar: {
     name: 'جمعية الدعوة والتعليم باللغات الأفريقية', full: 'جمعية الدعوة والتعليم باللغات الأفريقية', short: 'الدعوة والتعليم باللغات الأفريقية',
+    theme: { dark: 'الوضع الداكن', label: 'المظهر', light: 'فاتح', darkMode: 'داكن', system: 'تلقائي (حسب الجهاز)' },
     nav: { home: 'الرئيسية', library: 'المكتبة', governance: 'الحوكمة', about: 'من نحن', contact: 'تواصل معنا', gate: 'اختر لغتك', admin: 'لوحة التحكم', menu: 'القائمة', skip: 'تخطَّ إلى المحتوى' },
     lib: { audios: 'الصوتيات', videos: 'المرئيات', podcasts: 'البودكاست', images: 'الصور' },
     gov: { 'assembly-members': 'أعضاء الجمعية العمومية', 'board-members': 'أعضاء مجلس الإدارة', 'assembly-meetings': 'اجتماعات الجمعية العمومية', 'board-meetings': 'اجتماعات مجلس الإدارة', plans: 'الخطط التشغيلية', reports: 'التقارير السنوية', policies: 'اللوائح والسياسات', governance: 'حوكمة' },
@@ -72,6 +73,7 @@ export const T = {
   },
   en: {
     name: "Association for Da'wah and Education in African Languages", full: "Association for Da'wah and Education in African Languages", short: "Da'wah and Education in African Languages",
+    theme: { dark: 'Dark mode', label: 'Theme', light: 'Light', darkMode: 'Dark', system: 'Automatic (device)' },
     nav: { home: 'Home', library: 'Library', governance: 'Governance', about: 'About us', contact: 'Contact', gate: 'Choose your language', admin: 'Admin', menu: 'Menu', skip: 'Skip to content' },
     lib: { audios: 'Audio', videos: 'Video', podcasts: 'Podcast', images: 'Photos' },
     gov: { 'assembly-members': 'General assembly members', 'board-members': 'Board members', 'assembly-meetings': 'General assembly meetings', 'board-meetings': 'Board meetings', plans: 'Operational plans', reports: 'Annual reports', policies: 'Regulations & policies', governance: 'Governance' },

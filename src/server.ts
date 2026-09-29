@@ -502,6 +502,7 @@ const UNHASHED_PUBLIC_ASSETS = new Set([
   'favicon.svg',
   'apple-touch-icon.png',
   'logo-sprite.svg',
+  'theme-init.js',
   'fonts/ibm-plex-mono-400-latin.woff2',
   'fonts/ibm-plex-sans-arabic-400-arabic.woff2',
   'fonts/ibm-plex-sans-arabic-400-latin.woff2',
