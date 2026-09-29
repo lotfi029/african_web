@@ -335,7 +335,7 @@ export class GovernanceComponent {
               this.loaded.set({ kind: 'meeting-detail', data });
               const dict = this.dict();
               this.seo.set({
-                title: `${data.meeting.title} — ${dict.name}`,
+                title: `${data.meeting.title} — ${dict.short}`,
                 description: data.meeting.summary ?? dict.govPage.lede,
                 path: `/governance/${sub}/${meetingId}`,
                 locale: this.locale(),
@@ -396,7 +396,7 @@ export class GovernanceComponent {
 
   private setSeo(sub: GovSlug): void {
     const dict = this.dict();
-    this.seo.set({ title: `${dict.gov[sub]} — ${dict.name}`, description: dict.govPage.lede, path: `/governance/${sub}`, locale: this.locale() });
+    this.seo.set({ title: `${dict.gov[sub]} — ${dict.short}`, description: dict.govPage.lede, path: `/governance/${sub}`, locale: this.locale() });
   }
 
   quorumPct(meeting: Meeting): number {

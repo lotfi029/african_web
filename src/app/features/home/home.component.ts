@@ -77,7 +77,7 @@ export class HomeComponent {
   constructor() {
     const dict = this.localeSvc.dict();
     this.seo.set({
-      title: `${dict.name} — ${dict.full}`,
+      title: dict.full,
       description: dict.home.libL,
       path: '',
       locale: this.localeSvc.locale(),

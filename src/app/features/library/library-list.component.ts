@@ -210,7 +210,7 @@ export class LibraryListComponent {
       const locale = this.locale();
       untracked(() => {
         this.seo.set({
-          title: `${this.dict().lib[type]} — ${this.dict().name}`,
+          title: `${this.dict().lib[type]} — ${this.dict().short}`,
           description: this.dict().libPage[type].lede,
           path: `/library/${type}`,
           locale,
