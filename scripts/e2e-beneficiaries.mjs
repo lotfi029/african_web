@@ -150,7 +150,7 @@ async function runCombo(browser, locale, theme, width) {
     await page.click('.modal.open app-adm-attachments .adm-att > button');
     const asset = page.locator(`app-adm-attachments app-asset-picker .modal.open button.masset[title="${file}"]`);
     await asset.waitFor({ timeout: 10000 });
-    const attached = page.waitForResponse((r) => r.url().includes(`/beneficiaries/${id}/attachments`) && r.request().method() === 'POST');
+    const attached = page.waitForResponse((r) => new URL(r.url()).pathname.endsWith(`/beneficiaries/${id}/attachments`) && r.request().method() === 'POST');
     await asset.click();
     check((await attached).status() === 201 || (await attached).status() === 200, `attached ${file}`);
     await page.waitForFunction((n) => document.querySelectorAll('.modal.open .adm-att-row').length === n, IMAGES.concat(PDF).indexOf(file) + 1);
@@ -160,7 +160,8 @@ async function runCombo(browser, locale, theme, width) {
 
   // ---- reorder: move the first attachment down -----------------------------
   const before = (await adminApi(page, 'GET', `/beneficiaries/${id}/attachments`)).json.map((a) => a.id);
-  const reordered = page.waitForResponse((r) => r.url().endsWith(`/beneficiaries/${id}/attachments/reorder`));
+  // Pathname, not the URL: the locale interceptor appends ?lang=.
+  const reordered = page.waitForResponse((r) => new URL(r.url()).pathname.endsWith(`/beneficiaries/${id}/attachments/reorder`));
   await page.locator('.modal.open .adm-att-row').first().locator('.adm-att-acts button').nth(1).click();
   await reordered;
   await page.waitForTimeout(300);
@@ -175,7 +176,8 @@ async function runCombo(browser, locale, theme, width) {
   await preview.close();
 
   // ---- publish ------------------------------------------------------------
-  await page.check('.modal.open input[name="isPublished"]');
+  // By its label: the kernel binds `name` through NgModel, not as an attribute.
+  await page.locator('.modal.open label.chk', { hasText: locale === 'ar' ? 'منشور' : 'Published' }).locator('input').check();
   await saveEditor(page);
   await page.waitForSelector('.modal.open', { state: 'detached', timeout: 10000 }).catch(() => {});
   const published = (await adminApi(page, 'GET', `/beneficiaries/${id}`)).json;
@@ -244,8 +246,22 @@ async function runCombo(browser, locale, theme, width) {
   await admin.close();
 }
 
+// Posts a previous, aborted run left behind (their English title always
+// starts "E2E post"), so a re-run starts clean.
+async function cleanUpLeftovers(browser) {
+  const ctx = await browser.newContext();
+  const page = await ctx.newPage();
+  await signIn(page);
+  const { json } = await adminApi(page, 'GET', '/beneficiaries?limit=100&q=E2E%20post');
+  const leftovers = (json?.data ?? []).filter((p) => p.titleEn?.startsWith('E2E post'));
+  for (const p of leftovers) await adminApi(page, 'DELETE', `/beneficiaries/${p.id}`);
+  if (leftovers.length) console.log(`(removed ${leftovers.length} post(s) left by an earlier run)`);
+  await ctx.close();
+}
+
 const browser = await chromium.launch();
 try {
+  await cleanUpLeftovers(browser);
   for (const locale of LOCALES) for (const theme of THEMES) for (const width of WIDTHS) {
     try {
       await runCombo(browser, locale, theme, width);
