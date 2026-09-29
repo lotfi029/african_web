@@ -147,6 +147,41 @@ app.use((req, res, next) => {
 });
 
 /**
+ * Proxy `/api` and `/files` straight through to the backend, ahead of
+ * everything else. Two independent reasons this has to live here, not just
+ * in `proxy.conf.mjs` (which only wires into `ng serve`):
+ *
+ * 1. A real browser hitting this Node process directly (no separate Nginx
+ *    in front) needs `/api/v1/...` to actually reach the backend.
+ * 2. More subtly: `ApiService` uses one relative URL (`/api/v1/...`) for
+ *    both server- and client-side HttpClient calls, deliberately, so
+ *    Angular's HTTP transfer-state cache matches and the browser doesn't
+ *    redundantly re-fetch on hydration. That means the SSR process's own
+ *    HttpClient calls resolve back to *this server's own host:port* — a
+ *    real network round-trip back into itself. Without this proxy, that
+ *    self-referential request matches no route, falls through to the SSR
+ *    catch-all, and gets rendered as an Angular page instead of returning
+ *    JSON; the resolver's HttpClient call never resolves, the router keeps
+ *    retrying, and the process eventually OOMs. Node's single-threaded
+ *    event loop handles the self-referential round-trip fine (nothing here
+ *    blocks waiting on itself synchronously) as long as `/api` actually
+ *    goes somewhere real, which this middleware is what provides.
+ */
+// `app.use('/api', ...)` strips the `/api` prefix from what the middleware
+// sees (Express's normal sub-app mounting behaviour) — pathRewrite adds it
+// back on before forwarding, or the backend sees `/v1/home` and 404s.
+// docs/42 §5.7(1): both proxies are mounted *above* helmet, not after it.
+// Every response through them is the API's — JSON or a file, never this
+// server's HTML — and the API sets its own security headers. Mounted after
+// helmet, each proxied response also picked up this server's CSP
+// (`object-src 'none'` among it), so a PDF the API deliberately serves with
+// `?inline=1` and *no* CSP arrived with ours and wouldn't open in the
+// browser's viewer. The middlewares above this point (trust proxy, the
+// staging noindex header, the per-request nonce) still run first, as before.
+app.use('/api', createProxyMiddleware({ target: API_ORIGIN, changeOrigin: true, pathRewrite: { '^/': '/api/' } }));
+app.use('/files', createProxyMiddleware({ target: API_ORIGIN, changeOrigin: true, pathRewrite: { '^/': '/files/' } }));
+
+/**
  * CSP (plan W1-2a/W1-2b — FR-L-16 / architecture §8). The application-level
  * defence (iframes built from `LibraryItem.embedUrl` /
  * `SiteSettings.introEmbedUrl` only, never `sourceUrl`) was, until W1-2a,
@@ -201,32 +236,6 @@ app.use(
   }),
 );
 
-/**
- * Proxy `/api` and `/files` straight through to the backend, ahead of
- * everything else. Two independent reasons this has to live here, not just
- * in `proxy.conf.mjs` (which only wires into `ng serve`):
- *
- * 1. A real browser hitting this Node process directly (no separate Nginx
- *    in front) needs `/api/v1/...` to actually reach the backend.
- * 2. More subtly: `ApiService` uses one relative URL (`/api/v1/...`) for
- *    both server- and client-side HttpClient calls, deliberately, so
- *    Angular's HTTP transfer-state cache matches and the browser doesn't
- *    redundantly re-fetch on hydration. That means the SSR process's own
- *    HttpClient calls resolve back to *this server's own host:port* — a
- *    real network round-trip back into itself. Without this proxy, that
- *    self-referential request matches no route, falls through to the SSR
- *    catch-all, and gets rendered as an Angular page instead of returning
- *    JSON; the resolver's HttpClient call never resolves, the router keeps
- *    retrying, and the process eventually OOMs. Node's single-threaded
- *    event loop handles the self-referential round-trip fine (nothing here
- *    blocks waiting on itself synchronously) as long as `/api` actually
- *    goes somewhere real, which this middleware is what provides.
- */
-// `app.use('/api', ...)` strips the `/api` prefix from what the middleware
-// sees (Express's normal sub-app mounting behaviour) — pathRewrite adds it
-// back on before forwarding, or the backend sees `/v1/home` and 404s.
-app.use('/api', createProxyMiddleware({ target: API_ORIGIN, changeOrigin: true, pathRewrite: { '^/': '/api/' } }));
-app.use('/files', createProxyMiddleware({ target: API_ORIGIN, changeOrigin: true, pathRewrite: { '^/': '/files/' } }));
 
 // LEGACY_REDIRECTS and UNCONFIRMED_LEGACY_KEYS moved to redirect-map.ts
 // (plan W3, doc 31 §10.5) — pure data, no side effects, so the prototype-
@@ -270,13 +279,49 @@ interface CachedRedirect {
 // rememberResolution() below.
 const REDIRECT_CACHE_MAX = 1000;
 const RESOLVED_REDIRECTS = new Map<string, CachedRedirect | null>();
+// docs/42 §5.7(2): a "no redirect" answer used to be kept until the next
+// restart — so a slug renamed after someone had visited the old URL once
+// never redirected on this process. Negative answers now expire after ten
+// minutes; positive ones stay (a rename only ever adds rows).
+const NEGATIVE_REDIRECT_TTL_MS = 10 * 60 * 1000;
+const NEGATIVE_UNTIL = new Map<string, number>();
 
 function rememberResolution(path: string, resolved: CachedRedirect | null): void {
   if (RESOLVED_REDIRECTS.size >= REDIRECT_CACHE_MAX && !RESOLVED_REDIRECTS.has(path)) {
     const oldest = RESOLVED_REDIRECTS.keys().next().value; // Map iteration order is insertion order
-    if (oldest !== undefined) RESOLVED_REDIRECTS.delete(oldest);
+    if (oldest !== undefined) {
+      RESOLVED_REDIRECTS.delete(oldest);
+      NEGATIVE_UNTIL.delete(oldest);
+    }
   }
   RESOLVED_REDIRECTS.set(path, resolved);
+  if (resolved) NEGATIVE_UNTIL.delete(path);
+  else NEGATIVE_UNTIL.set(path, Date.now() + NEGATIVE_REDIRECT_TTL_MS);
+}
+
+/** Whether `path` has a still-valid answer cached — a redirect, or a "no
+ * redirect" younger than the TTL. An expired negative is forgotten. */
+function hasFreshResolution(path: string): boolean {
+  if (!RESOLVED_REDIRECTS.has(path)) return false;
+  if (RESOLVED_REDIRECTS.get(path)) return true;
+  if ((NEGATIVE_UNTIL.get(path) ?? 0) > Date.now()) return true;
+  RESOLVED_REDIRECTS.delete(path);
+  NEGATIVE_UNTIL.delete(path);
+  return false;
+}
+
+// docs/42 §5.7(2). The API stores a renamed slug's redirect without a locale
+// (`/beneficiaries/<old>` → `/beneficiaries/<new>`, likewise for news,
+// library items and products), but visitors request `/ar/beneficiaries/<old>`.
+// A locale-prefixed path is also looked up without its prefix, and the
+// prefix goes back on the target.
+const LOCALE_PREFIXED = /^\/(ar|en)(\/.+)$/;
+// The detail pages whose slug can be renamed — the only paths worth holding
+// a first visit for (below).
+const RENAMEABLE_DETAIL = /^\/(ar|en)\/(beneficiaries|news|library\/items|products)\/[^/]+\/?$/;
+
+function withLocale(locale: string, toPath: string): string {
+  return /^\/(ar|en)(\/|$)/.test(toPath) ? toPath : `/${locale}${toPath}`;
 }
 
 // The backend is trusted, but a redirect target sourced from a database
@@ -372,11 +417,37 @@ app.use((req, res, next) => {
     }
   }
 
+  // docs/42 §5.7(2): the same cache, for a locale-prefixed path's
+  // unprefixed form.
+  const prefixed = LOCALE_PREFIXED.exec(decodedPath);
+  const unprefixed = prefixed ? prefixed[2].replace(/\/$/, '') : null;
+  if (prefixed && unprefixed) {
+    const resolved = RESOLVED_REDIRECTS.get(unprefixed);
+    if (resolved) return res.redirect(resolved.statusCode, withLocale(prefixed[1], resolved.toPath));
+  }
+
   // Layer 1: the hardcoded map, always available synchronously.
   const target = (pKey && LEGACY_REDIRECTS.get(pKey)) ?? LEGACY_REDIRECTS.get(decodedPath) ?? LEGACY_REDIRECTS.get(`${decodedPath}/`);
   if (target) {
     const isUnconfirmed = (pKey && UNCONFIRMED_LEGACY_KEYS.has(pKey)) ?? false;
     return res.redirect(isUnconfirmed ? 302 : 301, target);
+  }
+
+  // docs/42 §5.7(2): a renamed post's old link has to redirect on the very
+  // first visit — the fire-and-forget lookup below (and it's off by default)
+  // would serve that visitor a 404. So for a locale-prefixed detail path
+  // only, and only for an HTML GET (a page load — not a HEAD, a form post or
+  // an asset), the lookup is awaited, bounded by resolveFromApi's own 1.5s
+  // timeout. The API caches /redirects/resolve and clears it on every
+  // rename, and the answer is cached here too (a miss for ten minutes), so
+  // this costs one fast API call per distinct detail URL, not per request.
+  if (prefixed && unprefixed && req.method === 'GET' && req.accepts('html') && RENAMEABLE_DETAIL.test(decodedPath) && !hasFreshResolution(unprefixed)) {
+    const locale = prefixed[1];
+    return resolveFromApi(unprefixed).then((resolved) => {
+      rememberResolution(unprefixed, resolved);
+      if (resolved) return res.redirect(resolved.statusCode, withLocale(locale, resolved.toPath));
+      next();
+    });
   }
 
   // Layer 3 (optional): nothing matched. Never block this request on the
@@ -385,7 +456,7 @@ app.use((req, res, next) => {
   // document requests so an asset 404 (a missing image, a stray .map
   // file) doesn't spend an API round trip on a path that was never going
   // to be a page redirect.
-  if (REDIRECT_LAZY_LOOKUP && req.accepts('html') && !RESOLVED_REDIRECTS.has(decodedPath)) {
+  if (REDIRECT_LAZY_LOOKUP && req.accepts('html') && !hasFreshResolution(decodedPath)) {
     void resolveFromApi(decodedPath).then((resolved) => rememberResolution(decodedPath, resolved));
   }
 
@@ -408,6 +479,7 @@ const STATIC_ROUTES = [
   'governance/reports',
   'governance/policies',
   'governance/governance',
+  'beneficiaries',
 ];
 
 // One value per process, not per request: there is no per-page revision
@@ -423,23 +495,46 @@ function localeUrl(locale: string, route: string): string {
   return `${environment.siteOrigin}/${locale}${route ? `/${route}` : ''}`;
 }
 
-app.get('/sitemap.xml', (_req, res) => {
+function sitemapEntry(route: string, lastmod: string): string[] {
+  return LOCALES.map((locale) => {
+    const alternates = [...LOCALES, 'x-default']
+      .map((hreflang) => {
+        const href = localeUrl(hreflang === 'x-default' ? 'ar' : hreflang, route);
+        return `    <xhtml:link rel="alternate" hreflang="${hreflang}" href="${href}" />`;
+      })
+      .join('\n');
+    return `  <url>\n    <loc>${localeUrl(locale, route)}</loc>\n    <lastmod>${lastmod}</lastmod>\n${alternates}\n  </url>`;
+  });
+}
+
+// docs/42 §5.4: one URL per published Beneficiaries post, with its own
+// `updatedAt` as <lastmod> — the first real per-page revision date this
+// sitemap has. Bounded like resolveFromApi (1.5s), and any failure (API
+// down, slow, malformed) falls back to the static list alone: a sitemap
+// missing a few pages beats one that errors.
+async function beneficiarySlugs(): Promise<{ slug: string; updatedAt: string }[]> {
+  try {
+    const res = await fetch(`${API_ORIGIN}/api/v1/beneficiaries/slugs`, { signal: AbortSignal.timeout(1500) });
+    if (!res.ok) return [];
+    const rows = (await res.json()) as unknown;
+    if (!Array.isArray(rows)) return [];
+    return rows.filter(
+      (r): r is { slug: string; updatedAt: string } =>
+        !!r && typeof r.slug === 'string' && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(r.slug) && typeof r.updatedAt === 'string',
+    );
+  } catch {
+    return [];
+  }
+}
+
+app.get('/sitemap.xml', async (_req, res) => {
   // C6: a staging box's environment.siteOrigin is still the production value
   // (environment.siteOrigin is a build-time constant — see its own header
   // comment), so a real sitemap here would hand a crawler production URLs
   // to index off a box nobody has confirmed the domain for yet.
   if (SITE_STAGING) return res.status(404).end();
-  const entries = STATIC_ROUTES.flatMap((route) =>
-    LOCALES.map((locale) => {
-      const alternates = [...LOCALES, 'x-default']
-        .map((hreflang) => {
-          const href = localeUrl(hreflang === 'x-default' ? 'ar' : hreflang, route);
-          return `    <xhtml:link rel="alternate" hreflang="${hreflang}" href="${href}" />`;
-        })
-        .join('\n');
-      return `  <url>\n    <loc>${localeUrl(locale, route)}</loc>\n    <lastmod>${DEPLOY_TIME}</lastmod>\n${alternates}\n  </url>`;
-    }),
-  );
+  const entries = STATIC_ROUTES.flatMap((route) => sitemapEntry(route, DEPLOY_TIME));
+  for (const row of await beneficiarySlugs()) entries.push(...sitemapEntry(`beneficiaries/${row.slug}`, row.updatedAt));
   const body = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${entries.join('\n')}\n</urlset>`;
   return res.type('application/xml').send(body);
 });
