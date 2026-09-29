@@ -14,7 +14,7 @@
   justify-content: flex-end;
   margin: 16px -22px -22px;
   padding: 16px 22px;
-  background: var(--paper);
+  background: var(--surface-2);
   border-top: 1px solid var(--line);
 }
 @media (max-width: 599.98px) {

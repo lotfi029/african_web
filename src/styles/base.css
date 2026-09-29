@@ -1,11 +1,11 @@
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
-body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--fa);font-size:17px;line-height:1.8;-webkit-font-smoothing:antialiased}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--fa);font-size:17px;line-height:1.8;-webkit-font-smoothing:antialiased}
 html[dir=ltr] body{font-family:var(--fe);line-height:1.6}
-h1,h2,h3,h4{margin:0;font-weight:600;line-height:1.2;text-wrap:balance;overflow-wrap:anywhere;color:var(--teal-900)}
+h1,h2,h3,h4{margin:0;font-weight:600;line-height:1.2;text-wrap:balance;overflow-wrap:anywhere;color:var(--heading)}
 p{margin:0;max-width:68ch;overflow-wrap:anywhere}
-a{color:var(--teal)}
-:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+a{color:var(--accent)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 img,svg{max-width:100%}
 .mono{font-family:var(--fm);font-variant-numeric:tabular-nums}
 [hidden],.hidden{display:none!important}
@@ -22,11 +22,11 @@ section{padding:52px 0}
 @media(min-width:900px){section{padding:84px 0}}
 @media(max-width:599.98px){.wrap{padding-inline:18px}.sec-head{margin-bottom:26px}}
 .rule-top{border-top:1px solid var(--line)}
-.paper{background:var(--paper)}
-.eyebrow{display:block;font-size:.76rem;letter-spacing:.14em;text-transform:uppercase;color:var(--sand-700);font-family:var(--fe);font-weight:600;margin-bottom:14px}
+.paper{background:var(--surface-2)}
+.eyebrow{display:block;font-size:.76rem;letter-spacing:.14em;text-transform:uppercase;color:var(--sand-text);font-family:var(--fe);font-weight:600;margin-bottom:14px}
 html[dir=rtl] .eyebrow{letter-spacing:0;text-transform:none;font-family:var(--fa);font-size:.85rem}
 .h2{font-size:clamp(1.6rem,3vw,2.2rem);margin-bottom:12px}
-.lede{color:var(--ink-2);font-size:1.05rem;max-width:60ch}
+.lede{color:var(--text-2);font-size:1.05rem;max-width:60ch}
 .sec-head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:14px 30px;margin-bottom:34px}
 .grid{display:grid;gap:22px}
 .g2{grid-template-columns:minmax(0,1fr)}.g3{grid-template-columns:minmax(0,1fr)}.g4{grid-template-columns:repeat(2,minmax(0,1fr))}

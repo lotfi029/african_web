@@ -36,6 +36,79 @@
   --ease-2:cubic-bezier(.4,0,.2,1);
   --hdr-h:84px;
   color-scheme:light;
+
+  /* ===== semantic tokens (docs/42 Phase 4) =====
+     Components use these, never the palette above directly, for anything
+     that should change with the theme. Light values are exactly what the
+     components hard-coded before, so light mode renders unchanged. The
+     palette (teal, sand, …) stays a constant brand set: the dark sections
+     (footer, language strip, admin side panel, player, toast) are
+     --teal-900 in both themes and keep using it directly. */
+  --surface:#FFFFFF;          /* cards, panels, dialogs, inputs, table rows */
+  --surface-2:var(--paper);   /* alternating sections, hover rows */
+  --tint:var(--sand-50);      /* image placeholders, warm hover */
+  --tint-2:var(--sand-100);
+  --text:var(--ink);
+  --text-2:var(--ink-2);
+  --heading:var(--teal-900);
+  --accent:var(--teal);       /* links, accent text, focus */
+  --accent-line:rgba(48,79,80,.28);   /* accent-tinted borders on hover */
+  --accent-bg:#EAF0EE;
+  --on-accent:#FFFFFF;
+  --sand-text:var(--sand-700);  /* eyebrows, tags, document icons */
+  --header-bg:rgba(255,255,255,.82);
+  --header-bg-2:rgba(255,255,255,.92);
+  --menu-bg:rgba(255,255,255,.97);
+  --bar-bg:rgba(250,249,246,.94);
+  --overlay:rgba(27,46,46,.5);
+  --ok-fg:var(--ok); --ok-bg:#E6F1EB;
+  --warn-fg:var(--warn); --warn-bg:#FAF1E2; --warn-bg-2:#FDF8F0;
+  --danger-fg:var(--danger); --danger-bg:#FBEFEE;
+  /* The logo's two colours (docs/42 §4.5) — the sprite inherits them. */
+  --logo-ink:#304F50;
+  --logo-sand:#BAA87E;
+}
+
+/* ===== dark theme (docs/42 Phase 4) =====
+   A deep teal-black page, slightly lighter surfaces, a lightened teal for
+   links, sand unchanged. Two copies of the same values: the explicit
+   choice (`data-theme="dark"`, set by public/theme-init.js before first
+   paint), and the device setting for visitors who haven't chosen
+   (`:not([data-theme="light"])`). Every text pair here is checked against
+   WCAG AA by scripts/responsive-check.mjs in both themes. */
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --bg:#0E1716;
+  --surface:#172725; --surface-2:#122120; --tint:#1D2D2A; --tint-2:#24352F;
+  --text:#E3EAE8; --text-2:#BCC8C5; --muted:#98A6A3; --heading:#EEF3F1;
+  --line:#2B3C3A; --line-2:#213230;
+  --accent:#8CC4BD; --accent-line:rgba(140,196,189,.4); --accent-bg:#1E3431; --on-accent:#FFFFFF; --sand-text:#D2C39E;
+  --header-bg:rgba(14,23,22,.82); --header-bg-2:rgba(14,23,22,.94); --menu-bg:rgba(23,39,37,.98); --bar-bg:rgba(18,33,32,.95);
+  --overlay:rgba(0,0,0,.6);
+  --ok-fg:#7DD3A8; --ok-bg:#15302A; --warn-fg:#E7BD76; --warn-bg:#33291A; --warn-bg-2:#2A2418; --danger-fg:#F0968E; --danger-bg:#3A1F1D;
+  --sh-1:0 1px 2px rgba(0,0,0,.35);
+  --sh-2:0 2px 6px rgba(0,0,0,.3),0 14px 30px -16px rgba(0,0,0,.6);
+  --sh-3:0 4px 12px rgba(0,0,0,.3),0 30px 60px -24px rgba(0,0,0,.7);
+  --ring:0 0 0 4px rgba(140,196,189,.22);
+  --logo-ink:#E3EAE8;
+}
+@media(prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    color-scheme:dark;
+    --bg:#0E1716;
+    --surface:#172725; --surface-2:#122120; --tint:#1D2D2A; --tint-2:#24352F;
+    --text:#E3EAE8; --text-2:#BCC8C5; --muted:#98A6A3; --heading:#EEF3F1;
+    --line:#2B3C3A; --line-2:#213230;
+    --accent:#8CC4BD; --accent-line:rgba(140,196,189,.4); --accent-bg:#1E3431; --on-accent:#FFFFFF; --sand-text:#D2C39E;
+    --header-bg:rgba(14,23,22,.82); --header-bg-2:rgba(14,23,22,.94); --menu-bg:rgba(23,39,37,.98); --bar-bg:rgba(18,33,32,.95);
+    --overlay:rgba(0,0,0,.6);
+    --ok-fg:#7DD3A8; --ok-bg:#15302A; --warn-fg:#E7BD76; --warn-bg:#33291A; --warn-bg-2:#2A2418; --danger-fg:#F0968E; --danger-bg:#3A1F1D;
+    --sh-1:0 1px 2px rgba(0,0,0,.35);
+    --sh-2:0 2px 6px rgba(0,0,0,.3),0 14px 30px -16px rgba(0,0,0,.6);
+    --sh-3:0 4px 12px rgba(0,0,0,.3),0 30px 60px -24px rgba(0,0,0,.7);
+    --ring:0 0 0 4px rgba(140,196,189,.22);
+    --logo-ink:#E3EAE8;
+  }
 }
 /* Header height: one token, read by .hdr .wrap and by the fixed phone menu
    (.mnav) that has to start exactly under it. */

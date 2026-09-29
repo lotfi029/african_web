@@ -63,11 +63,11 @@
 .adm-switch-label {
   font-size: 0.86rem;
   font-weight: 600;
-  color: var(--ink-2);
+  color: var(--text-2);
   white-space: nowrap;
 }
 .adm-switch[aria-checked='true'] .adm-switch-label {
-  color: var(--ok);
+  color:var(--ok-fg);
 }
 
 /* Phones: >=44px tall, same reasoning as admin.css's own .btn.xs/.sm rule
@@ -104,7 +104,7 @@
   border: 1px solid var(--line);
   border-radius: var(--r);
   min-height: 40px;
-  background: #fff;
+  background:var(--surface);
   color: inherit;
 }
 .adm-list-status {
@@ -114,7 +114,7 @@
   border: 1px solid var(--line);
   border-radius: var(--r);
   min-height: 40px;
-  background: #fff;
+  background:var(--surface);
   color: inherit;
 }
 /* docs/42 Phase 3: 16px on phones, tablets and touch screens — iOS zooms into
