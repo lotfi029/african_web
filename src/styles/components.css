@@ -266,6 +266,9 @@ textarea{min-height:130px;resize:vertical}
 .ph{background:var(--paper);border-bottom:1px solid var(--line);padding:34px 0 32px}
 @media(max-width:599.98px){.ph{padding:24px 0 22px}}
 .ph h1{font-size:clamp(1.7rem,3.4vw,2.5rem)}
+/* docs/42 §5: "All languages ×" under a language-filtered library heading. */
+.ph .lib-lang-chip{display:inline-flex;align-items:center;gap:8px;min-height:40px;margin-top:10px;padding:0 14px;border:1px solid var(--line);border-radius:999px;background:#fff;color:var(--teal-900);font:inherit;font-size:.88rem;cursor:pointer}
+.ph .lib-lang-chip:hover{border-color:var(--teal)}
 .ph p{color:var(--ink-2);margin-top:10px;font-size:1.02rem}
 .crumbs{font-size:.85rem;color:var(--muted);margin-bottom:12px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .crumbs a{color:var(--muted);text-decoration:none}

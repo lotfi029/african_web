@@ -21,6 +21,9 @@ export interface SideNavEntry {
    * also render this component never set it, so `@if` below is a no-op
    * for them. */
   icon?: IconName;
+  /** docs/42 §5: the library passes 'preserve' so switching type keeps the
+   * `?itemLang=` filter. Unset everywhere else — plain links, as before. */
+  queryParamsHandling?: 'merge' | 'preserve';
 }
 
 interface Section {
@@ -85,7 +88,7 @@ export function sectionsFrom(entries: SideNavEntry[]): Section[] {
           }
           @if (isOpen(section.key)) {
             @for (entry of section.entries; track entry.label) {
-              <a [routerLink]="entry.routerLink" routerLinkActive="on" [routerLinkActiveOptions]="{ exact: false }">
+              <a [routerLink]="entry.routerLink" [queryParamsHandling]="entry.queryParamsHandling ?? null" routerLinkActive="on" [routerLinkActiveOptions]="{ exact: false }">
                 @if (entry.icon) {
                   <app-icon class="ico" [name]="entry.icon" />
                 }
@@ -104,7 +107,7 @@ export function sectionsFrom(entries: SideNavEntry[]): Section[] {
           @if (entry.group) {
             <div class="grp">{{ entry.group }}</div>
           }
-          <a [routerLink]="entry.routerLink" routerLinkActive="on" [routerLinkActiveOptions]="{ exact: false }">
+          <a [routerLink]="entry.routerLink" [queryParamsHandling]="entry.queryParamsHandling ?? null" routerLinkActive="on" [routerLinkActiveOptions]="{ exact: false }">
             @if (entry.icon) {
               <app-icon class="ico" [name]="entry.icon" />
             }
