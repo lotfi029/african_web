@@ -437,6 +437,9 @@ html[dir=ltr] .sidenav a:hover{transform:translateX(3px)}
 /* FR-L-05: the photo lightbox — a plain image + caption, no prior styling
    existed since selecting a photo previously opened an empty modal. */
 .lightbox img,.lightbox svg{width:100%;border-radius:var(--r);display:block}
+/* docs/42 Phase 3: a portrait photo on a landscape phone ran far past the
+   dialog; keep the whole image in view and let the caption follow it. */
+.lightbox img{max-height:70vh;max-height:70dvh;object-fit:contain}
 .lightbox .cap{margin-top:14px;color:var(--muted);font-size:.92rem}
 
 /* ===== gateway ===== */
@@ -503,6 +506,18 @@ footer p{font-size:.94rem;max-width:38ch}
   .modal.open .box{transform:none}
   .modal .hd{padding:10px 18px 10px 22px;flex:none}
   .modal .body{max-height:none;flex:1 1 auto;min-height:0;padding-bottom:calc(22px + env(safe-area-inset-bottom))}
+}
+/* docs/42 Phase 3: landscape phones (844×390) are wider than the sheet
+   breakpoint, so they got the desktop card with its body capped at 68vh —
+   about 265px, with the header and footer eating most of the rest. On any
+   short viewport the card now fills the height instead: header and footer
+   pinned, only the body scrolls. */
+@media(min-width:600px) and (max-height:559.98px){
+  .modal{padding:8px}
+  .modal .box,.modal .box.wide{display:flex;flex-direction:column;max-height:calc(100vh - 16px);max-height:calc(100dvh - 16px)}
+  .modal .hd,.modal .ft{flex:none}
+  .modal .hd{padding-block:8px}
+  .modal .body{max-height:none;flex:1 1 auto;min-height:0}
 }
 /* plan W4-3: horizontal centering has no "start"/"end" — it's symmetric
    regardless of reading direction. `inset-inline-start` here was the wrong

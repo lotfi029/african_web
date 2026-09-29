@@ -13,8 +13,9 @@
 /* Checkpoint finding: the <summary> itself is only as tall as its <h3>
    content's line box -- the h3's own margin-bottom (admin.css's `.panel
    h3`) doesn't count toward a clickable element's own height. 40px on
-   phones, matching every other touch target this pass raised. */
-@media (max-width: 759.98px) {
+   phones and any touch screen (a landscape phone is 844px wide), matching
+   every other touch target this pass raised. */
+@media (max-width: 759.98px), (pointer: coarse) {
   .adm-map-grp summary {
     display: flex;
     align-items: center;
