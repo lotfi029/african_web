@@ -21,7 +21,11 @@
 :root{
   --teal:#304F50; --teal-600:#3D6161; --teal-800:#24403F; --teal-900:#1B2E2E;
   --sand:#BAA87E; --sand-600:#A08D62; --sand-700:#7E6C43; --sand-100:#F1EADA; --sand-50:#FAF7EF;
-  --ink:#1E2A29; --ink-2:#44514F; --muted:#6E7875;
+  --ink:#1E2A29; --ink-2:#44514F;
+  /* #606A67, not #6E7875 (docs/42 Phase 4's contrast gate): the old grey was
+     4.33:1 on --paper and 3.96:1 on --line-2 — under WCAG AA wherever muted
+     text sat on the cream sections, pills and hover rows. */
+  --muted:#606A67;
   --bg:#FFFFFF; --paper:#FAF9F6; --line:#E4E4DC; --line-2:#F0EFE9;
   --ok:#2E7D5B; --warn:#9A6A1C; --danger:#A8433C;
   --r:10px; --r2:16px; --r3:24px;
@@ -61,9 +65,12 @@
   --menu-bg:rgba(255,255,255,.97);
   --bar-bg:rgba(250,249,246,.94);
   --overlay:rgba(27,46,46,.5);
-  --ok-fg:var(--ok); --ok-bg:#E6F1EB;
+  --ok-fg:#256B4D; --ok-bg:#E6F1EB;   /* --ok itself was 4.32:1 on --ok-bg */
   --warn-fg:var(--warn); --warn-bg:#FAF1E2; --warn-bg-2:#FDF8F0;
   --danger-fg:var(--danger); --danger-bg:#FBEFEE;
+  /* Partner logos are other organisations' artwork, drawn for a light page:
+     they keep a light plate in dark mode (docs/42 §4.5). */
+  --logo-plate:var(--paper);
   /* The logo's two colours (docs/42 §4.5) — the sprite inherits them. */
   --logo-ink:#304F50;
   --logo-sand:#BAA87E;
@@ -90,7 +97,7 @@
   --sh-2:0 2px 6px rgba(0,0,0,.3),0 14px 30px -16px rgba(0,0,0,.6);
   --sh-3:0 4px 12px rgba(0,0,0,.3),0 30px 60px -24px rgba(0,0,0,.7);
   --ring:0 0 0 4px rgba(140,196,189,.22);
-  --logo-ink:#E3EAE8;
+  --logo-ink:#E3EAE8; --logo-plate:#F2EFE7;
 }
 @media(prefers-color-scheme:dark){
   :root:not([data-theme="light"]){
@@ -107,7 +114,7 @@
     --sh-2:0 2px 6px rgba(0,0,0,.3),0 14px 30px -16px rgba(0,0,0,.6);
     --sh-3:0 4px 12px rgba(0,0,0,.3),0 30px 60px -24px rgba(0,0,0,.7);
     --ring:0 0 0 4px rgba(140,196,189,.22);
-    --logo-ink:#E3EAE8;
+    --logo-ink:#E3EAE8; --logo-plate:#F2EFE7;
   }
 }
 /* Header height: one token, read by .hdr .wrap and by the fixed phone menu

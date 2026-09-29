@@ -27,7 +27,7 @@
   min-height: 40px;
 }
 .sidenav-filter-input::placeholder {
-  color: #6c817e;
+  color: #8fa3a0;
 }
 /* docs/42 Phase 3: iOS Safari zooms the page into any focused field whose
    font is under 16px, and stays zoomed. Phones, tablets and any touch screen
@@ -55,7 +55,8 @@
   font-size: 0.68rem;
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: #6c817e;
+  /* #8fa3a0, not #6c817e: 3.44:1 on --teal-900 failed the contrast gate. */
+  color: #8fa3a0;
   font-family: var(--fe);
   padding: 14px 12px 6px;
   min-height: 40px;

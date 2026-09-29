@@ -74,12 +74,12 @@
 .adm-side .who .av{width:34px;height:34px;border-radius:50%;background:var(--sand);color:var(--teal-900);display:grid;place-items:center;font-weight:700;flex:none}
 .adm-side .who b{display:block;color:#fff;font-size:.95rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .adm-side .who span{font-size:.78rem}
-.adm-side .grp{font-size:.68rem;letter-spacing:.1em;text-transform:uppercase;color:#6C817E;padding:14px 12px 6px;font-family:var(--fe)}
+.adm-side .grp{font-size:.68rem;letter-spacing:.1em;text-transform:uppercase;color:#8FA3A0;padding:14px 12px 6px;font-family:var(--fe)}
 html[dir=rtl] .adm-side .grp{letter-spacing:0;text-transform:none;font-family:var(--fa);font-size:.78rem}
 .adm-side a{display:flex;align-items:center;gap:10px;color:#9FB0AD;text-decoration:none;padding:9px 12px;border-radius:var(--r);font-size:.92rem;transition:background .25s var(--ease),color .25s var(--ease)}
 .adm-side a:hover{background:rgba(255,255,255,.07);color:#fff}
 .adm-side a.on{background:var(--sand);color:var(--teal-900);font-weight:600}
-.adm-side a .n{margin-inline-start:auto;font-family:var(--fm);font-size:.74rem;opacity:.75}
+.adm-side a .n{margin-inline-start:auto;font-family:var(--fm);font-size:.74rem;opacity:.9}
 .adm-side a .ico{width:16px;height:16px;flex:none;opacity:.8}
 .adm-side-foot{margin-top:auto;border-top:1px solid rgba(255,255,255,.12);padding:12px 0 calc(12px + env(safe-area-inset-bottom))}
 .adm-logout{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:0 12px;border:0;border-radius:var(--r);background:none;color:#9FB0AD;font:inherit;font-size:.92rem;text-align:start;cursor:pointer;transition:background .25s var(--ease),color .25s var(--ease)}
