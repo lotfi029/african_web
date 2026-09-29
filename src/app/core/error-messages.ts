@@ -16,6 +16,9 @@ export const ERROR_MESSAGES: Record<string, Record<Locale, string>> = {
   LAST_ADMIN: { ar: 'لا يمكن حذف أو تعديل آخر حساب مدير في النظام.', en: 'The last remaining admin account cannot be deleted or changed.' },
   SLUG_TAKEN: { ar: 'هذا المعرف مستخدم من قبل.', en: 'This slug is already in use.' },
   PUBLISH_BLOCKED: { ar: 'لا يمكن نشر هذا العنصر — راجع البيانات الناقصة.', en: 'This item cannot be published — check for missing data.' },
+  // docs/42 §5.5 — Beneficiaries attachments (both 409).
+  ATTACHMENT_EXISTS: { ar: 'هذا الملف مرفق بالفعل.', en: 'This file is already attached.' },
+  ATTACHMENT_LIMIT: { ar: 'الحد الأقصى 20 مرفقًا لكل منشور.', en: 'A post can have at most 20 attachments.' },
   UNSUPPORTED_PROVIDER: { ar: 'هذا الرابط من مزود غير مدعوم.', en: 'This link is from an unsupported provider.' },
   SOURCE_TYPE_MISMATCH: { ar: 'نوع المصدر لا يطابق نوع هذا العنصر.', en: "This source type doesn't match the item's type." },
   UNKNOWN_VARIABLE: { ar: 'القالب يحتوي على متغيّر غير معروف.', en: 'The template uses an unknown variable.' },
@@ -24,6 +27,25 @@ export const ERROR_MESSAGES: Record<string, Record<Locale, string>> = {
   INTERNAL_ERROR: { ar: 'حدث خطأ في الخادم. حاول لاحقاً.', en: 'A server error occurred. Please try again later.' },
   UNKNOWN: { ar: 'حدث خطأ غير متوقع.', en: 'An unexpected error occurred.' },
 };
+
+/**
+ * docs/42 §5.5: messages for a code *and* the `field` the API names in the
+ * problem body, where the code alone is too vague to act on. PUBLISH_BLOCKED
+ * on a beneficiary post says either "this has nothing to show" (`bodyAr`) or
+ * "this would leave it with nothing to show" (`attachments`).
+ */
+export const FIELD_ERROR_MESSAGES: Record<string, Record<string, Record<Locale, string>>> = {
+  PUBLISH_BLOCKED: {
+    bodyAr: { ar: 'أضف نصًا أو مرفقًا واحدًا على الأقل قبل النشر.', en: 'Add text or at least one attachment before publishing.' },
+    attachments: { ar: 'ألغِ نشر المنشور أو أضف نصًا قبل حذف آخر مرفق.', en: 'Unpublish the post or add text before removing its last attachment.' },
+  },
+};
+
+/** `messageFor`, refined by the problem body's `field` when one is known. */
+export function messageForProblem(code: string | undefined, field: unknown, locale: Locale): string {
+  const specific = code && typeof field === 'string' ? FIELD_ERROR_MESSAGES[code]?.[field]?.[locale] : undefined;
+  return specific ?? messageFor(code, locale);
+}
 
 export function messageFor(code: string | undefined, locale: Locale): string {
   return (code && ERROR_MESSAGES[code]?.[locale]) ?? ERROR_MESSAGES['UNKNOWN'][locale];

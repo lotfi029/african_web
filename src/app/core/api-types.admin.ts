@@ -382,6 +382,47 @@ export interface AdminSubmission {
 /** `media_assets` entity, `media.service.ts`. `storageKey` is an internal
  * filesystem path — verify at B5 kickoff whether the list endpoint actually
  * strips it before assuming a row is safe to log/display verbatim. */
+/** `admin/beneficiaries` rows (docs/42 §5.6) — both languages, the entity
+ * as stored. */
+export interface AdminBeneficiaryPost {
+  id: string;
+  slug: string;
+  titleAr: string;
+  titleEn: string | null;
+  excerptAr: string | null;
+  excerptEn: string | null;
+  bodyAr: string | null;
+  bodyEn: string | null;
+  personNameAr: string;
+  personNameEn: string | null;
+  personRoleAr: string | null;
+  personRoleEn: string | null;
+  countryAr: string | null;
+  countryEn: string | null;
+  programmeAr: string | null;
+  programmeEn: string | null;
+  rating: number | null;
+  languageCode: string | null;
+  coverAssetId: string | null;
+  publishedOn: string;
+  isPublished: boolean;
+  isFeatured: boolean;
+  createdBy: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** `admin/beneficiaries/:postId/attachments` rows, the asset joined. */
+export interface AdminBeneficiaryAttachment {
+  id: string;
+  postId: string;
+  assetId: string;
+  captionAr: string | null;
+  captionEn: string | null;
+  sortOrder: number;
+  asset: AdminMediaAsset;
+}
+
 export interface AdminMediaAsset {
   id: string;
   publicId: string;

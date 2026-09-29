@@ -314,6 +314,65 @@ export interface HomePayload {
   // under-reported past 50 docs in a category.
   governance: HomeGovernanceSummary;
   features: HomeFeatures;
+  /** docs/42 §5.4: the 3 newest featured posts, or the 3 newest when none is
+   * featured; empty before the first post is published. */
+  beneficiaries: { latest: BeneficiaryCard[] };
+}
+
+// ===========================================================================
+// Beneficiaries (docs/42 §5.6) — collapsed per locale by the API's
+// LocaleInterceptor, like every other public type here: `title`, not
+// `titleAr`/`titleEn`. Ground truth: africa_api
+// src/beneficiaries/public-beneficiary.ts.
+// ===========================================================================
+
+export interface BeneficiaryCard {
+  id: string;
+  slug: string;
+  title: string;
+  /** Plain text, never HTML — the API derives it from the body when empty. */
+  excerpt: string | null;
+  personName: string;
+  personRole: string | null;
+  country: string | null;
+  programme: string | null;
+  /** 1..5 */
+  rating: number | null;
+  languageCode: string | null;
+  /** YYYY-MM-DD */
+  publishedOn: string;
+  isFeatured: boolean;
+  /** The cover, else the first image attachment. */
+  coverAsset: MediaAsset | null;
+  attachmentCounts: { image: number; pdf: number };
+}
+
+export interface BeneficiaryAttachment {
+  id: string;
+  caption: string | null;
+  /** kind: 'image' | 'pdf' */
+  asset: MediaAsset;
+}
+
+export interface BeneficiaryNeighbour {
+  slug: string;
+  title: string;
+}
+
+export interface BeneficiaryPost extends BeneficiaryCard {
+  /** Sanitised HTML rendered by the API; null for a post that is only attachments. */
+  body: string | null;
+  attachments: BeneficiaryAttachment[];
+  /** The next-newer post (list order is newest first). */
+  prev: BeneficiaryNeighbour | null;
+  /** The next-older post. */
+  next: BeneficiaryNeighbour | null;
+}
+
+/** `GET /beneficiaries/slugs` — the per-post sitemap source. */
+export interface BeneficiarySlug {
+  slug: string;
+  updatedAt: string;
 }
 
 export interface ContactRequest {
