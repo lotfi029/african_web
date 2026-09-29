@@ -2,16 +2,30 @@
 /**
  * Responsive/tap-target regression check (docs/39-ui-ux-review-and-plan.md
  * §3 item 17, promoted to docs/40-ui-ux-pass-2-prompt.md S0.4 — build the
- * safety net before changing anything). Renders every public route, and
- * every admin route given a saved session, at 375×812 (mobile+touch),
- * 768×1024 and 1280×800, and fails (exit 1) on:
+ * safety net before changing anything), extended for docs/42 Phase 3.
+ * Renders every admin route given a saved session (first, and once with an
+ * editor dialog open), then every public route, at 360, 390, 768, 820, 960,
+ * 1024, 1280 and 1440px wide plus an 844×390 landscape phone, and fails
+ * (exit 1) on:
  *
  *   - horizontal overflow (`documentElement.scrollWidth` past the
  *     viewport), listing the offending elements;
- *   - at 375px only, interactive elements smaller than 40×40 that are
- *     actually visible;
- *   - admin at 1280px only, a side-nav group toggle or filter box that
- *     something else covers after the page scrolls 600px (docs/42 §1).
+ *   - at every width ≤ 820 and on the landscape phone, interactive elements
+ *     smaller than 40×40 that are actually visible, and text fields whose
+ *     font is under 16px (iOS Safari zooms the page into those on focus);
+ *   - at every width, an interactive element the sticky `.hdr` or `.adm-bar`
+ *     covers: anything at all on the unscrolled page, and anything inside a
+ *     stuck sticky/fixed box once the page scrolls (the class of bug behind
+ *     docs/42 §1b);
+ *   - at every width, a page with no way to navigate on screen (neither the
+ *     header nav nor its burger, or in the admin, the admin bar);
+ *   - admin at 1280px, a side-nav group toggle or filter box that something
+ *     else covers after the page scrolls 600px (docs/42 §1).
+ *
+ * 960px is not on doc 42's list: it sits in the old 940–999px gap where the
+ * admin showed no navigation bar at all, which the drawer switch moving to
+ * 1000px closes — the no-navigation check at 960px keeps it closed. Screenshots go to
+ * tmp/screens/<width>/ (git-ignored, never committed).
  *
  * Plain Node ESM + the `playwright` package directly (no `@playwright/test`
  * runner) — this is a one-shot CLI check invoked from `npm run
@@ -23,6 +37,7 @@
  *   npm run check:responsive                  # public only (default)
  *   npm run check:responsive -- --admin        # admin only (needs ADMIN_STATE)
  *   npm run check:responsive -- --public --admin
+ *   npm run check:responsive -- --admin --widths=360,390   # a subset of sizes
  *   npm run check:responsive -- --login        # open a headed browser, sign
  *                                               # in by hand, save ADMIN_STATE
  *
@@ -40,7 +55,7 @@ import path from 'node:path';
 
 const BASE_URL = process.env.BASE_URL || 'http://localhost:4200';
 const ADMIN_STATE = process.env.ADMIN_STATE || '.auth/admin-state.json';
-const OUT_DIR = 'tmp/responsive';
+const OUT_DIR = 'tmp/screens';
 
 const args = process.argv.slice(2);
 const doLogin = args.includes('--login');
@@ -56,6 +71,10 @@ const PUBLIC_ROUTES = [
   '/ar',
   '/en',
   '/ar/library/audios',
+  // docs/42 Phase 3: the library with a language filter too (Phase 2's
+  // heading + "All languages" chip), and one English library page.
+  '/ar/library/audios?itemLang=ha',
+  '/en/library/videos',
   '/ar/library/videos',
   '/ar/library/podcasts',
   '/ar/library/images',
@@ -68,8 +87,23 @@ const PUBLIC_ROUTES = [
   '/ar/governance/policies',
   '/ar/governance/governance',
   '/ar/gate',
+  '/en/gate',
   '/ar/__no-such-page__',
 ];
+
+// A meeting detail page needs a real id, so it's looked up at run time
+// (through BASE_URL's own /api proxy) and skipped with a warning when the
+// API has none.
+async function meetingDetailRoute() {
+  try {
+    const res = await fetch(new URL('/api/v1/governance/bodies/board/meetings', BASE_URL), { signal: AbortSignal.timeout(5000) });
+    if (!res.ok) return null;
+    const id = (await res.json())?.meetings?.[0]?.id;
+    return id ? `/ar/governance/board-meetings/${id}` : null;
+  } catch {
+    return null;
+  }
+}
 
 // Every route in `admin.routes.ts` behind `adminAuthGuard`, prefixed with
 // `/admin`. The four guest routes (login/forgot/reset/accept) are
@@ -107,21 +141,40 @@ const ADMIN_ROUTES = [
   '/admin/governance/plans',
   '/admin/governance/reports',
   '/admin/governance/govdocs',
+  // docs/42 Phase 3: at least one editor dialog, opened — the landscape-phone
+  // 68vh body cap and the dialog's own tap targets only exist in this state.
+  { path: '/admin/news', label: 'news-editor', open: '.adm-h .btn-primary', waitFor: '.modal.open' },
 ];
 
+// isMobile+hasTouch is a Chromium-only context option (device emulation),
+// not just a viewport size — it's what makes the phone menu etc. behave as a
+// touch UI rather than a narrowed desktop window. Tablets get touch without
+// isMobile (iPadOS Safari presents itself as a desktop browser).
+// `touch: true` = run the tap-target and input-font checks at this size.
+const PHONE = { isMobile: true, hasTouch: true, deviceScaleFactor: 2 };
 const VIEWPORTS = [
-  // isMobile+hasTouch is a Chromium-only context option (device
-  // emulation), not just a viewport size — it's what makes the phone menu
-  // etc. behave as a touch UI rather than a narrowed desktop window.
-  { name: '375', context: { viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 } },
-  { name: '768', context: { viewport: { width: 768, height: 1024 } } },
-  { name: '1280', context: { viewport: { width: 1280, height: 800 } } },
+  { name: '360', touch: true, context: { viewport: { width: 360, height: 780 }, ...PHONE } },
+  { name: '390', touch: true, context: { viewport: { width: 390, height: 844 }, ...PHONE } },
+  { name: '844x390', touch: true, context: { viewport: { width: 844, height: 390 }, ...PHONE } },
+  { name: '768', touch: true, context: { viewport: { width: 768, height: 1024 }, hasTouch: true } },
+  { name: '820', touch: true, context: { viewport: { width: 820, height: 1180 }, hasTouch: true } },
+  { name: '960', touch: false, context: { viewport: { width: 960, height: 800 } } },
+  { name: '1024', touch: false, context: { viewport: { width: 1024, height: 768 } } },
+  { name: '1280', touch: false, context: { viewport: { width: 1280, height: 800 } } },
+  { name: '1440', touch: false, context: { viewport: { width: 1440, height: 900 } } },
 ];
+const MIN_INPUT_FONT = 16;
 
 const MIN_TAP = 40;
 
 function slugFor(routePath) {
-  return routePath.replace(/^\//, '').replace(/\//g, '-') || 'root';
+  return routePath.replace(/^\//, '').replace(/[/?=&]/g, '-') || 'root';
+}
+
+/** Routes are plain paths, or `{ path, label, open, waitFor }` to click
+ * something (an "add" button) before checking. */
+function normalizeRoute(route) {
+  return typeof route === 'string' ? { path: route, label: route } : { ...route, label: `${route.path} [${route.label}]` };
 }
 
 // In-page: does the document overflow its own viewport, and if so, which
@@ -169,7 +222,8 @@ function collectOverflow() {
   return { overflowing: true, offenders };
 }
 
-// In-page, 375px only: every visible interactive element under 40×40.
+// In-page, touch sizes only (≤ 820px and the landscape phone): every visible
+// interactive element under 40×40.
 // Excluded, per S0.4: the skip link (`.sr` — off-screen until focused, so
 // its layout box is meaningless as a tap target), inline text links inside
 // CMS-authored `.prose` blocks (governance meeting resolutions, news
@@ -244,7 +298,100 @@ function collectCoveredGroupToggles() {
   return { count: controls.length, covered };
 }
 
-async function checkRoute(context, area, routePath, viewport) {
+// In-page, touch sizes only: text fields under 16px. iOS Safari zooms the
+// whole page into a focused field whose font is smaller, and doesn't zoom
+// back out (docs/42 Phase 3 — the admin nav filter and the markdown editor
+// were both 14px).
+function collectSmallInputFonts() {
+  const MIN = 16;
+  const NOT_TEXT = new Set(['checkbox', 'radio', 'range', 'file', 'hidden', 'submit', 'button', 'reset', 'color', 'image']);
+  const bad = [];
+  for (const el of document.querySelectorAll('input, textarea, select')) {
+    if (el.tagName === 'INPUT' && NOT_TEXT.has((el.getAttribute('type') || 'text').toLowerCase())) continue;
+    if (typeof el.checkVisibility === 'function' && !el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) continue;
+    const rect = el.getBoundingClientRect();
+    if (rect.width === 0 || rect.height === 0) continue;
+    const size = parseFloat(getComputedStyle(el).fontSize);
+    if (size < MIN) {
+      const cls = typeof el.className === 'string' && el.className.trim() ? '.' + el.className.trim().split(/\s+/).join('.') : '';
+      const name = el.getAttribute('name') || el.getAttribute('placeholder') || el.getAttribute('aria-label') || '';
+      bad.push(`${el.tagName.toLowerCase()}${cls} "${name.slice(0, 30)}" ${size}px`);
+    }
+  }
+  return bad;
+}
+
+// In-page, every size: no interactive element sits under the sticky public
+// header (`.hdr`) or the admin phone bar (`.adm-bar`). Two passes, because
+// "under the header" is only a bug when scrolling can't fix it:
+//   1. unscrolled — nothing at all may be under a bar;
+//   2. scrolled 400px — only elements inside a sticky/fixed box that is
+//      actually stuck right now. Ordinary content scrolls under the header by
+//      design; a stuck box stays there, which is exactly how the admin side
+//      nav lost its clicks (docs/42 §1b).
+// Probed just inside the top edge and at the centre. The bars themselves,
+// the phone menu, open dialogs and the skip link are overlays, not victims.
+function collectHeaderCovered() {
+  const INTERACTIVE = 'a[href], button, input, select, textarea, summary';
+  const OVERLAY = '.hdr, .adm-bar, .mnav, .modal, .sr, .adm-side-scrim';
+  const bad = [];
+  const describe = (el) => {
+    const cls = typeof el.className === 'string' && el.className.trim() ? '.' + el.className.trim().split(/\s+/).join('.') : '';
+    const text = (el.textContent || el.getAttribute('aria-label') || el.getAttribute('placeholder') || '').trim().replace(/\s+/g, ' ').slice(0, 30);
+    return `${el.tagName.toLowerCase()}${cls} "${text}"`;
+  };
+  const isVisible = (el) => (typeof el.checkVisibility === 'function' ? el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }) : true);
+  const stuckAncestor = (el) => {
+    for (let a = el.parentElement; a && a !== document.body; a = a.parentElement) {
+      const cs = getComputedStyle(a);
+      if (cs.position === 'fixed') return a;
+      if (cs.position === 'sticky') {
+        const top = parseFloat(cs.top);
+        if (!Number.isNaN(top) && Math.abs(a.getBoundingClientRect().top - top) < 2) return a;
+      }
+    }
+    return null;
+  };
+  const probe = (el, pass) => {
+    const r = el.getBoundingClientRect();
+    if (r.width === 0 || r.height === 0) return;
+    const x = r.left + r.width / 2;
+    if (x < 0 || x > window.innerWidth) return;
+    for (const y of [r.top + 3, r.top + r.height / 2]) {
+      if (y < 0 || y > window.innerHeight) continue;
+      const bar = document.elementFromPoint(x, y)?.closest('.hdr, .adm-bar');
+      if (bar) {
+        bad.push(`${pass}: ${describe(el)} at (${Math.round(x)},${Math.round(y)}) is under .${bar.classList[0]}`);
+        return;
+      }
+    }
+  };
+  const candidates = [...document.querySelectorAll(INTERACTIVE)].filter((el) => !el.closest(OVERLAY) && isVisible(el));
+  window.scrollTo({ top: 0, behavior: 'instant' });
+  for (const el of candidates) probe(el, 'top');
+  window.scrollTo({ top: 400, behavior: 'instant' });
+  for (const el of candidates) if (stuckAncestor(el)) probe(el, 'scrolled');
+  window.scrollTo({ top: 0, behavior: 'instant' });
+  return bad.slice(0, 15);
+}
+
+// In-page, every size: some way to navigate is on screen. Public pages have
+// the header nav (≥ 1000px) or the burger (below). The admin hides the
+// public burger (one menu, not two) and replaces it with `.adm-bar` — which
+// used to stop at 940px while the header nav only starts at 1000px, so from
+// 940 to 999px the admin showed no navigation at all (docs/42 Phase 3, the
+// reason 960px is on the width list).
+function collectMissingNav(area) {
+  const shown = (sel) => [...document.querySelectorAll(sel)].some((el) => {
+    const r = el.getBoundingClientRect();
+    return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== 'hidden';
+  });
+  const ok = area === 'admin' ? shown('.hdr .nav') || shown('.adm-bar') : shown('.hdr .nav') || shown('.hdr .burger');
+  return ok ? null : area === 'admin' ? 'neither the header nav nor the admin bar is shown' : 'neither the header nav nor the burger is shown';
+}
+
+async function checkRoute(context, area, route, viewport) {
+  const routePath = route.path;
   const page = await context.newPage();
   const url = new URL(routePath, BASE_URL).toString();
   const failures = [];
@@ -257,7 +404,7 @@ async function checkRoute(context, area, routePath, viewport) {
     const isLoginRedirect = () => area === 'admin' && /\/admin\/login(\?|$)/.test(page.url());
     if (isLoginRedirect()) {
       failures.push({ type: 'auth', message: `ADMIN_STATE expired or missing — redirected to ${page.url()}` });
-      return { area, route: routePath, viewport: viewport.name, status, failures };
+      return { area, route: route.label, viewport: viewport.name, status, failures };
     }
 
     // `networkidle` is a best-effort settle, not a gate: under `ng serve`
@@ -278,7 +425,13 @@ async function checkRoute(context, area, routePath, viewport) {
     // المرور؟" link as a tap-target bug on /admin.
     if (isLoginRedirect()) {
       failures.push({ type: 'auth', message: `ADMIN_STATE expired mid-check — redirected to ${page.url()}` });
-      return { area, route: routePath, viewport: viewport.name, status, failures };
+      return { area, route: route.label, viewport: viewport.name, status, failures };
+    }
+
+    if (route.open) {
+      await page.click(route.open, { timeout: 5000 });
+      if (route.waitFor) await page.waitForSelector(route.waitFor, { timeout: 5000 });
+      await page.waitForTimeout(200);
     }
 
     const overflow = await page.evaluate(collectOverflow);
@@ -286,14 +439,30 @@ async function checkRoute(context, area, routePath, viewport) {
       failures.push({ type: 'overflow', offenders: overflow.offenders });
     }
 
-    if (viewport.name === '375') {
+    if (viewport.touch) {
       const undersized = await page.evaluate(collectUndersizedTargets);
       if (undersized.length) {
         failures.push({ type: 'tap-target', items: undersized });
       }
+      const smallFonts = await page.evaluate(collectSmallInputFonts);
+      if (smallFonts.length) {
+        failures.push({ type: 'input-font', items: smallFonts });
+      }
     }
 
-    if (area === 'admin' && viewport.name === '1280') {
+    const missingNav = await page.evaluate(collectMissingNav, area);
+    if (missingNav) failures.push({ type: 'no-nav', message: missingNav });
+
+    // With a dialog open the page behind it is inert and scroll-locked, so
+    // the header pass would only measure the backdrop.
+    if (!route.open) {
+      const covered = await page.evaluate(collectHeaderCovered);
+      if (covered.length) {
+        failures.push({ type: 'header-hit', items: covered });
+      }
+    }
+
+    if (area === 'admin' && viewport.name === '1280' && !route.open) {
       const toggles = await page.evaluate(collectCoveredGroupToggles);
       if (toggles.count === 0) {
         failures.push({ type: 'hit-test', items: ['no side-nav controls found in .adm-side'] });
@@ -302,14 +471,14 @@ async function checkRoute(context, area, routePath, viewport) {
       }
     }
 
-    const shotPath = path.join(OUT_DIR, area, `${slugFor(routePath)}-${viewport.name}.png`);
+    const shotPath = path.join(OUT_DIR, viewport.name, `${area}-${slugFor(routePath)}${route.open ? '-' + slugFor(route.label.replace(/^.*\[|\]$/g, '')) : ''}.png`);
     await mkdir(path.dirname(shotPath), { recursive: true });
     await page.screenshot({ path: shotPath, fullPage: true });
 
-    return { area, route: routePath, viewport: viewport.name, status, failures, screenshot: shotPath };
+    return { area, route: route.label, viewport: viewport.name, status, failures, screenshot: shotPath };
   } catch (err) {
     failures.push({ type: 'error', message: String((err && err.message) || err) });
-    return { area, route: routePath, viewport: viewport.name, status, failures };
+    return { area, route: route.label, viewport: viewport.name, status, failures };
   } finally {
     await page.close();
   }
@@ -329,6 +498,14 @@ function logResult(result) {
     } else if (f.type === 'tap-target') {
       console.log(`         ${f.items.length} undersized target(s) (<${MIN_TAP}x${MIN_TAP}):`);
       for (const t of f.items) console.log(`           - ${t}`);
+    } else if (f.type === 'input-font') {
+      console.log(`         ${f.items.length} text field(s) under ${MIN_INPUT_FONT}px (iOS zooms in on focus):`);
+      for (const t of f.items) console.log(`           - ${t}`);
+    } else if (f.type === 'header-hit') {
+      console.log(`         ${f.items.length} element(s) under the sticky header/bar:`);
+      for (const t of f.items) console.log(`           - ${t}`);
+    } else if (f.type === 'no-nav') {
+      console.log(`         no navigation on screen: ${f.message}`);
     } else if (f.type === 'hit-test') {
       console.log(`         ${f.items.length} side-nav control(s) covered after scrolling:`);
       for (const t of f.items) console.log(`           - ${t}`);
@@ -381,35 +558,44 @@ async function main() {
   const browser = await chromium.launch();
   const results = [];
 
-  try {
-    if (runPublic) {
-      console.log(`\nPublic routes against ${BASE_URL}`);
-      for (const viewport of VIEWPORTS) {
-        // `reducedMotion: 'reduce'` (review item 8): otherwise scroll-reveal
-        // sections can be mid-animation (or not yet triggered) when the
-        // full-page screenshot is taken, making a perfectly fine page look
-        // blank in the artifact.
-        const context = await browser.newContext({ ...viewport.context, reducedMotion: 'reduce' });
-        for (const route of PUBLIC_ROUTES) {
-          const result = await checkRoute(context, 'public', route, viewport);
-          results.push(result);
-          logResult(result);
-        }
-        await context.close();
-      }
-    }
+  // `--widths=360,1280`: a quicker partial run while fixing one breakpoint.
+  const widthArg = args.find((a) => a.startsWith('--widths='));
+  const onlyWidths = widthArg ? new Set(widthArg.slice('--widths='.length).split(',')) : null;
+  const viewports = VIEWPORTS.filter((v) => !onlyWidths || onlyWidths.has(v.name));
 
+  const publicRoutes = [...PUBLIC_ROUTES];
+  if (runPublic) {
+    const meeting = await meetingDetailRoute();
+    if (meeting) publicRoutes.splice(publicRoutes.indexOf('/ar/gate'), 0, meeting);
+    else console.warn('⚠ no board meeting found through the API — meeting detail page skipped');
+  }
+
+  // `reducedMotion: 'reduce'` (review item 8): otherwise scroll-reveal
+  // sections can be mid-animation (or not yet triggered) when the full-page
+  // screenshot is taken, making a perfectly fine page look blank in the
+  // artifact.
+  const runArea = async (area, routes, extraContext) => {
+    for (const viewport of viewports) {
+      const context = await browser.newContext({ ...viewport.context, reducedMotion: 'reduce', ...extraContext });
+      for (const route of routes.map(normalizeRoute)) {
+        const result = await checkRoute(context, area, route, viewport);
+        results.push(result);
+        logResult(result);
+      }
+      await context.close();
+    }
+  };
+
+  try {
+    // Admin first (docs/42 Phase 3: the admin on phones is what the client
+    // asked about first).
     if (runAdmin) {
       console.log(`\nAdmin routes against ${BASE_URL} (ADMIN_STATE=${ADMIN_STATE})`);
-      for (const viewport of VIEWPORTS) {
-        const context = await browser.newContext({ ...viewport.context, reducedMotion: 'reduce', storageState: ADMIN_STATE });
-        for (const route of ADMIN_ROUTES) {
-          const result = await checkRoute(context, 'admin', route, viewport);
-          results.push(result);
-          logResult(result);
-        }
-        await context.close();
-      }
+      await runArea('admin', ADMIN_ROUTES, { storageState: ADMIN_STATE });
+    }
+    if (runPublic) {
+      console.log(`\nPublic routes against ${BASE_URL}`);
+      await runArea('public', publicRoutes, {});
     }
   } finally {
     await browser.close();
@@ -420,9 +606,13 @@ async function main() {
     generatedAt: new Date().toISOString(),
     ranPublic: runPublic,
     ranAdmin: runAdmin,
+    viewports: viewports.map((v) => v.name),
     totalChecks: results.length,
     overflowFailures: countByType(results, 'overflow'),
     tapTargetFailures: countByType(results, 'tap-target'),
+    inputFontFailures: countByType(results, 'input-font'),
+    headerHitFailures: countByType(results, 'header-hit'),
+    noNavFailures: countByType(results, 'no-nav'),
     hitTestFailures: countByType(results, 'hit-test'),
     authFailures: countByType(results, 'auth'),
     errorFailures: countByType(results, 'error'),
@@ -432,7 +622,10 @@ async function main() {
   await writeFile(summaryPath, JSON.stringify(summary, null, 2));
 
   console.log(`\nOverflow failures: ${summary.overflowFailures}`);
-  console.log(`Undersized tap targets (375px): ${summary.tapTargetFailures}`);
+  console.log(`Undersized tap targets (touch sizes): ${summary.tapTargetFailures}`);
+  console.log(`Text fields under ${MIN_INPUT_FONT}px (touch sizes): ${summary.inputFontFailures}`);
+  console.log(`Elements under the sticky header/bar: ${summary.headerHitFailures}`);
+  console.log(`Pages with no navigation on screen: ${summary.noNavFailures}`);
   if (summary.ranAdmin) console.log(`Covered side-nav controls (admin 1280px, scrolled): ${summary.hitTestFailures}`);
   if (summary.authFailures) console.log(`Auth failures (ADMIN_STATE expired?): ${summary.authFailures}`);
   if (summary.errorFailures) console.log(`Errors: ${summary.errorFailures}`);
