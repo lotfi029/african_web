@@ -316,12 +316,32 @@ function hasFreshResolution(path: string): boolean {
 // A locale-prefixed path is also looked up without its prefix, and the
 // prefix goes back on the target.
 const LOCALE_PREFIXED = /^\/(ar|en)(\/.+)$/;
-// The detail pages whose slug can be renamed — the only paths worth holding
-// a first visit for (below).
+// The detail pages whose slug can be renamed — the only 404s worth asking
+// the API about (renamedDetailRedirect, in the SSR handler).
 const RENAMEABLE_DETAIL = /^\/(ar|en)\/(beneficiaries|news|library\/items|products)\/[^/]+\/?$/;
 
 function withLocale(locale: string, toPath: string): string {
   return /^\/(ar|en)(\/|$)/.test(toPath) ? toPath : `/${locale}${toPath}`;
+}
+
+/** For a locale-prefixed detail path that rendered as a 404: the redirect
+ * the API holds for its unprefixed form, if any — remembered for next time
+ * (the layer-2 lookup in the redirect middleware then answers it before
+ * rendering). Never throws: resolveFromApi swallows every failure. */
+async function renamedDetailRedirect(rawPath: string): Promise<{ statusCode: number; location: string } | null> {
+  let path: string;
+  try {
+    path = decodeURIComponent(rawPath);
+  } catch {
+    return null;
+  }
+  const prefixed = LOCALE_PREFIXED.exec(path);
+  if (!prefixed || !RENAMEABLE_DETAIL.test(path)) return null;
+  const unprefixed = prefixed[2].replace(/\/$/, '');
+  const resolved = await resolveFromApi(unprefixed);
+  if (!resolved) return null;
+  rememberResolution(unprefixed, resolved);
+  return { statusCode: resolved.statusCode, location: withLocale(prefixed[1], resolved.toPath) };
 }
 
 // The backend is trusted, but a redirect target sourced from a database
@@ -431,23 +451,6 @@ app.use((req, res, next) => {
   if (target) {
     const isUnconfirmed = (pKey && UNCONFIRMED_LEGACY_KEYS.has(pKey)) ?? false;
     return res.redirect(isUnconfirmed ? 302 : 301, target);
-  }
-
-  // docs/42 §5.7(2): a renamed post's old link has to redirect on the very
-  // first visit — the fire-and-forget lookup below (and it's off by default)
-  // would serve that visitor a 404. So for a locale-prefixed detail path
-  // only, and only for an HTML GET (a page load — not a HEAD, a form post or
-  // an asset), the lookup is awaited, bounded by resolveFromApi's own 1.5s
-  // timeout. The API caches /redirects/resolve and clears it on every
-  // rename, and the answer is cached here too (a miss for ten minutes), so
-  // this costs one fast API call per distinct detail URL, not per request.
-  if (prefixed && unprefixed && req.method === 'GET' && req.accepts('html') && RENAMEABLE_DETAIL.test(decodedPath) && !hasFreshResolution(unprefixed)) {
-    const locale = prefixed[1];
-    return resolveFromApi(unprefixed).then((resolved) => {
-      rememberResolution(unprefixed, resolved);
-      if (resolved) return res.redirect(resolved.statusCode, withLocale(locale, resolved.toPath));
-      next();
-    });
   }
 
   // Layer 3 (optional): nothing matched. Never block this request on the
@@ -695,6 +698,22 @@ app.use((req, res, next) => {
     .handle(req)
     .then(async (response) => {
       if (!response) return next();
+      // docs/42 §5.7(2): a renamed post's old link has to redirect on the
+      // very first visit — layer 3 above is fire-and-forget (and off by
+      // default), so that visitor would get a 404. The lookup is awaited
+      // (resolveFromApi's own 1.5s bound), and only where it can matter: an
+      // HTML GET for a locale-prefixed detail page that has just rendered as
+      // a 404. A live post never pays for it, and nothing negative is cached
+      // for these paths. (Awaiting it before rendering, with the misses
+      // cached, 404'd an old link for ten minutes whenever the page had been
+      // opened shortly before the rename — an editor previewing and then
+      // renaming does exactly that; scripts/e2e-beneficiaries.mjs caught
+      // it.) The API caches /redirects/resolve and clears it on every
+      // rename, so a lookup costs one cheap call.
+      if (response.status === 404 && req.method === 'GET' && req.accepts('html')) {
+        const redirect = await renamedDetailRedirect(req.path);
+        if (redirect) return res.redirect(redirect.statusCode, redirect.location);
+      }
       // `private, no-store`, not a public edge cache (plan M2, decided
       // deliberately): NFR-02 asks for HTML to be edge-cacheable for
       // >=60s, but every response here embeds a single-use, per-request
