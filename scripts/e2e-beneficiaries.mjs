@@ -117,9 +117,8 @@ async function runCombo(browser, locale, theme, width) {
   const title = locale === 'ar' ? `منشور تجريبي ${combo} ${stamp}` : `E2E post ${combo} ${stamp}`;
   console.log(`\n[${combo}]`);
 
-  const admin = await browser.newContext({ ...viewportFor(width), colorScheme: theme, reducedMotion: 'reduce' });
+  const admin = await browser.newContext({ ...viewportFor(width), colorScheme: theme, reducedMotion: 'reduce', storageState: adminState });
   const page = await admin.newPage();
-  await signIn(page);
   await page.goto(`${BASE_URL}/admin/beneficiaries`);
   if (locale === 'en') {
     await page.click('.hdr .lang');
@@ -248,10 +247,14 @@ async function runCombo(browser, locale, theme, width) {
 
 // Posts a previous, aborted run left behind (their English title always
 // starts "E2E post"), so a re-run starts clean.
+// One sign-in for the whole run, shared as a storageState: the API rate-limits
+// logins, and eight fresh ones in a few minutes trip it.
+let adminState;
 async function cleanUpLeftovers(browser) {
   const ctx = await browser.newContext();
   const page = await ctx.newPage();
   await signIn(page);
+  adminState = await ctx.storageState();
   const { json } = await adminApi(page, 'GET', '/beneficiaries?limit=100&q=E2E%20post');
   const leftovers = (json?.data ?? []).filter((p) => p.titleEn?.startsWith('E2E post'));
   for (const p of leftovers) await adminApi(page, 'DELETE', `/beneficiaries/${p.id}`);

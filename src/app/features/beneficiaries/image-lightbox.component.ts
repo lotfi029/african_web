@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, HostListener, computed, inject, inp
 import { LocaleService, dirFor } from '../../core/locale.service';
 import { DialogComponent } from '../../shared/ui/dialog/dialog.component';
 import { ImgComponent } from '../../shared/ui/img/img.component';
+import { IconComponent } from '../../shared/ui/icon/icon.component';
 import type { BeneficiaryAttachment } from '../../core/api-types.public';
 
 /**
@@ -31,7 +32,7 @@ export function swipeStep(dx: number, dir: 'rtl' | 'ltr', threshold = 40): -1 | 
  */
 @Component({
   selector: 'app-bn-lightbox',
-  imports: [DialogComponent, ImgComponent],
+  imports: [DialogComponent, ImgComponent, IconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-dialog [open]="open()" [wide]="true" [heading]="heading()" (close)="close.emit()">
@@ -41,14 +42,14 @@ export function swipeStep(dx: number, dir: 'rtl' | 'ltr', threshold = 40): -1 | 
             <app-img [publicId]="att.asset.publicId" [alt]="att.asset.alt ?? att.caption ?? ''" [width]="att.asset.widthPx" [height]="att.asset.heightPx" sizes="100vw" />
           </div>
           <div class="bn-lb-bar">
-            <button type="button" class="bn-lb-btn" [attr.aria-label]="dict().bn.lbPrev" (click)="step(-1)" [disabled]="images().length < 2">‹</button>
+            <button type="button" class="bn-lb-btn" [attr.aria-label]="dict().bn.lbPrev" (click)="step(-1)" [disabled]="images().length < 2"><app-icon class="ico bn-lb-prev" name="chevron" /></button>
             <span class="bn-lb-cap">
               @if (att.caption) {
                 <span>{{ att.caption }}</span>
               }
               <span class="bn-lb-n" aria-live="polite">{{ counter() }}</span>
             </span>
-            <button type="button" class="bn-lb-btn" [attr.aria-label]="dict().bn.lbNext" (click)="step(1)" [disabled]="images().length < 2">›</button>
+            <button type="button" class="bn-lb-btn" [attr.aria-label]="dict().bn.lbNext" (click)="step(1)" [disabled]="images().length < 2"><app-icon class="ico bn-lb-next" name="chevron" /></button>
           </div>
         </div>
       }
