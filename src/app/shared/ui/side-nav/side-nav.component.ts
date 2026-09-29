@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, ElementRef, afterNextRender, computed, effect, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, afterNextRender, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { filter, map } from 'rxjs';
@@ -158,8 +158,8 @@ export class SideNavComponent {
       .filter((s) => s.entries.length > 0);
   });
 
-  /** Which section holds the currently active route, so it can stay open
-   * regardless of what's persisted. The longest matching link wins, not
+  /** Which section holds the currently active route, so it can be opened
+   * when you arrive in it (the constructor's effect). The longest matching link wins, not
    * the first — same rule admin-shell.component.ts's own `currentLabel`
    * uses, and for the same reason: with `exact:false`, an entry like
    * Overview's own `/admin` prefix-matches every other admin route too
@@ -206,19 +206,35 @@ export class SideNavComponent {
       if (!key) return;
       try {
         const raw = localStorage.getItem(key);
-        if (raw) this.openGroups.set(new Set(JSON.parse(raw)));
+        // Merged, not replaced: the effect below may already have opened the
+        // group holding the current screen, and replacing the set here would
+        // make it flash closed on load.
+        const stored: unknown = raw ? JSON.parse(raw) : [];
+        if (Array.isArray(stored)) {
+          untracked(() => this.openGroups.update((current) => new Set([...stored.filter((k) => typeof k === 'string'), ...current])));
+        }
       } catch {
-        // Private browsing, or a corrupted value — start with every group
-        // closed (activeSectionKey() below still forces the relevant one
-        // open) rather than failing to render the nav at all.
+        // Private browsing, or a corrupted value — start with only the
+        // active group open rather than failing to render the nav at all.
       }
+    });
+
+    // docs/42 §1a: open the group holding the current screen when you arrive
+    // in it — once per change of active group, not on every render. After
+    // that the user's own toggle wins. `isOpen` used to OR in the active
+    // group permanently, so clicking that group's header flipped the stored
+    // state but the group never closed: the click looked dead.
+    effect(() => {
+      const key = this.activeSectionKey();
+      if (!key || !this.collapsible()) return;
+      untracked(() => this.openGroups.update((current) => (current.has(key) ? current : new Set(current).add(key))));
     });
   }
 
   isOpen(key: string): boolean {
     if (!this.collapsible()) return true;
     if (this.filterQuery().trim()) return true; // every group expands while filtering
-    return this.openGroups().has(key) || this.activeSectionKey() === key;
+    return this.openGroups().has(key);
   }
 
   toggleGroup(key: string): void {
