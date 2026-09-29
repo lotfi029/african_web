@@ -498,6 +498,7 @@ a.tagx{text-decoration:none}
 .bn-thumb img,.bn-thumb svg{width:100%;height:100%;object-fit:cover;display:block;transition:transform .6s var(--ease)}
 .bn-thumb:hover img{transform:scale(1.04)}
 .bn-pdf{grid-template-columns:auto minmax(0,1fr) auto}
+.bn-pdf .ic app-icon{display:block;width:20px;height:20px} /* .ic>svg sizes a bare svg, not one inside <app-icon> */
 .bn-pdf-t{display:flex;flex-direction:column;min-width:0}
 .bn-pdf-t .t{overflow-wrap:anywhere}
 .bn-pdf-acts{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
