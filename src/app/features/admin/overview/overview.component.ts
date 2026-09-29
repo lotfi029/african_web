@@ -101,7 +101,7 @@ const HOME_TITLE_KEY: Partial<Record<string, HomeSectionTitleKey>> = {
       }
     </div>
 
-    <!-- Each site-map panel is a <details>, open by default at >=940px
+    <!-- Each site-map panel is a <details>, open by default at >=1000px
          (wideByDefault(), read once from matchMedia) and closed below --
          this is what actually gets a 4,400px phone overview down near
          1,600px; the KPIs and recent activity above already fit in one
@@ -154,14 +154,14 @@ export class AdminOverviewComponent {
   readonly data = this.store.data;
 
   // C1: the breakpoint admin.css's own `.adm` grid already switches on
-  // (940px, side nav becomes a real column) -- read once at construction,
-  // not a live-resizing listener, since "open by default at >=940px" is a
+  // (1000px, side nav becomes a real column) -- read once at construction,
+  // not a live-resizing listener, since "open by default at >=1000px" is a
   // starting state, not a rule that should collapse a group a visitor just
   // opened out from under them on an in-between resize. `typeof window`
   // guards the same way other admin components' construction-time reads
   // do (this route is RenderMode.Client, so `window` exists whenever this
   // component is ever actually running).
-  readonly wideByDefault = signal(typeof window !== 'undefined' ? window.matchMedia('(min-width: 940px)').matches : true);
+  readonly wideByDefault = signal(typeof window !== 'undefined' ? window.matchMedia('(min-width: 1000px)').matches : true);
 
   // Not part of `AdminOverview` (see the module doc comment) — fetched
   // once, the same shape `submissions.component.ts` itself fetches, and

@@ -1,6 +1,23 @@
 /* ===== tokens — taken from the logo: teal #304F50 + sand #BAA87E =====
    The mark is square-Kufic: a grid of squares. So the UI is built on a calm grid:
    hairlines instead of boxes, small square radii, flat surfaces, one accent. */
+
+/* ===== breakpoints (docs/42 Phase 3) =====
+   One scale for everything new or touched:
+
+     480px   large phones — below this, single column, tightest spacing
+     760px   tablets portrait — two columns, the admin table becomes a table
+     1000px  small laptops — the public header shows its full nav (burger
+             below), and the admin side nav becomes a real column (drawer
+             below; this was 940px, which left 940–999px with no nav at all)
+     1280px  desktops — widest layouts
+
+   Write min-width rules at these values and max-width rules at .02px under
+   them (max-width:999.98px), so a fractional-pixel window never matches
+   both. Custom properties can't be used inside @media, so the numbers are
+   repeated in the rules themselves. Older rules still use other values
+   (560, 600, 640, 820, 900, …); migrate each one when you next touch it,
+   rather than in one big-bang rewrite. */
 :root{
   --teal:#304F50; --teal-600:#3D6161; --teal-800:#24403F; --teal-900:#1B2E2E;
   --sand:#BAA87E; --sand-600:#A08D62; --sand-700:#7E6C43; --sand-100:#F1EADA; --sand-50:#FAF7EF;
