@@ -279,7 +279,9 @@ textarea{min-height:130px;resize:vertical}
    automatable tap-target check can measure; `.crumbs`'s `align-items:
    center` above keeps the "/" separators vertically centered against the
    taller link instead of sitting high. */
-@media(max-width:599.98px){.crumbs a{display:inline-flex;align-items:center;min-height:40px}}
+/* docs/42 Phase 3: 40px wide too ("Home" in English was 38px at 360px),
+   and on any touch screen, not only below 600px. */
+@media(max-width:599.98px),(pointer:coarse){.crumbs a{display:inline-flex;align-items:center;justify-content:center;min-height:40px;min-width:40px}}
 .crumbs a:hover{color:var(--teal)}
 
 /* ===== two-column page (sub-nav + content) ===== */
