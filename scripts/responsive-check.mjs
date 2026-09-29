@@ -94,12 +94,32 @@ const PUBLIC_ROUTES = [
   '/ar/governance/governance',
   '/ar/gate',
   '/en/gate',
+  // docs/42 Phase 5: the Beneficiaries list in both languages (a post page is
+  // looked up at run time, below).
+  '/ar/beneficiaries',
+  '/en/beneficiaries',
   '/ar/__no-such-page__',
 ];
 
 // A meeting detail page needs a real id, so it's looked up at run time
 // (through BASE_URL's own /api proxy) and skipped with a warning when the
 // API has none.
+// The Beneficiaries post with the most attachments on the first page, so the
+// image grid, PDF rows and share/prev/next all render; skipped with a warning
+// when there are no published posts.
+async function beneficiaryPostRoutes() {
+  try {
+    const res = await fetch(new URL('/api/v1/beneficiaries?limit=12', BASE_URL), { signal: AbortSignal.timeout(5000) });
+    if (!res.ok) return [];
+    const cards = (await res.json())?.data ?? [];
+    if (!cards.length) return [];
+    const best = [...cards].sort((a, b) => b.attachmentCounts.image + b.attachmentCounts.pdf - (a.attachmentCounts.image + a.attachmentCounts.pdf))[0];
+    return [`/ar/beneficiaries/${best.slug}`, `/en/beneficiaries/${best.slug}`];
+  } catch {
+    return [];
+  }
+}
+
 async function meetingDetailRoute() {
   try {
     const res = await fetch(new URL('/api/v1/governance/bodies/board/meetings', BASE_URL), { signal: AbortSignal.timeout(5000) });
@@ -147,6 +167,10 @@ const ADMIN_ROUTES = [
   '/admin/governance/plans',
   '/admin/governance/reports',
   '/admin/governance/govdocs',
+  '/admin/beneficiaries',
+  // docs/42 Phase 5: the Beneficiaries editor, on an existing post so the
+  // attachments panel renders inside it.
+  { path: '/admin/beneficiaries', label: 'beneficiaries-editor', open: '.adm-main .panel button.btn-quiet.xs:not([aria-label]):visible', waitFor: '.modal.open app-adm-attachments .adm-att' },
   // docs/42 Phase 3: at least one editor dialog, opened — the landscape-phone
   // 68vh body cap and the dialog's own tap targets only exist in this state.
   { path: '/admin/news', label: 'news-editor', open: '.adm-h .btn-primary', waitFor: '.modal.open' },
@@ -166,6 +190,9 @@ const VIEWPORTS = [
   { name: '820', touch: true, context: { viewport: { width: 820, height: 1180 }, hasTouch: true } },
   { name: '960', touch: false, context: { viewport: { width: 960, height: 800 } } },
   { name: '1024', touch: false, context: { viewport: { width: 1024, height: 768 } } },
+  // docs/42 §5.4: the header gains a nav item (Beneficiaries); 1000–1120px is
+  // where it is tightest.
+  { name: '1120', touch: false, context: { viewport: { width: 1120, height: 800 } } },
   { name: '1280', touch: false, context: { viewport: { width: 1280, height: 800 } } },
   { name: '1440', touch: false, context: { viewport: { width: 1440, height: 900 } } },
 ];
@@ -695,6 +722,9 @@ async function main() {
     const meeting = await meetingDetailRoute();
     if (meeting) publicRoutes.splice(publicRoutes.indexOf('/ar/gate'), 0, meeting);
     else console.warn('⚠ no board meeting found through the API — meeting detail page skipped');
+    const posts = await beneficiaryPostRoutes();
+    if (posts.length) publicRoutes.splice(publicRoutes.indexOf('/ar/__no-such-page__'), 0, ...posts);
+    else console.warn('⚠ no published Beneficiaries post found through the API — post page skipped');
   }
 
   // `reducedMotion: 'reduce'` (review item 8): otherwise scroll-reveal
