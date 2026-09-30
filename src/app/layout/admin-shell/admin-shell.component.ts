@@ -55,7 +55,7 @@ import { AdminOverviewStore } from '../../features/admin/admin-overview.store';
     <div class="adm-page">
       <app-header />
       <!--
-        Phones/tablets (<940px): a sticky bar with the admin menu button and
+        Phones/tablets (<1000px): a sticky bar with the admin menu button and
         the name of the screen you're on. This replaces the small "Menu" chip
         that used to sit under the public header next to the public site's
         own burger — two menu buttons on one screen, the one people tapped
@@ -157,13 +157,13 @@ export class AdminShellComponent {
     this.applyDir();
     this.overview.ensureLoaded();
 
-    // Below 940px the nav is an off-canvas drawer (admin.css) — close it
+    // Below 1000px the nav is an off-canvas drawer (admin.css) — close it
     // on every navigation so picking a screen doesn't leave the drawer
     // open over it.
     this.router.events.pipe(filter((e) => e instanceof NavigationEnd), takeUntilDestroyed(this.destroyRef)).subscribe(() => this.navOpen.set(false));
 
     // Drawer open: lock the page behind it (admin.css only applies the lock
-    // below 940px) and move focus into it; closed: hand focus back to the
+    // below 1000px) and move focus into it; closed: hand focus back to the
     // menu button — but only if focus was inside the drawer, so a route
     // change that closes it doesn't yank focus from the new screen.
     const isBrowser = isPlatformBrowser(inject(PLATFORM_ID));

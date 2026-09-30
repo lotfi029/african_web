@@ -19,7 +19,7 @@
  */
 
 /* ---- shell layout ----
- * Below 940px the side nav is an off-canvas drawer, opened by the
+ * Below 1000px (docs/42 Phase 3: was 940px) the side nav is an off-canvas drawer, opened by the
  * `<app-header>`-adjacent "Menu" button (`navOpen`) — not stacked in
  * normal flow above the content, which is what a plain
  * `grid-template-columns:1fr` would do and would otherwise push every
@@ -33,9 +33,12 @@
  * (docs/35) — `display:none` removes it from layout entirely while
  * closed. The trade-off is no slide-in transition; not worth chasing with
  * `@starting-style` for an admin-only surface. */
-.adm{display:grid;grid-template-columns:1fr;min-height:74vh;background:var(--paper)}
+/* Fills the viewport under the public header (docs/42 Phase 3: was 74vh).
+ * dvh, with a vh fallback: on phones `vh` is the largest viewport, taller
+ * than what's visible while the browser toolbars show. */
+.adm{display:grid;grid-template-columns:1fr;min-height:calc(100vh - var(--hdr-h) - 1px);min-height:calc(100dvh - var(--hdr-h) - 1px);background:var(--paper)}
 .adm-side{background:var(--teal-900);color:#9FB0AD;padding:20px 12px}
-@media(max-width:939.98px){
+@media(max-width:999.98px){
   .adm-side{display:none;position:fixed;inset-block:0;inset-inline-start:0;width:min(86vw,320px);z-index:120;overflow-y:auto;overscroll-behavior:contain;padding-bottom:calc(20px + env(safe-area-inset-bottom));box-shadow:0 0 60px rgba(0,0,0,.3)}
   .adm-side.open{display:flex;flex-direction:column;animation:admDrawer .26s var(--ease)}
   html[dir=rtl] .adm-side.open{animation-name:admDrawerRtl}
@@ -48,26 +51,26 @@
 @keyframes admDrawer{from{transform:translateX(-100%)}to{transform:none}}
 @keyframes admDrawerRtl{from{transform:translateX(100%)}to{transform:none}}
 @keyframes admScrim{from{opacity:0}to{opacity:1}}
-@media(min-width:940px){.adm{grid-template-columns:268px minmax(0,1fr)}}
+@media(min-width:1000px){.adm{grid-template-columns:268px minmax(0,1fr)}}
 /* docs/42 §1 b/c. As a grid column the side panel is sticky right under the
  * public header (--hdr-h plus its 1px border), exactly one viewport tall, and
  * only the nav inside it scrolls. Before, the nav itself was sticky at
  * top:20px, under the 84px sticky header, so after a scroll the header ate
  * the clicks on its first group toggles, and an opened group grew below the
- * fold with no way to reach it. The drawer (<940px) gets the same flex column
+ * fold with no way to reach it. The drawer (<1000px) gets the same flex column
  * above, so the Logout footer stays pinned there too. */
-@media(min-width:940px){
-  .adm-side{position:sticky;top:calc(var(--hdr-h) + 1px);align-self:start;height:calc(100dvh - var(--hdr-h) - 1px);display:flex;flex-direction:column;overflow:hidden}
+@media(min-width:1000px){
+  .adm-side{position:sticky;top:calc(var(--hdr-h) + 1px);align-self:start;height:calc(100vh - var(--hdr-h) - 1px);height:calc(100dvh - var(--hdr-h) - 1px);display:flex;flex-direction:column;overflow:hidden}
 }
 .adm-side app-side-nav{display:block;flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain}
 .adm-side .who,.adm-side-foot{flex:none}
 .adm-side-scrim{display:none}
 .adm-side-scrim.open{display:block;position:fixed;inset:0;background:rgba(27,46,46,.45);z-index:110}
-@media(min-width:940px){.adm-side-scrim{display:none!important}}
+@media(min-width:1000px){.adm-side-scrim{display:none!important}}
 .adm-side .who{display:flex;align-items:center;gap:10px;padding:6px 10px 16px;border-bottom:1px solid rgba(255,255,255,.12);margin-bottom:10px}
 .adm-side .who>div{flex:1;min-width:0}
 .adm-side-x{display:none;margin-inline-start:auto;width:44px;height:44px;flex:none;border:0;border-radius:var(--r);background:rgba(255,255,255,.08);color:#fff;font-size:1.5rem;line-height:1;cursor:pointer}
-@media(max-width:939.98px){.adm-side-x{display:grid;place-items:center}.adm-side a{min-height:44px}}
+@media(max-width:999.98px){.adm-side-x{display:grid;place-items:center}.adm-side a{min-height:44px}}
 .adm-side .who .av{width:34px;height:34px;border-radius:50%;background:var(--sand);color:var(--teal-900);display:grid;place-items:center;font-weight:700;flex:none}
 .adm-side .who b{display:block;color:#fff;font-size:.95rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .adm-side .who span{font-size:.78rem}
@@ -96,14 +99,18 @@ html[dir=rtl] .adm-side .grp{letter-spacing:0;text-transform:none;font-family:va
   .adm-side .sidenav .grp{display:block}
   .adm-side .sidenav a{white-space:normal;border:0}
 }
-/* ---- phone/tablet admin bar (<940px) ----
+/* ---- phone/tablet admin bar (<1000px) ----
  * One menu for the admin, not two: the public header's burger (and its
  * panel) is hidden anywhere inside the admin shell, and the header stops
  * being sticky so only this bar — menu button + current screen name —
- * stays pinned. From 940px the side nav is a real column; the bar goes. */
+ * stays pinned. From 1000px the side nav is a real column; the bar goes.
+ * 1000px, not the old 940px (docs/42 Phase 3): the public header swaps its
+ * nav for the burger below 1000px, and the admin hides that burger, so from
+ * 940 to 999px the admin showed no navigation at all. One breakpoint for
+ * both closes the gap. */
 .adm-page .burger,.adm-page .mnav{display:none!important}
 .adm-bar{display:none}
-@media(max-width:939.98px){
+@media(max-width:999.98px){
   .adm-page .hdr{position:relative}
   .adm-bar{display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:40;background:rgba(250,249,246,.94);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--line);padding:8px 16px;min-height:60px}
 }
@@ -121,11 +128,11 @@ html[dir=rtl] .adm-side .grp{letter-spacing:0;text-transform:none;font-family:va
  * fill the animation ends, the stacking context goes, and .modal's
  * z-index applies page-wide again. */
 .adm-main{padding:22px 16px 60px;animation:admFadeIn .4s var(--ease);min-width:0}
-@media(min-width:940px){.adm-main{padding:32px 38px 72px}}
+@media(min-width:1000px){.adm-main{padding:32px 38px 72px}}
 
 /* ---- page header ---- */
 .adm-h{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:14px;margin-bottom:24px}
-.adm-h h1{font-size:1.5rem;overflow-wrap:anywhere}
+.adm-h h1{font-size:clamp(1.3rem,1.05rem + 1.1vw,1.5rem);overflow-wrap:anywhere}
 .adm-h p{color:var(--muted);font-size:.92rem;margin-top:6px;max-width:70ch;overflow-wrap:anywhere}
 .adm-h .where{font-family:var(--fm);font-size:.74rem;color:var(--teal);display:block;margin-bottom:6px}
 /* Static replacement for a `style="color:var(--muted);font-size:.92rem"`
@@ -139,10 +146,10 @@ html[dir=rtl] .adm-side .grp{letter-spacing:0;text-transform:none;font-family:va
 
 /* ---- panels, cards ---- */
 .panel{background:#fff;border:1px solid var(--line);border-radius:var(--r2);padding:22px;margin-bottom:18px;box-shadow:var(--sh-1);min-width:0}
-@media(max-width:599.98px){.panel,.edbox{padding:16px}.adm-h{margin-bottom:18px}.adm-h h1{font-size:1.3rem}}
+@media(max-width:599.98px){.panel,.edbox{padding:16px}.adm-h{margin-bottom:18px}}
 .panel h3{font-size:1.02rem;margin-bottom:14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .kcards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-bottom:20px}
-@media(min-width:940px){.kcards{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(min-width:1000px){.kcards{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .kc{background:#fff;border:1px solid var(--line);border-radius:var(--r2);padding:20px;text-decoration:none;color:inherit;display:block;box-shadow:var(--sh-1);min-width:0}
 .kc b{display:block;font-size:1.8rem;font-weight:600;color:var(--teal);font-variant-numeric:tabular-nums;font-family:var(--fe)}
 .kc span{font-size:.86rem;color:var(--muted)}
@@ -170,7 +177,7 @@ html[dir=rtl] .adm-side .grp{letter-spacing:0;text-transform:none;font-family:va
  * `.brand .pen`/`.brand .name` — three classes beats two, so this wins
  * without `!important`. Rendered by `admin-guest-shell.component.ts`,
  * the parent of `login`/`forgot`/`reset`/`accept` (plan P7). */
-.login{min-height:74vh;display:grid;place-items:center;padding:40px 20px;background:var(--paper)}
+.login{min-height:calc(100vh - var(--hdr-h) - 1px);min-height:calc(100dvh - var(--hdr-h) - 1px);display:grid;place-items:center;padding:40px 20px;background:var(--paper)}
 .login .box{background:#fff;border:1px solid var(--line);border-radius:var(--r2);padding:36px;width:min(420px,100%);box-shadow:var(--sh-2);animation:hin .7s var(--ease) both}
 .login .lg{display:flex;align-items:center;gap:12px;margin-bottom:22px}
 .login .lg .pen{width:16px;height:52px}
@@ -310,7 +317,8 @@ html[dir=rtl] .adm-side .grp{letter-spacing:0;text-transform:none;font-family:va
   .row-card .rc-foot{gap:12px}
 }
 /* Touch tablets see the real table (>=760px) — keep its row buttons finger-sized too. */
-@media(pointer:coarse){.adm-main .btn.xs,.adm-main .btn.sm{min-height:40px}}
+/* …and 40px wide: the table's ↑/↓ were 35px on a landscape phone (docs/42 Phase 3). */
+@media(pointer:coarse){.adm-main .btn.xs,.adm-main .btn.sm{min-height:40px;min-width:40px}}
 @media(min-width:760px){ .rows{display:none} }
 /* Checkpoint finding: `.chk input` (components.css) is a hardcoded 18x18
  * checkbox — global by name, but used only by admin screens today
@@ -338,6 +346,9 @@ html[dir=rtl] .adm-side .grp{letter-spacing:0;text-transform:none;font-family:va
 @media(min-width:820px){.md-split{grid-template-columns:1fr 1fr}}
 .md-split textarea{border:0;border-radius:0;min-height:220px;font-family:var(--fm);font-size:.86rem;line-height:1.7}
 .md-split textarea:focus{box-shadow:none}
+/* docs/42 Phase 3: 16px on phones, tablets and any touch screen (a landscape
+ * phone is 844px wide), or iOS zooms in on focus. */
+@media(max-width:820px),(pointer:coarse){.md-split textarea{font-size:16px}}
 .md-prev{padding:14px 16px;border-inline-start:1px solid var(--line);max-height:400px;overflow-y:auto;font-size:.92rem;overflow-wrap:anywhere}
 @media(max-width:819px){.md-prev{border-inline-start:0;border-top:1px solid var(--line)}}
 .md-foot{padding:6px 12px;background:var(--paper);border-top:1px solid var(--line);font-family:var(--fm);font-size:.72rem;color:var(--muted)}

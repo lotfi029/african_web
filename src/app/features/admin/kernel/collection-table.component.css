@@ -117,6 +117,14 @@
   background: #fff;
   color: inherit;
 }
+/* docs/42 Phase 3: 16px on phones, tablets and touch screens — iOS zooms into
+   a focused field under 16px (the harness's input-font check). */
+@media (max-width: 820px), (pointer: coarse) {
+  .adm-list-search,
+  .adm-list-status {
+    font-size: 16px;
+  }
+}
 .adm-list-count {
   font-size: 0.86rem;
   color: var(--muted);

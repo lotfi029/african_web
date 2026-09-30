@@ -29,6 +29,15 @@
 .sidenav-filter-input::placeholder {
   color: #6c817e;
 }
+/* docs/42 Phase 3: iOS Safari zooms the page into any focused field whose
+   font is under 16px, and stays zoomed. Phones, tablets and any touch screen
+   (a landscape phone is 844px wide) get 16px; the
+   desktop column keeps the denser size. */
+@media (max-width: 820px), (pointer: coarse) {
+  .sidenav-filter-input {
+    font-size: 16px;
+  }
+}
 .sidenav-filter-input:focus {
   outline: 2px solid var(--sand);
   outline-offset: 1px;
