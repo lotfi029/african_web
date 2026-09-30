@@ -2,10 +2,11 @@ import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, HostListene
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { DOCUMENT, isPlatformBrowser } from '@angular/common';
 import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
-import { filter, map } from 'rxjs';
+import { filter, finalize, map } from 'rxjs';
 import { LocaleService, dirFor } from '../../core/locale.service';
 import { AdminAuthService } from '../../core/admin-auth.service';
 import { SideNavComponent } from '../../shared/ui/side-nav/side-nav.component';
+import { IconComponent } from '../../shared/ui/icon/icon.component';
 import { HeaderComponent } from '../header/header.component';
 import { buildAdminNav } from '../../features/admin/admin-nav-data';
 import { AdminOverviewStore } from '../../features/admin/admin-overview.store';
@@ -46,7 +47,7 @@ import { AdminOverviewStore } from '../../features/admin/admin-overview.store';
  */
 @Component({
   selector: 'app-admin-shell',
-  imports: [RouterOutlet, SideNavComponent, HeaderComponent],
+  imports: [RouterOutlet, SideNavComponent, HeaderComponent, IconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   encapsulation: ViewEncapsulation.None,
   styleUrl: './admin.css',
@@ -87,7 +88,14 @@ import { AdminOverviewStore } from '../../features/admin/admin-overview.store';
             <button #closeBtn type="button" class="adm-side-x" (click)="navOpen.set(false)" [attr.aria-label]="dict().close">&times;</button>
           </div>
           <app-side-nav [entries]="navEntries()" [ariaLabel]="dict().admin.title" [collapsible]="true" [filterable]="true" storageKey="adm-nav" />
-          <button type="button" class="logout-link" (click)="logout()">{{ dict().admin.logout }}</button>
+          <!-- Pinned to the bottom of the column (desktop) and the drawer
+               (phones): the nav above it scrolls on its own (admin.css).
+               Phase 4 adds the theme toggle here, above Logout. -->
+          <div class="adm-side-foot">
+            <button type="button" class="adm-logout" (click)="logout()" [disabled]="loggingOut()">
+              <app-icon class="ico" name="logout" /> {{ dict().admin.logout }}
+            </button>
+          </div>
         </aside>
         <main class="adm-main">
           <router-outlet />
@@ -134,7 +142,11 @@ export class AdminShellComponent {
   // `GET admin/overview` the overview screen renders — shared through
   // `AdminOverviewStore` so the shell doesn't fire its own copy of that
   // request just for the nav.
-  readonly navEntries = () => buildAdminNav(this.dict(), this.auth.isAdmin(), this.overview.data());
+  // A computed, not a plain arrow (docs/42 §1): the arrow rebuilt all ~29
+  // entries on every change detection, and both the template and
+  // `currentLabel` read it.
+  readonly navEntries = computed(() => buildAdminNav(this.dict(), this.auth.isAdmin(), this.overview.data()));
+  readonly loggingOut = signal(false);
   readonly initial = () => (this.auth.user()?.name ?? '?').trim().charAt(0).toUpperCase();
 
   constructor() {
@@ -188,7 +200,21 @@ export class AdminShellComponent {
     this.document.documentElement.dir = dirFor(this.locale());
   }
 
+  // Leaves for the login screen whether or not the API call succeeds:
+  // `AdminAuthService.logout()` clears the local session on both paths, so
+  // a failed request (offline, session already gone) still signs this tab
+  // out. Before, an error left the button doing nothing at all.
   logout(): void {
-    this.auth.logout().subscribe(() => void this.router.navigateByUrl('/admin/login'));
+    if (this.loggingOut()) return;
+    this.loggingOut.set(true);
+    this.auth
+      .logout()
+      .pipe(
+        finalize(() => {
+          this.loggingOut.set(false);
+          void this.router.navigateByUrl('/admin/login');
+        }),
+      )
+      .subscribe({ error: () => {} });
   }
 }

@@ -20,7 +20,13 @@ const browserDistFolder = join(import.meta.dirname, '../browser');
 // what scripts/check-contract.mjs asserts against, and one replaced file
 // is easier to keep honest than the same hostname typed into three
 // separate deploy scripts.
-const API_ORIGIN = environment.apiUrl;
+//
+// `API_ORIGIN` in the process env overrides it for local testing only
+// (docs/44 §2.4): a local SSR build otherwise always proxies to
+// production. Production never sets it, so its behaviour is unchanged.
+// `||`, not `??`, for the same reason as scripts/check-contract.mjs: an
+// empty string is never a meaningful origin.
+const API_ORIGIN = process.env['API_ORIGIN'] || environment.apiUrl;
 // C6 (closing pass, 2026-09-19): a staging box built with the production
 // siteOrigin baked in (environment.production.ts is a build-time constant, not an
 // env var — see that file) would otherwise publish production canonicals,
@@ -170,6 +176,12 @@ app.use((req, res, next) => {
  */
 app.use(
   helmet({
+    // docs/42 §3: helmet 8 defaults to `Referrer-Policy: no-referrer`, and
+    // YouTube's embed refuses to play without a referrer (Error 153) — the
+    // console noise from its base.js was never the failure. This is the
+    // browsers' own default policy: the origin only, never the path, on a
+    // cross-origin request, and nothing at all on an https→http downgrade.
+    referrerPolicy: { policy: 'strict-origin-when-cross-origin' },
     contentSecurityPolicy: {
       useDefaults: false,
       directives: {

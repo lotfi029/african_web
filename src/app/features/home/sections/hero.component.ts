@@ -49,7 +49,16 @@ import { safeEmbedUrl } from '../../../core/embed-url';
       <app-dialog [open]="videoOpen()" [heading]="settings().videoTitle ?? ''" [wide]="true" (close)="videoOpen.set(false)">
         @if (videoOpen()) {
           <div class="video-frame">
-            <iframe [src]="safeIntroUrl()" allow="autoplay; encrypted-media" allowfullscreen></iframe>
+            <!-- docs/42 §3: YouTube's embed refuses to play (Error 153)
+                 without a referrer. server.ts sets the page's
+                 Referrer-Policy; this pins the frame's own. -->
+            <iframe
+              [src]="safeIntroUrl()"
+              [title]="settings().videoTitle || dict().watch"
+              referrerpolicy="strict-origin-when-cross-origin"
+              allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+              allowfullscreen
+            ></iframe>
           </div>
         }
       </app-dialog>

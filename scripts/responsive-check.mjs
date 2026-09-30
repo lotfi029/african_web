@@ -9,7 +9,9 @@
  *   - horizontal overflow (`documentElement.scrollWidth` past the
  *     viewport), listing the offending elements;
  *   - at 375px only, interactive elements smaller than 40×40 that are
- *     actually visible.
+ *     actually visible;
+ *   - admin at 1280px only, a side-nav group toggle or filter box that
+ *     something else covers after the page scrolls 600px (docs/42 §1).
  *
  * Plain Node ESM + the `playwright` package directly (no `@playwright/test`
  * runner) — this is a one-shot CLI check invoked from `npm run
@@ -201,6 +203,47 @@ function collectUndersizedTargets() {
   return bad;
 }
 
+// In-page, admin at 1280px only (docs/42 §1): scroll the page 600px, then
+// every side-nav group toggle, and the nav's filter box, must be the element
+// actually hit — at its centre and just inside its top and bottom edges.
+// This is the bug the sticky public header caused: after a scroll it sat
+// over the top of the sticky nav and swallowed the clicks, and no overflow
+// or size check could see it. (Measured on the old CSS: the filter box and
+// the top of the first toggle were under the header, its centre was not —
+// a centre-only probe passed a broken build.) Each control is first scrolled
+// into view inside the nav's own scroll box, so a long opened group can't
+// hide the ones below it. The screen is given room to scroll with a CSSOM
+// min-height on `.adm-main` (a style *property*, which the CSP allows; this
+// is the harness, not the app) — on `.adm-main`, not `body`, because a
+// sticky element can't travel past the bottom of its own grid, so a short
+// screen in a tall body would scroll the whole panel away and prove nothing.
+function collectCoveredGroupToggles() {
+  const main = document.querySelector('.adm-main');
+  if (main) main.style.minHeight = `${window.innerHeight + 1200}px`;
+  const covered = [];
+  const controls = [...document.querySelectorAll('.adm-side .sidenav-filter-input, .adm-side .sidenav-grp-btn')];
+  for (const el of controls) {
+    // `behavior: 'instant'`: base.css sets `scroll-behavior: smooth`, so a
+    // plain scrollTo() could still be animating when the hit-test runs.
+    el.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' });
+    window.scrollTo({ top: 600, behavior: 'instant' });
+    const rect = el.getBoundingClientRect();
+    if (rect.width === 0 || rect.height === 0) continue;
+    const x = rect.left + rect.width / 2;
+    for (const y of [rect.top + 3, rect.top + rect.height / 2, rect.bottom - 3]) {
+      const hit = document.elementFromPoint(x, y);
+      if (hit && (hit === el || el.contains(hit))) continue;
+      const what = hit ? `${hit.tagName.toLowerCase()}${typeof hit.className === 'string' && hit.className ? '.' + hit.className.trim().split(/\s+/).join('.') : ''}` : 'nothing';
+      const label = (el.textContent || el.getAttribute('placeholder') || '').trim().slice(0, 30);
+      covered.push(`"${label}" at (${Math.round(x)},${Math.round(y)}) hits ${what}`);
+      break;
+    }
+  }
+  if (main) main.style.minHeight = '';
+  window.scrollTo({ top: 0, behavior: 'instant' });
+  return { count: controls.length, covered };
+}
+
 async function checkRoute(context, area, routePath, viewport) {
   const page = await context.newPage();
   const url = new URL(routePath, BASE_URL).toString();
@@ -250,6 +293,15 @@ async function checkRoute(context, area, routePath, viewport) {
       }
     }
 
+    if (area === 'admin' && viewport.name === '1280') {
+      const toggles = await page.evaluate(collectCoveredGroupToggles);
+      if (toggles.count === 0) {
+        failures.push({ type: 'hit-test', items: ['no side-nav controls found in .adm-side'] });
+      } else if (toggles.covered.length) {
+        failures.push({ type: 'hit-test', items: toggles.covered });
+      }
+    }
+
     const shotPath = path.join(OUT_DIR, area, `${slugFor(routePath)}-${viewport.name}.png`);
     await mkdir(path.dirname(shotPath), { recursive: true });
     await page.screenshot({ path: shotPath, fullPage: true });
@@ -276,6 +328,9 @@ function logResult(result) {
       for (const o of f.offenders) console.log(`           - ${o}`);
     } else if (f.type === 'tap-target') {
       console.log(`         ${f.items.length} undersized target(s) (<${MIN_TAP}x${MIN_TAP}):`);
+      for (const t of f.items) console.log(`           - ${t}`);
+    } else if (f.type === 'hit-test') {
+      console.log(`         ${f.items.length} side-nav control(s) covered after scrolling:`);
       for (const t of f.items) console.log(`           - ${t}`);
     } else if (f.type === 'auth') {
       console.log(`         ${f.message}`);
@@ -368,6 +423,7 @@ async function main() {
     totalChecks: results.length,
     overflowFailures: countByType(results, 'overflow'),
     tapTargetFailures: countByType(results, 'tap-target'),
+    hitTestFailures: countByType(results, 'hit-test'),
     authFailures: countByType(results, 'auth'),
     errorFailures: countByType(results, 'error'),
     results,
@@ -377,6 +433,7 @@ async function main() {
 
   console.log(`\nOverflow failures: ${summary.overflowFailures}`);
   console.log(`Undersized tap targets (375px): ${summary.tapTargetFailures}`);
+  if (summary.ranAdmin) console.log(`Covered side-nav controls (admin 1280px, scrolled): ${summary.hitTestFailures}`);
   if (summary.authFailures) console.log(`Auth failures (ADMIN_STATE expired?): ${summary.authFailures}`);
   if (summary.errorFailures) console.log(`Errors: ${summary.errorFailures}`);
   console.log(`Summary: ${summaryPath}`);
