@@ -43,6 +43,10 @@ type Section = 'hero' | 'gate' | 'general';
   changeDetection: ChangeDetectionStrategy.OnPush,
   // Doc 46 F4: the "edit in Licences" link is a real tap target.
   styles: `
+    /* A hint under one field mustn't stretch the input beside it. */
+    .edgrid {
+      align-items: start;
+    }
     .managed-hint a {
       display: inline-flex;
       align-items: center;
