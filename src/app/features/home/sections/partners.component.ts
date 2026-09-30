@@ -21,7 +21,7 @@ import type { Partner } from '../../../core/api-types.public';
           @for (p of partners(); track p.id) {
             @if (p.url) {
               <a [href]="p.url" target="_blank" rel="noopener noreferrer">
-                <span class="lg"><app-img [publicId]="p.logoAsset?.publicId" [alt]="p.logoAsset?.alt ?? p.name" [width]="p.logoAsset?.widthPx ?? null" [height]="p.logoAsset?.heightPx ?? null" sizes="56px" /></span>
+                <span class="lg"><app-img [publicId]="p.logoAsset?.publicId" [alt]="p.logoAsset?.alt ?? p.name" [width]="p.logoAsset?.widthPx ?? null" [height]="p.logoAsset?.heightPx ?? null" sizes="56px" kind="logo" /></span>
                 <b>{{ p.name }}</b>
                 @if (p.brief) {
                   <span class="text-muted-xs">{{ p.brief }}</span>
@@ -29,7 +29,7 @@ import type { Partner } from '../../../core/api-types.public';
               </a>
             } @else {
               <div>
-                <span class="lg"><app-img [publicId]="p.logoAsset?.publicId" [alt]="p.logoAsset?.alt ?? p.name" [width]="p.logoAsset?.widthPx ?? null" [height]="p.logoAsset?.heightPx ?? null" sizes="56px" /></span>
+                <span class="lg"><app-img [publicId]="p.logoAsset?.publicId" [alt]="p.logoAsset?.alt ?? p.name" [width]="p.logoAsset?.widthPx ?? null" [height]="p.logoAsset?.heightPx ?? null" sizes="56px" kind="logo" /></span>
                 <b>{{ p.name }}</b>
                 @if (p.brief) {
                   <span class="text-muted-xs">{{ p.brief }}</span>

@@ -105,6 +105,9 @@ html[dir=rtl] .btn:hover .arr{transform:scaleX(-1) translateX(4px)}
 /* ===== hero ===== */
 .hero{position:relative;overflow:hidden;background:radial-gradient(760px 420px at 82% -12%,rgba(186,168,126,.22),transparent 62%),radial-gradient(680px 420px at 6% 112%,rgba(48,79,80,.09),transparent 60%),var(--surface-2);border-bottom:1px solid var(--line)}
 .hero .wrap{display:grid;grid-template-columns:minmax(0,1fr);gap:34px;padding-block:52px 56px;align-items:center}
+/* Doc 46 C4-5: `.hero .wrap` carries the hero's own padding; the global
+   `section` padding on top of it left ~104px under the header on phones. */
+.hero{padding:0}
 @media(min-width:920px){.hero .wrap{grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:56px;padding-block:72px 76px}}
 /* A3 (docs/39 P1 item 3): no `.vid` column at all once `introEmbedUrl` is
    null (hero.component.ts) -- an empty dark box with a play button that
@@ -124,6 +127,9 @@ html[dir=rtl] .btn:hover .arr{transform:scaleX(-1) translateX(4px)}
 .vid .frame{aspect-ratio:16/9;background:var(--teal-900);position:relative;cursor:pointer;display:block;width:100%;border:0;padding:0}
 .vid .frame>svg{width:100%;height:100%;display:block}
 .vid .play{position:absolute;inset:0;display:grid;place-items:center}
+/* Doc 46 C4-1: the icon now sits inside <app-icon>, whose host had no size,
+   so the svg rendered 0px wide and the play button looked empty. */
+.vid .play app-icon{display:block;width:22px;height:22px}
 .vid .play span{width:66px;height:66px;border-radius:50%;background:rgba(255,255,255,.94);backdrop-filter:blur(4px);color:var(--teal);display:grid;place-items:center;box-shadow:0 8px 24px rgba(27,46,46,.22);transition:transform .35s var(--ease),box-shadow .35s var(--ease)}
 .vid .play span::after{content:"";position:absolute;width:66px;height:66px;border-radius:50%;border:1px solid rgba(255,255,255,.7);animation:pulse 2.8s var(--ease-2) infinite}
 @keyframes pulse{0%{transform:scale(1);opacity:.7}70%{transform:scale(1.5);opacity:0}100%{opacity:0}}
@@ -399,6 +405,9 @@ html[dir=ltr] .sidenav a:hover{transform:translateX(3px)}
 .mcard .dur{position:absolute;bottom:10px;inset-inline-end:10px;background:rgba(27,46,46,.85);color:#fff;font-size:.75rem;font-family:var(--fm);padding:2px 7px;border-radius:4px}
 .mcard .play-o{position:absolute;inset:0;display:grid;place-items:center}
 .mcard .pic .play-o span>svg{width:22px;height:22px;object-fit:none}
+/* Doc 46 C4-1: `.mcard .pic svg` above sizes every svg to 100%, so the play
+   icon inside <app-icon> filled the whole 54px circle. */
+.mcard .play-o app-icon{display:block;width:22px;height:22px}
 .mcard .play-o span{width:54px;height:54px;border-radius:50%;background:rgba(255,255,255,.94);backdrop-filter:blur(3px);color:var(--teal);display:grid;place-items:center;box-shadow:0 6px 18px rgba(27,46,46,.2);transition:transform .35s var(--ease)}
 .mcard:hover .play-o span{transform:scale(1.1)}
 .mcard .bd{padding:16px 18px;display:flex;flex-direction:column;gap:6px;flex:1}
@@ -554,11 +563,16 @@ html[dir=ltr] .bn-lb-prev,html[dir=rtl] .bn-lb-next{transform:scaleX(-1)}
 footer{background:var(--teal-900);color:#9FB0AD;padding:56px 0 26px;margin-top:0}
 footer .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:30px 20px}
 footer .grid>:first-child{grid-column:1/-1}
-@media(max-width:819.98px){footer{padding-top:44px}footer a{padding:7px 0}}
+@media(max-width:819.98px){footer{padding-top:44px}}
 @media(min-width:820px){footer .grid{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) minmax(0,1fr)}footer .grid>:first-child{grid-column:auto}}
 footer h4{color:#fff;font-size:.95rem;margin-bottom:14px;font-weight:600}
 footer a{color:#9FB0AD;text-decoration:none;display:block;padding:4px 0;font-size:.94rem}
 footer a:hover{color:#fff}
+/* Doc 46 C4-6: 40px-tall links on phones and any touch screen (a landscape
+   phone is 844px wide), like every other tap target. After the base
+   `footer a` rule on purpose: same specificity, so the later rule wins;
+   placed before it, the base 4px padding won and links stayed 35px. */
+@media(max-width:819.98px),(pointer:coarse){footer a{padding:9px 0}}
 footer p{font-size:.94rem;max-width:38ch}
 .foot-logo{display:flex;align-items:center;gap:12px;margin-bottom:18px}
 .foot-logo .pen{width:18px;height:58px;color:var(--sand)}
