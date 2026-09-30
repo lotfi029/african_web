@@ -563,12 +563,16 @@ html[dir=ltr] .bn-lb-prev,html[dir=rtl] .bn-lb-next{transform:scaleX(-1)}
 footer{background:var(--teal-900);color:#9FB0AD;padding:56px 0 26px;margin-top:0}
 footer .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:30px 20px}
 footer .grid>:first-child{grid-column:1/-1}
-/* Doc 46 C4-6: 40px-tall links on phones, like every other tap target. */
-@media(max-width:819.98px){footer{padding-top:44px}footer a{padding:9px 0}}
+@media(max-width:819.98px){footer{padding-top:44px}}
 @media(min-width:820px){footer .grid{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) minmax(0,1fr)}footer .grid>:first-child{grid-column:auto}}
 footer h4{color:#fff;font-size:.95rem;margin-bottom:14px;font-weight:600}
 footer a{color:#9FB0AD;text-decoration:none;display:block;padding:4px 0;font-size:.94rem}
 footer a:hover{color:#fff}
+/* Doc 46 C4-6: 40px-tall links on phones and any touch screen (a landscape
+   phone is 844px wide), like every other tap target. After the base
+   `footer a` rule on purpose: same specificity, so the later rule wins;
+   placed before it, the base 4px padding won and links stayed 35px. */
+@media(max-width:819.98px),(pointer:coarse){footer a{padding:9px 0}}
 footer p{font-size:.94rem;max-width:38ch}
 .foot-logo{display:flex;align-items:center;gap:12px;margin-bottom:18px}
 .foot-logo .pen{width:18px;height:58px;color:var(--sand)}
