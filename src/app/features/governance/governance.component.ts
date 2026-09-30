@@ -5,9 +5,11 @@ import { map } from 'rxjs';
 import { LocaleService } from '../../core/locale.service';
 import { ApiService } from '../../core/api.service';
 import { SeoService } from '../../core/seo.service';
-import { GOVERNANCE_PAGES, MEMBER_BODY_SLUGS, MEETING_BODY_SLUGS, DOCUMENT_CATEGORY_SLUGS, type GovSlug } from '../../core/nav-data';
+import { MEMBER_BODY_SLUGS, MEETING_BODY_SLUGS, DOCUMENT_CATEGORY_SLUGS, type GovSlug } from '../../core/nav-data';
+import { governanceSideNav } from './governance-nav';
 import { EmptyStateComponent } from '../../shared/ui/empty-state/empty-state.component';
 import { SideNavComponent, type SideNavEntry } from '../../shared/ui/side-nav/side-nav.component';
+import { DocThumbComponent } from '../../shared/ui/doc-thumb/doc-thumb.component';
 import { ImgComponent } from '../../shared/ui/img/img.component';
 import { IconComponent } from '../../shared/ui/icon/icon.component';
 import { formatBytes, formatDate as formatDateFor } from '../../core/format';
@@ -42,7 +44,7 @@ type Loaded =
 
 @Component({
   selector: 'app-governance',
-  imports: [EmptyStateComponent, SideNavComponent, ImgComponent, IconComponent, RouterLink],
+  imports: [EmptyStateComponent, SideNavComponent, ImgComponent, IconComponent, RouterLink, DocThumbComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="ph">
@@ -77,7 +79,7 @@ type Loaded =
                 <div class="people">
                   @for (m of d.members; track m.id) {
                     <div class="person">
-                      <span class="av"><app-img [publicId]="m.photoAsset?.publicId" [alt]="m.photoAsset?.alt ?? m.name" [width]="m.photoAsset?.widthPx ?? null" [height]="m.photoAsset?.heightPx ?? null" sizes="46px" /></span>
+                      <span class="av"><app-img [publicId]="m.photoAsset?.publicId" [alt]="m.photoAsset?.alt ?? m.name" [width]="m.photoAsset?.widthPx ?? null" [height]="m.photoAsset?.heightPx ?? null" sizes="46px" kind="person" /></span>
                       <span>
                         <b>{{ m.name }}</b>
                         <span>{{ m.role }}</span>
@@ -139,7 +141,10 @@ type Loaded =
                            640px up (components.css) — one tier short of
                            <app-img>'s card-grid default, which adds a
                            4th column at 980px this layout never does. -->
-                      <span class="pv"><app-img [publicId]="att.asset.publicId" [alt]="att.asset.alt ?? ''" [width]="att.asset.widthPx" [height]="att.asset.heightPx" sizes="(min-width: 640px) 33vw, 50vw" /></span>
+                      <!-- Doc 46 C2: a PDF shows its first-page preview once there is
+                           one, otherwise the pdf placeholder — never a
+                           request for a variant that doesn't exist. -->
+                      <span class="pv" [class.pv-pdf]="att.asset.kind === 'pdf'"><app-img [publicId]="att.asset.previewReady ? att.asset.publicId : null" [alt]="att.asset.alt ?? ''" [width]="att.asset.widthPx" [height]="att.asset.heightPx" sizes="(min-width: 640px) 33vw, 50vw" [kind]="att.asset.kind === 'pdf' ? 'pdf' : 'generic'" /></span>
                       @if (att.caption) {
                         <span class="in"><b>{{ att.caption }}</b></span>
                       }
@@ -161,7 +166,7 @@ type Loaded =
                     @if (doc.asset; as asset) {
                       <a class="doc" [href]="fileUrl(asset.publicId)" target="_blank" rel="noopener">
                         <span class="ix">{{ i + 1 }}</span>
-                        <span class="ic"><app-icon name="doc" /></span>
+                        <app-doc-thumb [asset]="asset" />
                         <span>
                           <span class="t">{{ doc.title }}</span>
                           <span class="m">{{ doc.effectiveOn ? formatDate(doc.effectiveOn) : (doc.year ?? doc.version ?? '') }} · {{ formatBytes(asset.sizeBytes) }}</span>
@@ -259,28 +264,7 @@ export class GovernanceComponent {
   // — /home's governance summary supplies all eight counts these pages
   // need (four document categories, two member bodies, two meeting
   // bodies), matching GOVERNANCE_PAGES's eight slugs exactly.
-  readonly sideNavEntries = computed<SideNavEntry[]>(() => {
-    const dict = this.dict();
-    const locale = this.locale();
-    const gov = this.home()?.governance;
-    let lastGroup: string | undefined;
-    return GOVERNANCE_PAGES.map((page) => {
-      const groupLabel =
-        page.group !== lastGroup ? (page.group === 'members' ? dict.govGroups.members : page.group === 'meetings' ? dict.govGroups.meetings : dict.govGroups.docs) : undefined;
-      lastGroup = page.group;
-      return { routerLink: ['/', locale, 'governance', page.slug], label: dict.gov[page.slug], group: groupLabel, count: this.countFor(page.slug, gov) };
-    });
-  });
-
-  private countFor(slug: GovSlug, gov: HomePayload['governance'] | undefined): number | undefined {
-    if (!gov) return undefined; // /home not resolved yet — badge stays hidden rather than showing a stale 0
-    const memberBody = MEMBER_BODY_SLUGS[slug];
-    if (memberBody) return gov.members[memberBody];
-    const meetingBody = MEETING_BODY_SLUGS[slug];
-    if (meetingBody) return gov.meetings[meetingBody];
-    if (DOCUMENT_CATEGORY_SLUGS.has(slug)) return gov.documents.byCategory[slug as GovDocCategorySlug] ?? 0;
-    return undefined;
-  }
+  readonly sideNavEntries = computed<SideNavEntry[]>(() => governanceSideNav(this.dict(), this.locale(), this.home()?.governance));
 
   constructor() {
     effect(() => {

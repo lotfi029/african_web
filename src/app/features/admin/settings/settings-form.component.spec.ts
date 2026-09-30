@@ -35,13 +35,15 @@ function settings(overrides: Partial<AdminSiteSettings> = {}): AdminSiteSettings
 }
 
 describe('AdminSettingsFormComponent', () => {
-  function setup(raw: { get?: unknown; put?: unknown } = {}) {
+  function setup(raw: { get?: unknown; put?: unknown; section?: string; primaryLicence?: boolean } = {}) {
     const api = {
       raw: vi.fn((method: string) => (method === 'get' ? (raw.get ?? of(settings())) : (raw.put ?? of(settings())))),
+      // Doc 46 F4: whether a primary licence exists (licence fields go read-only).
+      list: vi.fn(() => of({ data: raw.primaryLicence ? [{ id: '1', isPrimary: true }] : [], total: 0, page: 1, limit: 100 })),
     } as unknown as AdminApiService;
 
     TestBed.configureTestingModule({
-      providers: [provideRouter([]), { provide: AdminApiService, useValue: api }, { provide: ActivatedRoute, useValue: { data: of({ section: 'hero' }) } }],
+      providers: [provideRouter([]), { provide: AdminApiService, useValue: api }, { provide: ActivatedRoute, useValue: { data: of({ section: raw.section ?? 'hero' }) } }],
     });
     const fixture = TestBed.createComponent(AdminSettingsFormComponent);
     fixture.detectChanges();
@@ -125,5 +127,26 @@ describe('AdminSettingsFormComponent', () => {
     fixture.componentInstance.revert();
 
     expect(fixture.componentInstance.fieldErrors().size).toBe(0);
+  });
+
+  // Doc 46 F4: licenceNo / authority follow the primary licence.
+  it('makes the licence fields read-only once a primary licence exists, and still sends them unchanged', () => {
+    const { fixture, api } = setup({ section: 'general', primaryLicence: true, get: of(settings({ licenceNo: '2135', authorityAr: 'الوزارة' })) });
+    const el: HTMLElement = fixture.nativeElement;
+    const input = el.querySelector<HTMLInputElement>('#s_licenceNo')!;
+    expect(input.disabled).toBe(true);
+    expect(el.querySelector('a[href="/admin/licences"]')).not.toBeNull();
+    fixture.componentInstance.submit();
+    const put = (api.raw as ReturnType<typeof vi.fn>).mock.calls.find((c) => c[0] === 'put')!;
+    expect(put[2]).toMatchObject({ licenceNo: '2135', authorityAr: 'الوزارة', location: null });
+  });
+
+  it('shows MANAGED_BY_LICENCE on the field it names', () => {
+    const problem = { status: 409, code: 'MANAGED_BY_LICENCE', uiMessage: 'تُدار من التراخيص', error: { code: 'MANAGED_BY_LICENCE', field: 'licenceNo' } };
+    const { fixture } = setup({ section: 'general', put: throwError(() => problem) });
+    fixture.componentInstance.submit();
+    fixture.detectChanges();
+    const err = fixture.nativeElement.querySelector('#s_licenceNo')?.parentElement?.querySelector('.field-error');
+    expect(err?.textContent).toContain('تُدار من التراخيص');
   });
 });

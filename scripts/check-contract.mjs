@@ -50,7 +50,12 @@ const SITE_SETTINGS_KEYS = [
   'id', 'licenceNo', 'authority', 'foundedYear', 'heroTitle', 'tagline',
   'ctaLabel', 'ctaUrl', 'videoTitle', 'introSourceUrl', 'introSourceType', 'introEmbedUrl',
   'gateTitle', 'gateLede',
+  // Doc 45 §E4/§E5: the contact page's map point and the donate page's note.
+  'location', 'donateNote',
 ];
+const SITE_LOCATION_KEYS = ['lat', 'lng', 'zoom', 'label', 'provider'];
+// Doc 45 §E2: PublicLicence after locale collapse.
+const LICENCE_KEYS = ['id', 'title', 'number', 'issuer', 'issuedOn', 'expiresOn', 'isPrimary', 'asset'];
 const STAT_KEYS = ['id', 'value', 'label', 'sub', 'sortOrder'];
 const NEWS_ITEM_KEYS = ['id', 'slug', 'title', 'excerpt', 'body', 'coverAsset', 'publishedOn'];
 const PRODUCT_KEYS = ['id', 'slug', 'title', 'summary', 'priceSar', 'imageAsset', 'sortOrder'];
@@ -75,7 +80,8 @@ const BENEFICIARY_CARD_KEYS = [
 ];
 const BENEFICIARY_POST_KEYS = [...BENEFICIARY_CARD_KEYS, 'body', 'attachments', 'prev', 'next'];
 const BENEFICIARY_ATTACHMENT_KEYS = ['id', 'caption', 'asset'];
-const MEDIA_ASSET_KEYS = ['id', 'publicId', 'kind', 'mimeType', 'sizeBytes', 'widthPx', 'heightPx', 'alt'];
+// Doc 45 §B1: `previewReady` (true for images; for a PDF, once a preview exists).
+const MEDIA_ASSET_KEYS = ['id', 'publicId', 'kind', 'mimeType', 'sizeBytes', 'widthPx', 'heightPx', 'alt', 'previewReady'];
 const BENEFICIARY_NEIGHBOUR_KEYS = ['slug', 'title'];
 const HOME_GOVERNANCE_KEYS = ['documents', 'members', 'meetings'];
 const HOME_GOVERNANCE_DOCUMENTS_KEYS = ['total', 'byCategory'];
@@ -220,6 +226,40 @@ async function main() {
     warnExtraKeys(home, HOME_PAYLOAD_KEYS, 'HomePayload');
   });
 
+  await group('GET /home settings.location / donateNote (doc 45 §E)', async () => {
+    const home = await getJson('/home');
+    const location = home.settings?.location;
+    if (location === null) console.log('✓ settings.location is null (no map point set)');
+    else {
+      assertKeys(location, SITE_LOCATION_KEYS, 'settings.location');
+      assertType(location, 'lat', 'number', 'settings.location');
+      assertType(location, 'lng', 'number', 'settings.location');
+      assertType(location, 'zoom', 'number', 'settings.location');
+    }
+    const note = home.settings?.donateNote;
+    if (note !== null && typeof note !== 'string') {
+      console.error(`✗ settings.donateNote: expected string or null, got ${typeof note}`);
+      failures++;
+    } else console.log(`✓ settings.donateNote is ${note === null ? 'null' : 'a string'}`);
+  });
+
+  await group('GET /licences', async () => {
+    const res = await getJson('/licences');
+    assertKeys(res, ['data'], 'GET /licences');
+    if (!Array.isArray(res.data)) throw new Error('GET /licences: `data` is not an array');
+    if (res.data[0]) {
+      assertKeys(res.data[0], LICENCE_KEYS, 'GET /licences.data[0] (PublicLicence)');
+      assertType(res.data[0], 'isPrimary', 'boolean', 'GET /licences.data[0]');
+      if (res.data[0].asset) assertKeys(res.data[0].asset, MEDIA_ASSET_KEYS, '...asset (MediaAsset)');
+    } else console.log('✓ GET /licences: no published licences (empty data)');
+  });
+
+  await group('GET /licences/primary', async () => {
+    const { status, body } = await getJsonAllowingStatus('/licences/primary', [404]);
+    if (status === 404) console.log('✓ GET /licences/primary → 404 (no published primary)');
+    else assertKeys(body, LICENCE_KEYS, 'GET /licences/primary (PublicLicence)');
+  });
+
   await group('GET /languages', async () => {
     const languages = await getJson('/languages');
     if (Array.isArray(languages) && languages[0]) {
@@ -234,6 +274,11 @@ async function main() {
     const audios = await getJson('/library/audios?limit=1');
     assertKeys(audios, PAGINATED_KEYS, 'GET /library/audios (Paginated<LibraryItem>)');
     if (audios.data?.[0]) assertKeys(audios.data[0], LIBRARY_ITEM_KEYS, 'GET /library/audios.data[0] (LibraryItem)');
+    const cover = audios.data?.find((i) => i.coverAsset)?.coverAsset;
+    if (cover) {
+      assertKeys(cover, MEDIA_ASSET_KEYS, '...coverAsset (MediaAsset)');
+      assertType(cover, 'previewReady', 'boolean', '...coverAsset');
+    }
   });
 
   await group('GET /governance/bodies/assembly/members', async () => {
@@ -277,6 +322,11 @@ async function main() {
       assertKeys(documents, ['category', 'documents', ...LIST_ENVELOPE_KEYS], `GET /governance/documents/${slug}`);
       if (documents.category) assertKeys(documents.category, DOC_CATEGORY_KEYS, '...category (DocCategory)');
       if (documents.documents?.[0]) assertKeys(documents.documents[0], GOV_DOCUMENT_KEYS, '...documents[0] (GovDocument)');
+      const asset = documents.documents?.find((d) => d.asset)?.asset;
+      if (asset) {
+        assertKeys(asset, MEDIA_ASSET_KEYS, '...documents[].asset (MediaAsset)');
+        assertType(asset, 'previewReady', 'boolean', '...documents[].asset');
+      }
     });
   }
 

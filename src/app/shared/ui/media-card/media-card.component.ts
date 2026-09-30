@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
 import { LocaleService } from '../../../core/locale.service';
 import { formatDuration } from '../../../core/format';
-import { ImgComponent } from '../img/img.component';
+import { ImgComponent, type ImgKind } from '../img/img.component';
 import { IconComponent, type IconName } from '../icon/icon.component';
 import type { LibraryItem, LibraryItemType } from '../../../core/api-types.public';
 import type { LibrarySlug } from '../../../core/nav-data';
@@ -30,6 +30,7 @@ const TYPE_TO_SLUG: Record<LibraryItemType, LibrarySlug> = {
           [alt]="item().coverAsset?.alt ?? item().title"
           [width]="item().coverAsset?.widthPx ?? null"
           [height]="item().coverAsset?.heightPx ?? null"
+          [kind]="placeholderKind()"
         />
         <span class="play-o"><span><app-icon name="play" /></span></span>
         <span class="badge"><app-icon [name]="typeIcon()" /> {{ typeLabel() }}</span>
@@ -61,6 +62,11 @@ export class MediaCardComponent {
   // for the home library-teaser's "latest" grid, which mixes all four
   // types, where the label is even more useful than on the pure-video
   // library list.
+  // Doc 46 C1: a card with no cover (or a dead one) shows its type's glyph.
+  readonly placeholderKind = computed((): ImgKind => {
+    const type = this.item().type;
+    return type === 'image' ? 'generic' : type;
+  });
   readonly typeIcon = computed(() => this.item().type as IconName);
   readonly typeLabel = computed(() => this.localeSvc.dict().lib[TYPE_TO_SLUG[this.item().type]]);
 

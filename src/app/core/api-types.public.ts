@@ -23,6 +23,10 @@ export interface MediaAsset {
   widthPx: number | null;
   heightPx: number | null;
   alt: string | null;
+  /** Doc 45 §B1: always true for an image; for a PDF, true once a
+   * first-page preview is uploaded, and /files/:id/thumb|card|full then
+   * serve that preview. */
+  previewReady: boolean;
 }
 
 export interface Language {
@@ -57,6 +61,32 @@ export interface SiteSettings {
   introEmbedUrl: string | null;
   gateTitle: string | null;
   gateLede: string | null;
+  /** Doc 45 §E4: the contact page's map point (collapsed label), or null. */
+  location: SiteLocation | null;
+  /** Doc 45 §E5: the donate page's "how to donate" text, already sanitised HTML. */
+  donateNote: string | null;
+}
+
+export interface SiteLocation {
+  lat: number;
+  lng: number;
+  zoom: number;
+  label: string;
+  provider: 'osm' | 'google';
+}
+
+/** `GET /licences` → `{ data }` and `GET /licences/primary` (doc 45 §E2). */
+export interface PublicLicence {
+  id: string;
+  title: string;
+  number: string;
+  issuer: string | null;
+  /** YYYY-MM-DD */
+  issuedOn: string | null;
+  /** YYYY-MM-DD */
+  expiresOn: string | null;
+  isPrimary: boolean;
+  asset: MediaAsset | null;
 }
 
 export interface Stat {
@@ -375,10 +405,14 @@ export interface BeneficiarySlug {
   updatedAt: string;
 }
 
+export type ContactMessageType = 'enquiry' | 'complaint' | 'suggestion';
+
 export interface ContactRequest {
   fullName: string;
   email: string;
   phone?: string | null;
+  /** Doc 45 §E3; the API defaults to 'enquiry'. */
+  messageType?: ContactMessageType;
   message: string;
   /** Honeypot — CSS-hidden, never filled by a real visitor. */
   website?: string;

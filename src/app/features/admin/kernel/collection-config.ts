@@ -24,6 +24,20 @@ export interface ColumnDef<T> {
    * value — the library table's English subtitle under the Arabic title.
    * Only read on the column with `isPrimary`; ignored elsewhere. */
   secondary?: (row: T) => string | null | undefined;
+  /** Doc 46 F4: a small chip after the value (the licences table's «أساسي»);
+   * nothing renders when it returns null. */
+  badge?: (row: T) => string | null | undefined;
+}
+
+/** Doc 46 F4: an extra per-row button before Edit (licences' «اجعله
+ * الأساسي»). Optional on the table; screens that pass none are unchanged. */
+export interface RowActionDef<T> {
+  label: string;
+  run: (row: T) => void;
+  hidden?: (row: T) => boolean;
+  disabled?: (row: T) => boolean;
+  /** Tooltip, e.g. why the action is disabled. */
+  hint?: (row: T) => string | null;
 }
 
 /** Plan P5 — an optional thumbnail column, rendered before every other

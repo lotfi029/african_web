@@ -105,6 +105,9 @@ html[dir=rtl] .btn:hover .arr{transform:scaleX(-1) translateX(4px)}
 /* ===== hero ===== */
 .hero{position:relative;overflow:hidden;background:radial-gradient(760px 420px at 82% -12%,rgba(186,168,126,.22),transparent 62%),radial-gradient(680px 420px at 6% 112%,rgba(48,79,80,.09),transparent 60%),var(--surface-2);border-bottom:1px solid var(--line)}
 .hero .wrap{display:grid;grid-template-columns:minmax(0,1fr);gap:34px;padding-block:52px 56px;align-items:center}
+/* Doc 46 C4-5: `.hero .wrap` carries the hero's own padding; the global
+   `section` padding on top of it left ~104px under the header on phones. */
+.hero{padding:0}
 @media(min-width:920px){.hero .wrap{grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:56px;padding-block:72px 76px}}
 /* A3 (docs/39 P1 item 3): no `.vid` column at all once `introEmbedUrl` is
    null (hero.component.ts) -- an empty dark box with a play button that
@@ -124,6 +127,9 @@ html[dir=rtl] .btn:hover .arr{transform:scaleX(-1) translateX(4px)}
 .vid .frame{aspect-ratio:16/9;background:var(--teal-900);position:relative;cursor:pointer;display:block;width:100%;border:0;padding:0}
 .vid .frame>svg{width:100%;height:100%;display:block}
 .vid .play{position:absolute;inset:0;display:grid;place-items:center}
+/* Doc 46 C4-1: the icon now sits inside <app-icon>, whose host had no size,
+   so the svg rendered 0px wide and the play button looked empty. */
+.vid .play app-icon{display:block;width:22px;height:22px}
 .vid .play span{width:66px;height:66px;border-radius:50%;background:rgba(255,255,255,.94);backdrop-filter:blur(4px);color:var(--teal);display:grid;place-items:center;box-shadow:0 8px 24px rgba(27,46,46,.22);transition:transform .35s var(--ease),box-shadow .35s var(--ease)}
 .vid .play span::after{content:"";position:absolute;width:66px;height:66px;border-radius:50%;border:1px solid rgba(255,255,255,.7);animation:pulse 2.8s var(--ease-2) infinite}
 @keyframes pulse{0%{transform:scale(1);opacity:.7}70%{transform:scale(1.5);opacity:0}100%{opacity:0}}
@@ -247,6 +253,8 @@ html[dir=rtl] .card.link:hover .go-i{transform:scaleX(-1) translateX(4px)}
 .soc a img{width:100%;height:100%;object-fit:cover}
 .soc.dark a{border-color:rgba(255,255,255,.2);color:#fff}
 .soc.dark a:hover{background:var(--sand);color:var(--teal-900);border-color:var(--sand)}
+/* Doc 46 F2: the contact page's round 44px social buttons. */
+.soc.round a{width:44px;height:44px;border-radius:50%}
 
 /* ===== forms ===== */
 .form{display:grid;gap:18px}
@@ -318,8 +326,16 @@ html[dir=ltr] .sidenav a:hover{transform:translateX(3px)}
 .doc .ic{transition:transform .35s var(--ease)}
 .doc:hover .ic{transform:translateY(-2px)}
 .doc .ic{width:36px;height:36px;border-radius:var(--r);background:var(--tint);color:var(--sand-text);display:grid;place-items:center;flex:none}
+/* Same bug as doc 46 C4-1: `.ic>svg` sizes a bare svg, not one inside
+   <app-icon>, so the document icon rendered 0px wide on every row. */
+.doc .ic app-icon{display:block;width:20px;height:20px}
 /* FR-V-04: the register's index number — GovDocument.sortOrder decides the
    server-side order already; this is just that position, 1-based. */
+/* Doc 46 C2: a PDF's first page as the row's thumbnail — portrait, the
+   whole page shown (contain) on white in both themes, like paper. */
+app-doc-thumb{display:contents}
+.doc .doc-pv{display:block;width:48px;height:64px;flex:none;border-radius:4px;overflow:hidden;background:#fff;border:1px solid var(--line)}
+.doc .doc-pv app-img,.doc .doc-pv img,.doc .doc-pv svg{display:block;width:100%;height:100%;object-fit:contain}
 .doc .ix{font-family:var(--fm);font-size:.85rem;color:var(--muted);width:1.6em;text-align:center;flex:none}
 .doc .t{font-weight:600}
 .doc .m{display:block;font-size:.8rem;color:var(--muted);font-family:var(--fm)}
@@ -365,6 +381,7 @@ html[dir=ltr] .sidenav a:hover{transform:translateX(3px)}
 .att{background:var(--surface);display:flex;flex-direction:column}
 .att .pv{aspect-ratio:4/3;background:var(--tint);display:block}
 .att .pv img,.att .pv svg{width:100%;height:100%;object-fit:cover;display:block}
+.att .pv-pdf img{object-fit:contain;background:#fff}
 .att .in{padding:10px 12px;font-size:.85rem;color:var(--text-2)}
 .kv{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:18px 0;max-width:420px}
 .kv div{border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;font-size:.82rem;color:var(--muted)}
@@ -399,18 +416,27 @@ html[dir=ltr] .sidenav a:hover{transform:translateX(3px)}
 .mcard .dur{position:absolute;bottom:10px;inset-inline-end:10px;background:rgba(27,46,46,.85);color:#fff;font-size:.75rem;font-family:var(--fm);padding:2px 7px;border-radius:4px}
 .mcard .play-o{position:absolute;inset:0;display:grid;place-items:center}
 .mcard .pic .play-o span>svg{width:22px;height:22px;object-fit:none}
+/* Doc 46 C4-1: `.mcard .pic svg` above sizes every svg to 100%, so the play
+   icon inside <app-icon> filled the whole 54px circle. */
+.mcard .play-o app-icon{display:block;width:22px;height:22px}
 .mcard .play-o span{width:54px;height:54px;border-radius:50%;background:rgba(255,255,255,.94);backdrop-filter:blur(3px);color:var(--teal);display:grid;place-items:center;box-shadow:0 6px 18px rgba(27,46,46,.2);transition:transform .35s var(--ease)}
 .mcard:hover .play-o span{transform:scale(1.1)}
 .mcard .bd{padding:16px 18px;display:flex;flex-direction:column;gap:6px;flex:1}
 .mcard h3{font-size:1.02rem;line-height:1.35}
 .mcard .sub{font-size:.86rem;color:var(--muted)}
 .audio-list{border-top:1px solid var(--line)}
-.arow{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:16px;align-items:center;padding:16px 4px;border-bottom:1px solid var(--line);width:100%;background:none;border-inline:0;border-top:0;font:inherit;color:inherit;text-align:start;cursor:pointer}
+.arow{display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:16px;align-items:center;padding:14px 4px;border-bottom:1px solid var(--line);width:100%;background:none;border-inline:0;border-top:0;font:inherit;color:inherit;text-align:start;cursor:pointer}
+/* Doc 46 C2: a 56px cover with the 44px play button centred over it. */
+.arow .acov{position:relative;display:block;width:56px;height:56px;border-radius:var(--r);overflow:hidden;background:var(--tint)}
+.arow .acov app-img,.arow .acov app-img img,.arow .acov app-img svg{display:block;width:100%;height:100%;object-fit:cover}
+.arow .acov .pbtn{position:absolute;top:6px;inset-inline-start:6px}
+.arow .pbtn app-icon{display:block;width:18px;height:18px}
+@media(max-width:380px){.arow{grid-template-columns:56px minmax(0,1fr);row-gap:4px}.arow .acov{grid-row:span 2}.arow .dur{grid-column:2;justify-self:start}}
 .arow{transition:background .28s var(--ease)}
 .arow:hover{background:var(--surface-2)}
 .arow .pbtn{transition:background .28s var(--ease),color .28s var(--ease),border-color .28s var(--ease),transform .35s var(--ease)}
 .arow:hover .pbtn{transform:scale(1.06)}
-.arow .pbtn{width:44px;height:44px;border-radius:50%;background:var(--surface-2);color:var(--accent);display:grid;place-items:center;flex:none;border:1px solid var(--line)}
+.arow .pbtn{width:44px;height:44px;border-radius:50%;background:color-mix(in srgb,var(--surface) 88%,transparent);color:var(--accent);display:grid;place-items:center;flex:none;border:1px solid var(--line)}
 .arow:hover .pbtn{background:var(--teal);color:#fff;border-color:var(--accent)}
 .arow b{display:block;font-weight:600;font-size:1.02rem}
 .arow span{font-size:.86rem;color:var(--muted)}
@@ -498,7 +524,6 @@ a.tagx{text-decoration:none}
 .bn-thumb img,.bn-thumb svg{width:100%;height:100%;object-fit:cover;display:block;transition:transform .6s var(--ease)}
 .bn-thumb:hover img{transform:scale(1.04)}
 .bn-pdf{grid-template-columns:auto minmax(0,1fr) auto}
-.bn-pdf .ic app-icon{display:block;width:20px;height:20px} /* .ic>svg sizes a bare svg, not one inside <app-icon> */
 .bn-pdf-t{display:flex;flex-direction:column;min-width:0}
 .bn-pdf-t .t{overflow-wrap:anywhere}
 .bn-pdf-acts{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
@@ -554,11 +579,16 @@ html[dir=ltr] .bn-lb-prev,html[dir=rtl] .bn-lb-next{transform:scaleX(-1)}
 footer{background:var(--teal-900);color:#9FB0AD;padding:56px 0 26px;margin-top:0}
 footer .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:30px 20px}
 footer .grid>:first-child{grid-column:1/-1}
-@media(max-width:819.98px){footer{padding-top:44px}footer a{padding:7px 0}}
+@media(max-width:819.98px){footer{padding-top:44px}}
 @media(min-width:820px){footer .grid{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) minmax(0,1fr)}footer .grid>:first-child{grid-column:auto}}
 footer h4{color:#fff;font-size:.95rem;margin-bottom:14px;font-weight:600}
 footer a{color:#9FB0AD;text-decoration:none;display:block;padding:4px 0;font-size:.94rem}
 footer a:hover{color:#fff}
+/* Doc 46 C4-6: 40px-tall links on phones and any touch screen (a landscape
+   phone is 844px wide), like every other tap target. After the base
+   `footer a` rule on purpose: same specificity, so the later rule wins;
+   placed before it, the base 4px padding won and links stayed 35px. */
+@media(max-width:819.98px),(pointer:coarse){footer a{padding:9px 0}}
 footer p{font-size:.94rem;max-width:38ch}
 .foot-logo{display:flex;align-items:center;gap:12px;margin-bottom:18px}
 .foot-logo .pen{width:18px;height:58px;color:var(--sand)}
@@ -651,6 +681,9 @@ footer p{font-size:.94rem;max-width:38ch}
 .text-muted-xs{font-size:.85rem;color:var(--muted)}
 .text-sm{font-size:.9rem}
 .dl-spaced{margin:18px 0 0}
+/* Doc 46 F2: the home page keeps the channels only, side by side. */
+.home-ch{display:grid;gap:4px 28px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));margin:0}
+.home-ch dd{overflow-wrap:anywhere}
 .gap-0-34{gap:0 34px}
 .video-frame{aspect-ratio:16/9}
 .video-frame iframe{width:100%;height:100%;border:0}

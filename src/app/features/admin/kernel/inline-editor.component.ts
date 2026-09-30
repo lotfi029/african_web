@@ -7,7 +7,7 @@ import { ToastService } from '../../../shared/ui/toast/toast.service';
 import { messageFor } from '../../../core/error-messages';
 import type { ApiError } from '../../../core/interceptors/error.interceptor';
 import { buildBody, type FieldDef } from './collection-config';
-import { mdPreview } from './markdown-preview';
+import { MdFieldComponent } from './md-field.component';
 import { AssetLookupService } from './asset-lookup.service';
 import { AssetPickerComponent } from './asset-picker.component';
 import { ImgComponent } from '../../../shared/ui/img/img.component';
@@ -38,7 +38,7 @@ import { stableStringify } from '../../../core/dirty-check';
  */
 @Component({
   selector: 'app-inline-editor',
-  imports: [FormsModule, AssetPickerComponent, ImgComponent, DialogComponent],
+  imports: [FormsModule, AssetPickerComponent, ImgComponent, DialogComponent, MdFieldComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-dialog [open]="draftInput() !== null" [wide]="true" [heading]="isNew() ? dict().admin.newT : dict().admin.editT" (close)="requestClose()">
@@ -51,14 +51,14 @@ import { stableStringify } from '../../../core/dirty-check';
                 <textarea [id]="'f_' + field.name" [attr.dir]="field.dir ?? null" [ngModel]="draft()[field.name]" (ngModelChange)="set(field.name, $event)" [name]="field.name"></textarea>
               }
               @case ('markdown') {
-                <label [for]="'f_' + field.name">{{ field.label }}</label>
-                <div class="md-wrap">
-                  <div class="md-split">
-                    <textarea [id]="'f_' + field.name" dir="auto" [ngModel]="draft()[field.name]" (ngModelChange)="set(field.name, $event)" [name]="field.name"></textarea>
-                    <div class="md-prev prose" [innerHTML]="preview(field.name)"></div>
-                  </div>
-                  <div class="md-foot">{{ mdLength(field.name) }} {{ dict().libPage.count }}</div>
-                </div>
+                <app-md-field
+                  [fieldId]="'f_' + field.name"
+                  [name]="field.name"
+                  [label]="field.label"
+                  [value]="$any(draft()[field.name])"
+                  [countLabel]="dict().libPage.count"
+                  (valueChange)="set(field.name, $event)"
+                />
               }
               @case ('select') {
                 <label [for]="'f_' + field.name">{{ field.label }}{{ field.required ? ' *' : '' }}</label>
@@ -286,17 +286,6 @@ export class InlineEditorComponent {
     this.pickingField.set(null);
   }
 
-  // Plain string, deliberately not wrapped with `bypassSecurityTrustHtml` —
-  // `[innerHTML]` runs Angular's own sanitizer on a plain string binding
-  // automatically, same as the public meeting-resolutions bind
-  // (governance.component.ts) this preview is modelled on.
-  preview(fieldName: string): string {
-    return mdPreview(this.draft()[fieldName] as string);
-  }
-
-  mdLength(fieldName: string): number {
-    return String(this.draft()[fieldName] ?? '').length;
-  }
 
   submit(): void {
     if (this.submitting() || this.draftInput() === null) return;

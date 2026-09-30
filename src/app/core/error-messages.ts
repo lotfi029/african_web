@@ -24,6 +24,13 @@ export const ERROR_MESSAGES: Record<string, Record<Locale, string>> = {
   UNKNOWN_VARIABLE: { ar: 'القالب يحتوي على متغيّر غير معروف.', en: 'The template uses an unknown variable.' },
   NOT_IMPLEMENTED: { ar: 'هذه الميزة غير متاحة بعد.', en: 'This feature is not implemented yet.' },
   CONFLICT: { ar: 'هذا الإجراء يتعارض مع حالة العنصر الحالية.', en: "This action conflicts with the item's current state." },
+  // Doc 45 §B: PDF previews and cover refresh.
+  PREVIEW_NOT_PDF: { ar: 'المعاينة تُنشأ لملفات PDF فقط.', en: 'Previews are only created for PDF files.' },
+  COVER_NOT_REFRESHABLE: { ar: 'لا يمكن تحديث غلاف هذا العنصر من مصدره (يلزم رابط يوتيوب أو ساوندكلاود أو سبوتيفاي).', en: "This item's cover can't be refreshed from its source (it needs a YouTube, SoundCloud or Spotify link)." },
+  ARTWORK_UNAVAILABLE: { ar: 'تعذر جلب الصورة من المصدر؛ الغلاف لم يتغير.', en: "Couldn't fetch the image from the source; the cover is unchanged." },
+  // Doc 45 §E: licences and the settings they manage.
+  PRIMARY_REQUIRED: { ar: 'يجب أن يبقى ترخيص أساسي؛ اجعل ترخيصاً آخر أساسياً أولاً.', en: 'There must be a primary licence; make another licence primary first.' },
+  MANAGED_BY_LICENCE: { ar: 'هذه القيمة تأتي من الترخيص الأساسي؛ عدّلها من صفحة التراخيص.', en: 'This value comes from the primary licence; edit it in Licences.' },
   INTERNAL_ERROR: { ar: 'حدث خطأ في الخادم. حاول لاحقاً.', en: 'A server error occurred. Please try again later.' },
   UNKNOWN: { ar: 'حدث خطأ غير متوقع.', en: 'An unexpected error occurred.' },
 };
@@ -38,6 +45,8 @@ export const FIELD_ERROR_MESSAGES: Record<string, Record<string, Record<Locale, 
   PUBLISH_BLOCKED: {
     bodyAr: { ar: 'أضف نصًا أو مرفقًا واحدًا على الأقل قبل النشر.', en: 'Add text or at least one attachment before publishing.' },
     attachments: { ar: 'ألغِ نشر المنشور أو أضف نصًا قبل حذف آخر مرفق.', en: 'Unpublish the post or add text before removing its last attachment.' },
+    // Doc 45 §E2: a licence is published only with its document.
+    assetId: { ar: 'أرفق وثيقة الترخيص قبل النشر.', en: 'Attach the licence document before publishing.' },
   },
 };
 

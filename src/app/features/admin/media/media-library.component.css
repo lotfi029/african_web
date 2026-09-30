@@ -71,3 +71,78 @@
   font-weight: 600;
   text-align: center;
 }
+
+/* ---- doc 46 C3 ---- */
+/* A PDF card shows its first page whole, on white, like paper. */
+.pv-pdf ::ng-deep img {
+  object-fit: contain;
+  background: #fff;
+}
+/* "File missing": the original is gone from storage (integrity check). */
+.missing {
+  position: absolute;
+  top: 8px;
+  inset-inline-end: 8px;
+  background: var(--danger);
+  color: #fff;
+  font-size: 0.66rem;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 4px;
+  z-index: 1;
+}
+.is-missing {
+  border-color: var(--danger);
+}
+.ml-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+}
+.ml-filter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.ml-filter [aria-pressed='true'] {
+  background: var(--teal);
+  color: #fff;
+}
+.ml-progress {
+  margin: 0;
+  font-family: var(--fm);
+  font-size: 0.86rem;
+}
+.ml-fails {
+  flex-basis: 100%;
+  color: var(--danger);
+  font-size: 0.86rem;
+}
+.ml-used {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  padding: 8px 11px 0;
+  font-size: 0.74rem;
+}
+.ml-used b {
+  flex-basis: 100%;
+  font-weight: 600;
+}
+.ml-owner {
+  border: 0;
+  background: none;
+  padding: 0;
+  /* A tap target like any other (the harness's 40px gate). */
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  min-width: 40px;
+  color: var(--accent);
+  text-decoration: underline;
+  font: inherit;
+  cursor: pointer;
+  text-align: start;
+}

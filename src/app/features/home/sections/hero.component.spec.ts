@@ -10,7 +10,7 @@ function settings(overrides: Partial<SiteSettings> = {}): SiteSettings {
   return {
     id: '1', licenceNo: null, authority: null, foundedYear: null, heroTitle: 'T', tagline: 'L',
     ctaLabel: 'ابدأ رحلتك التعليمية', ctaUrl: null, videoTitle: null, introSourceUrl: null, introSourceType: null,
-    introEmbedUrl: null, gateTitle: null, gateLede: null, ...overrides,
+    introEmbedUrl: null, gateTitle: null, gateLede: null, location: null, donateNote: null, ...overrides,
   };
 }
 

@@ -49,6 +49,7 @@ const ADMIN_SCREENS: {
   { key: 'plans', group: 'gov', path: ['governance', 'plans'], icon: 'plan' },
   { key: 'reports', group: 'gov', path: ['governance', 'reports'], icon: 'doc' },
   { key: 'govdocs', group: 'gov', path: ['governance', 'govdocs'], icon: 'doc' },
+  { key: 'licences', group: 'gov', path: ['licences'], icon: 'shield', collection: 'licences' },
   { key: 'gate', group: 'other', path: ['gate'], icon: 'globe', collection: 'languages' },
   { key: 'media', group: 'site', path: ['media'], icon: 'image' },
   { key: 'submissions', group: 'site', path: ['submissions'], icon: 'msg' },

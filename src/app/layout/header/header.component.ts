@@ -62,12 +62,15 @@ type DropdownName = 'library' | 'governance';
               <a [routerLink]="['/', locale(), 'governance', 'reports']">{{ dict().gov.reports }}</a>
               <a [routerLink]="['/', locale(), 'governance', 'policies']">{{ dict().gov.policies }}</a>
               <a [routerLink]="['/', locale(), 'governance', 'governance']">{{ dict().gov.governance }}</a>
+              <!-- Doc 46 F1. -->
+              <a [routerLink]="['/', locale(), 'governance', 'licensing']">{{ dict().gov.licensing }}</a>
             </div>
           </div>
           <!-- docs/42 §5.4: after Governance. -->
           <a [routerLink]="['/', locale(), 'beneficiaries']">{{ dict().nav.beneficiaries }}</a>
           <a [routerLink]="['/', locale()]" fragment="about">{{ dict().nav.about }}</a>
-          <a [routerLink]="['/', locale()]" fragment="contact">{{ dict().nav.contact }}</a>
+          <!-- Doc 46 F2: a real page, not the home page's #contact anchor. -->
+          <a [routerLink]="['/', locale(), 'contact']">{{ dict().nav.contact }}</a>
         </nav>
         <div class="acts">
           <!-- docs/42 §4.4: the theme toggle, next to EN/عربي. -->
@@ -122,11 +125,13 @@ type DropdownName = 'library' | 'governance';
             <a [routerLink]="['/', locale(), 'governance', 'reports']">{{ dict().gov.reports }}</a>
             <a [routerLink]="['/', locale(), 'governance', 'policies']">{{ dict().gov.policies }}</a>
             <a [routerLink]="['/', locale(), 'governance', 'governance']">{{ dict().gov.governance }}</a>
+            <a [routerLink]="['/', locale(), 'governance', 'licensing']">{{ dict().gov.licensing }}</a>
           </div>
         </details>
         <a [routerLink]="['/', locale(), 'beneficiaries']">{{ dict().nav.beneficiaries }}</a>
         <a [routerLink]="['/', locale()]" fragment="about">{{ dict().nav.about }}</a>
-        <a [routerLink]="['/', locale()]" fragment="contact">{{ dict().nav.contact }}</a>
+        <a [routerLink]="['/', locale(), 'contact']">{{ dict().nav.contact }}</a>
+        <a [routerLink]="['/', locale(), 'donate']">{{ dict().nav.donate }}</a>
         <a class="mnav-cta" [routerLink]="['/', locale(), 'gate']">{{ dict().nav.gate }}</a>
         <app-theme-toggle class="mnav-thm" variant="row" />
       </nav>

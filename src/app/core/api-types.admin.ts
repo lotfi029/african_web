@@ -353,6 +353,39 @@ export interface AdminSiteSettings {
   gateTitleEn: string | null;
   gateLedeAr: string | null;
   gateLedeEn: string | null;
+  /** Doc 45 §E4: one object, or null for "no map". */
+  location: AdminSiteLocation | null;
+  /** Doc 45 §E5: Markdown. */
+  donateNoteAr: string | null;
+  donateNoteEn: string | null;
+  updatedAt: string;
+}
+
+export interface AdminSiteLocation {
+  lat: number;
+  lng: number;
+  /** 3–19 */
+  zoom: number;
+  labelAr: string;
+  labelEn: string | null;
+  provider: 'osm' | 'google';
+}
+
+/** `admin/licences` (doc 45 §E2). */
+export interface AdminLicence {
+  id: string;
+  titleAr: string;
+  titleEn: string | null;
+  number: string;
+  issuerAr: string | null;
+  issuerEn: string | null;
+  issuedOn: string | null;
+  expiresOn: string | null;
+  assetId: string | null;
+  isPrimary: boolean;
+  isPublished: boolean;
+  sortOrder: number;
+  createdAt: string;
   updatedAt: string;
 }
 
@@ -376,6 +409,8 @@ export interface AdminSubmission {
   amountSar: string | null;
   status: string;
   notifyStatus: 'sent' | 'failed' | 'skipped' | 'queued' | null;
+  /** Doc 45 §E3: a contact message's type; null for a donation. */
+  messageType: 'enquiry' | 'complaint' | 'suggestion' | null;
   createdAt: string;
 }
 
@@ -438,6 +473,21 @@ export interface AdminMediaAsset {
   uploadedBy: string | null;
   createdAt: string;
   updatedAt: string;
+  /** Doc 45 §B1: see MediaAsset.previewReady. */
+  previewReady: boolean;
+}
+
+/** `GET admin/media/integrity` (admin only, doc 45 §B3): assets whose file
+ * is gone from storage, and where each is used. */
+export interface AdminMediaUsage {
+  entity: string;
+  id: string;
+  label: string;
+}
+export interface AdminMediaIntegrity {
+  missingOriginals: { id: string; publicId: string; kind: 'image' | 'pdf'; originalName: string; usedBy: AdminMediaUsage[] }[];
+  missingVariants: { assetId: string; label: string }[];
+  checkedAt: string;
 }
 
 /** `audit_log` entity. `diff` is the before/after payload the kernel's

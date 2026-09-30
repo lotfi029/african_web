@@ -25,3 +25,10 @@ describe('fieldErrorsFrom', () => {
     expect(fieldErrorsFrom({ issues: [{ path: [] }, { path: [0] }] })).toEqual(new Set());
   });
 });
+
+// Doc 45 §E: a 409 that names one field (MANAGED_BY_LICENCE) marks that field.
+describe('fieldErrorsFrom with a problem `field`', () => {
+  it('adds the named field', () => {
+    expect(fieldErrorsFrom({ code: 'MANAGED_BY_LICENCE', field: 'licenceNo' })).toEqual(new Set(['licenceNo']));
+  });
+});

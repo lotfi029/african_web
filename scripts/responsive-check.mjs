@@ -98,6 +98,13 @@ const PUBLIC_ROUTES = [
   // looked up at run time, below).
   '/ar/beneficiaries',
   '/en/beneficiaries',
+  // Doc 46 F1–F3.
+  '/ar/governance/licensing',
+  '/en/governance/licensing',
+  '/ar/contact',
+  '/en/contact',
+  '/ar/donate',
+  '/en/donate',
   '/ar/__no-such-page__',
 ];
 
@@ -168,6 +175,9 @@ const ADMIN_ROUTES = [
   '/admin/governance/reports',
   '/admin/governance/govdocs',
   '/admin/beneficiaries',
+  // Doc 46 F4.
+  '/admin/licences',
+  '/admin/submissions?type=complaint',
   // docs/42 Phase 5: the Beneficiaries editor, on an existing post so the
   // attachments panel renders inside it.
   { path: '/admin/beneficiaries', label: 'beneficiaries-editor', open: '.adm-main .panel button.btn-quiet.xs:not([aria-label]):visible', waitFor: '.modal.open app-adm-attachments .adm-att' },
@@ -262,7 +272,8 @@ function collectOverflow() {
 // CMS-authored `.prose` blocks (governance meeting resolutions, news
 // bodies — real anchors, but prose text links were never meant to be
 // thumb-sized), and footer links (a deliberately dense link list, plan
-// 39's own footer item is about link *columns*, not target size).
+// 39's own footer item is about link *columns*, not target size; their
+// height alone is checked by collectShortFooterLinks).
 function collectUndersizedTargets() {
   // Inlined rather than closing over the module-level `MIN_TAP`:
   // `page.evaluate` serializes this function's source and runs it in the
@@ -359,6 +370,38 @@ function collectNavRowsOutside() {
   check(nav, nav.querySelectorAll('.sidenav-filter-input'));
   const scroller = nav.querySelector('.nv-scroll');
   if (scroller) check(scroller, scroller.querySelectorAll('.sidenav-grp-btn, .nv-link'));
+  return bad.slice(0, 15);
+}
+
+// In-page, every size: no visible <img> that the browser tried to load and
+// got nothing back from (doc 46 C1 — the broken-image icon or bare alt text
+// production showed for fixture rows whose files are gone). `currentSrc`
+// set means it actually started; a lazy image below the fold that hasn't
+// started yet can report `complete` with a zero width and is not a failure.
+function collectBrokenImages() {
+  const bad = [];
+  for (const img of document.querySelectorAll('img')) {
+    if (typeof img.checkVisibility === 'function' && !img.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) continue;
+    if (img.currentSrc && img.complete && img.naturalWidth === 0) {
+      bad.push(`${img.currentSrc.replace(location.origin, '')} alt="${(img.alt || '').slice(0, 30)}"`);
+    }
+  }
+  return bad.slice(0, 15);
+}
+
+// In-page, touch sizes only: footer column links under 40px tall (doc 48).
+// collectUndersizedTargets skips the whole footer, which let a cascade-order
+// bug keep these at 35px unnoticed. Height only: they are full-width text
+// links, so their width is the column's, not a tap-target concern.
+function collectShortFooterLinks() {
+  const MIN_TAP = 40;
+  const bad = [];
+  for (const a of document.querySelectorAll('footer .grid a[href]')) {
+    if (typeof a.checkVisibility === 'function' && !a.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) continue;
+    const rect = a.getBoundingClientRect();
+    if (rect.width === 0 || rect.height === 0) continue;
+    if (rect.height < MIN_TAP) bad.push(`a "${(a.textContent || a.getAttribute('aria-label') || '').trim().slice(0, 30)}" ${Math.round(rect.height * 10) / 10}px tall`);
+  }
   return bad.slice(0, 15);
 }
 
@@ -590,6 +633,10 @@ async function checkRoute(context, area, route, viewport, theme) {
       if (undersized.length) {
         failures.push({ type: 'tap-target', items: undersized });
       }
+      const shortFooter = await page.evaluate(collectShortFooterLinks);
+      if (shortFooter.length) {
+        failures.push({ type: 'footer-link', items: shortFooter });
+      }
       const smallFonts = await page.evaluate(collectSmallInputFonts);
       if (smallFonts.length) {
         failures.push({ type: 'input-font', items: smallFonts });
@@ -598,6 +645,9 @@ async function checkRoute(context, area, route, viewport, theme) {
 
     const lowContrast = await page.evaluate(collectLowContrast);
     if (lowContrast.length) failures.push({ type: 'contrast', items: lowContrast });
+
+    const broken = await page.evaluate(collectBrokenImages);
+    if (broken.length) failures.push({ type: 'broken-img', items: broken });
 
     const missingNav = await page.evaluate(collectMissingNav, area);
     if (missingNav) failures.push({ type: 'no-nav', message: missingNav });
@@ -685,6 +735,9 @@ function logResult(result) {
     } else if (f.type === 'tap-target') {
       console.log(`         ${f.items.length} undersized target(s) (<${MIN_TAP}x${MIN_TAP}):`);
       for (const t of f.items) console.log(`           - ${t}`);
+    } else if (f.type === 'footer-link') {
+      console.log(`         ${f.items.length} footer link(s) under ${MIN_TAP}px tall:`);
+      for (const t of f.items) console.log(`           - ${t}`);
     } else if (f.type === 'input-font') {
       console.log(`         ${f.items.length} text field(s) under ${MIN_INPUT_FONT}px (iOS zooms in on focus):`);
       for (const t of f.items) console.log(`           - ${t}`);
@@ -696,6 +749,9 @@ function logResult(result) {
       for (const t of f.items) console.log(`           - ${t}`);
     } else if (f.type === 'nav-rows') {
       console.log(`         ${f.items.length} admin nav row(s) outside the nav's content box:`);
+      for (const t of f.items) console.log(`           - ${t}`);
+    } else if (f.type === 'broken-img') {
+      console.log(`         ${f.items.length} broken image(s) (loaded nothing):`);
       for (const t of f.items) console.log(`           - ${t}`);
     } else if (f.type === 'no-nav') {
       console.log(`         no navigation on screen: ${f.message}`);
@@ -820,10 +876,12 @@ async function main() {
     totalChecks: results.length,
     overflowFailures: countByType(results, 'overflow'),
     tapTargetFailures: countByType(results, 'tap-target'),
+    footerLinkFailures: countByType(results, 'footer-link'),
     inputFontFailures: countByType(results, 'input-font'),
     headerHitFailures: countByType(results, 'header-hit'),
     noNavFailures: countByType(results, 'no-nav'),
     contrastFailures: countByType(results, 'contrast'),
+    brokenImageFailures: countByType(results, 'broken-img'),
     themeInitFailures,
     hitTestFailures: countByType(results, 'hit-test'),
     navRowFailures: countByType(results, 'nav-rows'),
@@ -836,10 +894,12 @@ async function main() {
 
   console.log(`\nOverflow failures: ${summary.overflowFailures}`);
   console.log(`Undersized tap targets (touch sizes): ${summary.tapTargetFailures}`);
+  console.log(`Footer links under ${MIN_TAP}px tall (touch sizes): ${summary.footerLinkFailures}`);
   console.log(`Text fields under ${MIN_INPUT_FONT}px (touch sizes): ${summary.inputFontFailures}`);
   console.log(`Elements under the sticky header/bar: ${summary.headerHitFailures}`);
   console.log(`Pages with no navigation on screen: ${summary.noNavFailures}`);
   console.log(`Pages with text under WCAG AA contrast: ${summary.contrastFailures}`);
+  console.log(`Pages with a broken image: ${summary.brokenImageFailures}`);
   if (summary.ranPublic) console.log(`Wrong theme on first paint: ${themeInitFailures.length}`);
   if (summary.ranAdmin) console.log(`Covered side-nav controls (admin 1280px, scrolled): ${summary.hitTestFailures}`);
   if (summary.ranAdmin) console.log(`Admin nav rows outside the nav (desktop): ${summary.navRowFailures}`);
