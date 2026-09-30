@@ -272,7 +272,8 @@ function collectOverflow() {
 // CMS-authored `.prose` blocks (governance meeting resolutions, news
 // bodies — real anchors, but prose text links were never meant to be
 // thumb-sized), and footer links (a deliberately dense link list, plan
-// 39's own footer item is about link *columns*, not target size).
+// 39's own footer item is about link *columns*, not target size; their
+// height alone is checked by collectShortFooterLinks).
 function collectUndersizedTargets() {
   // Inlined rather than closing over the module-level `MIN_TAP`:
   // `page.evaluate` serializes this function's source and runs it in the
@@ -353,6 +354,22 @@ function collectBrokenImages() {
     if (img.currentSrc && img.complete && img.naturalWidth === 0) {
       bad.push(`${img.currentSrc.replace(location.origin, '')} alt="${(img.alt || '').slice(0, 30)}"`);
     }
+  }
+  return bad.slice(0, 15);
+}
+
+// In-page, touch sizes only: footer column links under 40px tall (doc 48).
+// collectUndersizedTargets skips the whole footer, which let a cascade-order
+// bug keep these at 35px unnoticed. Height only: they are full-width text
+// links, so their width is the column's, not a tap-target concern.
+function collectShortFooterLinks() {
+  const MIN_TAP = 40;
+  const bad = [];
+  for (const a of document.querySelectorAll('footer .grid a[href]')) {
+    if (typeof a.checkVisibility === 'function' && !a.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) continue;
+    const rect = a.getBoundingClientRect();
+    if (rect.width === 0 || rect.height === 0) continue;
+    if (rect.height < MIN_TAP) bad.push(`a "${(a.textContent || a.getAttribute('aria-label') || '').trim().slice(0, 30)}" ${Math.round(rect.height * 10) / 10}px tall`);
   }
   return bad.slice(0, 15);
 }
@@ -585,6 +602,10 @@ async function checkRoute(context, area, route, viewport, theme) {
       if (undersized.length) {
         failures.push({ type: 'tap-target', items: undersized });
       }
+      const shortFooter = await page.evaluate(collectShortFooterLinks);
+      if (shortFooter.length) {
+        failures.push({ type: 'footer-link', items: shortFooter });
+      }
       const smallFonts = await page.evaluate(collectSmallInputFonts);
       if (smallFonts.length) {
         failures.push({ type: 'input-font', items: smallFonts });
@@ -677,6 +698,9 @@ function logResult(result) {
       for (const o of f.offenders) console.log(`           - ${o}`);
     } else if (f.type === 'tap-target') {
       console.log(`         ${f.items.length} undersized target(s) (<${MIN_TAP}x${MIN_TAP}):`);
+      for (const t of f.items) console.log(`           - ${t}`);
+    } else if (f.type === 'footer-link') {
+      console.log(`         ${f.items.length} footer link(s) under ${MIN_TAP}px tall:`);
       for (const t of f.items) console.log(`           - ${t}`);
     } else if (f.type === 'input-font') {
       console.log(`         ${f.items.length} text field(s) under ${MIN_INPUT_FONT}px (iOS zooms in on focus):`);
@@ -813,6 +837,7 @@ async function main() {
     totalChecks: results.length,
     overflowFailures: countByType(results, 'overflow'),
     tapTargetFailures: countByType(results, 'tap-target'),
+    footerLinkFailures: countByType(results, 'footer-link'),
     inputFontFailures: countByType(results, 'input-font'),
     headerHitFailures: countByType(results, 'header-hit'),
     noNavFailures: countByType(results, 'no-nav'),
@@ -829,6 +854,7 @@ async function main() {
 
   console.log(`\nOverflow failures: ${summary.overflowFailures}`);
   console.log(`Undersized tap targets (touch sizes): ${summary.tapTargetFailures}`);
+  console.log(`Footer links under ${MIN_TAP}px tall (touch sizes): ${summary.footerLinkFailures}`);
   console.log(`Text fields under ${MIN_INPUT_FONT}px (touch sizes): ${summary.inputFontFailures}`);
   console.log(`Elements under the sticky header/bar: ${summary.headerHitFailures}`);
   console.log(`Pages with no navigation on screen: ${summary.noNavFailures}`);
