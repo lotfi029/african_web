@@ -331,6 +331,22 @@ function collectCoveredGroupToggles() {
   return { count: controls.length, covered };
 }
 
+// In-page, every size: no visible <img> that the browser tried to load and
+// got nothing back from (doc 46 C1 — the broken-image icon or bare alt text
+// production showed for fixture rows whose files are gone). `currentSrc`
+// set means it actually started; a lazy image below the fold that hasn't
+// started yet can report `complete` with a zero width and is not a failure.
+function collectBrokenImages() {
+  const bad = [];
+  for (const img of document.querySelectorAll('img')) {
+    if (typeof img.checkVisibility === 'function' && !img.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) continue;
+    if (img.currentSrc && img.complete && img.naturalWidth === 0) {
+      bad.push(`${img.currentSrc.replace(location.origin, '')} alt="${(img.alt || '').slice(0, 30)}"`);
+    }
+  }
+  return bad.slice(0, 15);
+}
+
 // In-page, touch sizes only: text fields under 16px. iOS Safari zooms the
 // whole page into a focused field whose font is smaller, and doesn't zoom
 // back out (docs/42 Phase 3 — the admin nav filter and the markdown editor
@@ -568,6 +584,9 @@ async function checkRoute(context, area, route, viewport, theme) {
     const lowContrast = await page.evaluate(collectLowContrast);
     if (lowContrast.length) failures.push({ type: 'contrast', items: lowContrast });
 
+    const broken = await page.evaluate(collectBrokenImages);
+    if (broken.length) failures.push({ type: 'broken-img', items: broken });
+
     const missingNav = await page.evaluate(collectMissingNav, area);
     if (missingNav) failures.push({ type: 'no-nav', message: missingNav });
 
@@ -657,6 +676,9 @@ function logResult(result) {
       for (const t of f.items) console.log(`           - ${t}`);
     } else if (f.type === 'contrast') {
       console.log(`         ${f.items.length} text pair(s) under WCAG AA:`);
+      for (const t of f.items) console.log(`           - ${t}`);
+    } else if (f.type === 'broken-img') {
+      console.log(`         ${f.items.length} broken image(s) (loaded nothing):`);
       for (const t of f.items) console.log(`           - ${t}`);
     } else if (f.type === 'no-nav') {
       console.log(`         no navigation on screen: ${f.message}`);
@@ -785,6 +807,7 @@ async function main() {
     headerHitFailures: countByType(results, 'header-hit'),
     noNavFailures: countByType(results, 'no-nav'),
     contrastFailures: countByType(results, 'contrast'),
+    brokenImageFailures: countByType(results, 'broken-img'),
     themeInitFailures,
     hitTestFailures: countByType(results, 'hit-test'),
     authFailures: countByType(results, 'auth'),
@@ -800,6 +823,7 @@ async function main() {
   console.log(`Elements under the sticky header/bar: ${summary.headerHitFailures}`);
   console.log(`Pages with no navigation on screen: ${summary.noNavFailures}`);
   console.log(`Pages with text under WCAG AA contrast: ${summary.contrastFailures}`);
+  console.log(`Pages with a broken image: ${summary.brokenImageFailures}`);
   if (summary.ranPublic) console.log(`Wrong theme on first paint: ${themeInitFailures.length}`);
   if (summary.ranAdmin) console.log(`Covered side-nav controls (admin 1280px, scrolled): ${summary.hitTestFailures}`);
   if (summary.authFailures) console.log(`Auth failures (ADMIN_STATE expired?): ${summary.authFailures}`);

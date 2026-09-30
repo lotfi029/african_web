@@ -59,6 +59,21 @@ export function socialIconFor(label: string, url: string | null | undefined): st
   return LABEL_PATTERNS.find(([re]) => re.test(label))?.[1] ?? 'link';
 }
 
+/**
+ * Doc 46 C4-4: two channel rows holding the same number printed it twice.
+ * Keeps the first of each `type + value` (spaces and case ignored, so
+ * "056 168 0733" and "0561680733" count as one).
+ */
+export function dedupeChannels(channels: Channel[]): Channel[] {
+  const seen = new Set<string>();
+  return channels.filter((c) => {
+    const key = `${c.type}|${(c.value ?? c.label ?? '').replace(/\s+/g, '').toLowerCase()}`;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
 @Component({
   selector: 'app-footer',
   imports: [RouterLink, LogoComponent],
@@ -210,7 +225,7 @@ export class FooterComponent {
   // and the footer. Only `social` ever reached the footer; a phone,
   // WhatsApp or email channel never did. Mirrors contact.component.ts's
   // existing `nonSocialChannels()`.
-  readonly nonSocialChannels = computed(() => (this.home()?.channels ?? []).filter((c) => c.type !== 'social'));
+  readonly nonSocialChannels = computed(() => dedupeChannels((this.home()?.channels ?? []).filter((c) => c.type !== 'social')));
 
   socialIcon(channel: Channel): string {
     return socialIconFor(channel.label, channel.url);

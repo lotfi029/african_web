@@ -133,7 +133,7 @@ const LIMIT = 24;
                   allowfullscreen
                 ></iframe>
               } @else if (item.coverAsset; as cover) {
-                <app-img [publicId]="cover.publicId" [alt]="cover.alt ?? item.title" [width]="cover.widthPx" [height]="cover.heightPx" />
+                <app-img [publicId]="cover.publicId" [alt]="cover.alt ?? item.title" [width]="cover.widthPx" [height]="cover.heightPx" [kind]="item.type" />
               } @else {
                 <p class="note">{{ dict().libPage.proto }}</p>
               }

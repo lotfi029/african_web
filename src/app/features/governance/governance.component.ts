@@ -77,7 +77,7 @@ type Loaded =
                 <div class="people">
                   @for (m of d.members; track m.id) {
                     <div class="person">
-                      <span class="av"><app-img [publicId]="m.photoAsset?.publicId" [alt]="m.photoAsset?.alt ?? m.name" [width]="m.photoAsset?.widthPx ?? null" [height]="m.photoAsset?.heightPx ?? null" sizes="46px" /></span>
+                      <span class="av"><app-img [publicId]="m.photoAsset?.publicId" [alt]="m.photoAsset?.alt ?? m.name" [width]="m.photoAsset?.widthPx ?? null" [height]="m.photoAsset?.heightPx ?? null" sizes="46px" kind="person" /></span>
                       <span>
                         <b>{{ m.name }}</b>
                         <span>{{ m.role }}</span>
