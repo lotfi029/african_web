@@ -10,7 +10,8 @@ import { formatItemCount } from '../../../core/count-format';
 import type { ApiError } from '../../../core/interceptors/error.interceptor';
 import { DialogComponent } from '../../../shared/ui/dialog/dialog.component';
 import { ImgComponent } from '../../../shared/ui/img/img.component';
-import { swapSortOrder, type ColumnDef, type KernelRow, type ThumbnailDef } from './collection-config';
+import { NgTemplateOutlet } from '@angular/common';
+import { swapSortOrder, type ColumnDef, type KernelRow, type RowActionDef, type ThumbnailDef } from './collection-config';
 
 /**
  * The generic list view every B4 screen's config drives (plan B3): a real
@@ -29,7 +30,7 @@ import { swapSortOrder, type ColumnDef, type KernelRow, type ThumbnailDef } from
  */
 @Component({
   selector: 'app-collection-table',
-  imports: [DialogComponent, ImgComponent],
+  imports: [DialogComponent, ImgComponent, NgTemplateOutlet],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './collection-table.component.css',
   template: `
@@ -91,6 +92,9 @@ import { swapSortOrder, type ColumnDef, type KernelRow, type ThumbnailDef } from
               @for (col of columns(); track col.label) {
                 <td [class.mono]="col.mono">
                   {{ col.value(row) }}
+                  @if (col.badge?.(row); as badge) {
+                    <span class="adm-badge">{{ badge }}</span>
+                  }
                   @if (col.isPrimary && col.secondary?.(row); as secondary) {
                     <br />
                     <span class="fs-80 muted">{{ secondary }}</span>
@@ -118,8 +122,9 @@ import { swapSortOrder, type ColumnDef, type KernelRow, type ThumbnailDef } from
                     <button type="button" class="btn btn-quiet xs" [disabled]="filterActive() || i === 0" (click)="move(row, -1)" [attr.aria-label]="dict().admin.moveUp">↑</button>
                     <button type="button" class="btn btn-quiet xs" [disabled]="filterActive() || i === visibleRows().length - 1" (click)="move(row, 1)" [attr.aria-label]="dict().admin.moveDown">↓</button>
                   }
+                  <ng-container *ngTemplateOutlet="extraActions; context: { $implicit: row }" />
                   <button type="button" class="btn btn-quiet xs" (click)="edit.emit(row)">{{ dict().admin.edit }}</button>
-                  <button type="button" class="btn btn-danger xs" (click)="askDelete(row)">{{ dict().admin.del }}</button>
+                  <button type="button" class="btn btn-danger xs" [disabled]="!!deleteBlocked()?.(row)" [attr.title]="deleteBlocked()?.(row) ?? null" (click)="askDelete(row)">{{ dict().admin.del }}</button>
                 </div>
               </td>
             </tr>
@@ -162,6 +167,9 @@ import { swapSortOrder, type ColumnDef, type KernelRow, type ThumbnailDef } from
             <div class="rc-field">
               <span class="rc-label">{{ col.label }}:</span>
               <span class="rc-value" [class.mono]="col.mono">{{ col.value(row) }}</span>
+              @if (col.badge?.(row); as badge) {
+                <span class="adm-badge">{{ badge }}</span>
+              }
             </div>
           }
           <div class="rc-foot">
@@ -172,8 +180,9 @@ import { swapSortOrder, type ColumnDef, type KernelRow, type ThumbnailDef } from
               </div>
             }
             <div class="acts">
+              <ng-container *ngTemplateOutlet="extraActions; context: { $implicit: row }" />
               <button type="button" class="btn btn-quiet xs" (click)="edit.emit(row)">{{ dict().admin.edit }}</button>
-              <button type="button" class="btn btn-danger xs" (click)="askDelete(row)">{{ dict().admin.del }}</button>
+              <button type="button" class="btn btn-danger xs" [disabled]="!!deleteBlocked()?.(row)" [attr.title]="deleteBlocked()?.(row) ?? null" (click)="askDelete(row)">{{ dict().admin.del }}</button>
             </div>
           </div>
         </div>
@@ -182,6 +191,14 @@ import { swapSortOrder, type ColumnDef, type KernelRow, type ThumbnailDef } from
         <p class="muted">{{ dict().admin.nothing }}</p>
       }
     </div>
+
+    <ng-template #extraActions let-row>
+      @for (a of rowActions(); track a.label) {
+        @if (!a.hidden?.(row)) {
+          <button type="button" class="btn btn-quiet xs" [disabled]="!!a.disabled?.(row)" [attr.title]="a.hint?.(row) ?? null" (click)="a.run(row)">{{ a.label }}</button>
+        }
+      }
+    </ng-template>
 
     <app-dialog [open]="confirmTarget() !== null" [heading]="dict().admin.confirmT" (close)="confirmTarget.set(null)">
       <p>{{ dict().admin.confirmP }}</p>
@@ -219,6 +236,11 @@ export class CollectionTableComponent<T extends KernelRow> {
    * just gets a plain count with no truncation note (correct for every
    * collection nowhere near 100 rows, which is most of them today). */
   readonly total = input<number | undefined>(undefined);
+  /** Doc 46 F4: extra row buttons before Edit. None by default. */
+  readonly rowActions = input<RowActionDef<T>[]>([]);
+  /** Doc 46 F4: returns why a row can't be deleted (Delete is then
+   * disabled with that tooltip), or null. Null input: every row deletable. */
+  readonly deleteBlocked = input<((row: T) => string | null) | null>(null);
 
   readonly edit = output<T>();
   readonly changed = output<void>();

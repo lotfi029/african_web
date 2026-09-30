@@ -94,6 +94,8 @@
 .btn svg{width:18px;height:18px;flex:none}
 .btn.sm svg,.btn.xs svg{width:15px;height:15px}
 .acts .btn{white-space:nowrap}
+.hdr-donate{min-height:44px}
+@media(max-width:999.98px){.hdr-donate{display:none}}
 .ic>svg,.ico>svg,.lg>svg,.av>svg,.pbtn>svg,.play>span>svg,.play-o>span>svg{width:100%;height:100%;display:block}
 .pbtn>svg,.play>span>svg,.play-o>span>svg{width:22px;height:22px}
 .card>span>svg{width:100%;height:100%;display:block}
@@ -253,6 +255,8 @@ html[dir=rtl] .card.link:hover .go-i{transform:scaleX(-1) translateX(4px)}
 .soc a img{width:100%;height:100%;object-fit:cover}
 .soc.dark a{border-color:rgba(255,255,255,.2);color:#fff}
 .soc.dark a:hover{background:var(--sand);color:var(--teal-900);border-color:var(--sand)}
+/* Doc 46 F2: the contact page's round 44px social buttons. */
+.soc.round a{width:44px;height:44px;border-radius:50%}
 
 /* ===== forms ===== */
 .form{display:grid;gap:18px}
@@ -675,6 +679,9 @@ footer p{font-size:.94rem;max-width:38ch}
 .text-muted-xs{font-size:.85rem;color:var(--muted)}
 .text-sm{font-size:.9rem}
 .dl-spaced{margin:18px 0 0}
+/* Doc 46 F2: the home page keeps the channels only, side by side. */
+.home-ch{display:grid;gap:4px 28px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));margin:0}
+.home-ch dd{overflow-wrap:anywhere}
 .gap-0-34{gap:0 34px}
 .video-frame{aspect-ratio:16/9}
 .video-frame iframe{width:100%;height:100%;border:0}

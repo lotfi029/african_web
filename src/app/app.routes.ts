@@ -92,6 +92,20 @@ export const routes: Routes = [
         resolve: { result: beneficiaryPostResolver },
         loadComponent: () => import('./features/beneficiaries/beneficiary-post.component').then((m) => m.BeneficiaryPostComponent),
       },
+      // Doc 46 F1–F3. Licensing sits before both governance routes: as a
+      // one-segment path, `governance/:sub` would otherwise capture it.
+      {
+        path: 'governance/licensing',
+        loadComponent: () => import('./features/governance/licensing/licensing.component').then((m) => m.LicensingComponent),
+      },
+      {
+        path: 'contact',
+        loadComponent: () => import('./features/contact/contact-page.component').then((m) => m.ContactPageComponent),
+      },
+      {
+        path: 'donate',
+        loadComponent: () => import('./features/donate/donate.component').then((m) => m.DonateComponent),
+      },
       {
         path: 'governance/:sub/:id',
         loadComponent: () => import('./features/governance/governance.component').then((m) => m.GovernanceComponent),

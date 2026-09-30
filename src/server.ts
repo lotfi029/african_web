@@ -221,7 +221,9 @@ app.use(
       useDefaults: false,
       directives: {
         'default-src': ["'self'"],
-        'frame-src': ['https://www.youtube-nocookie.com', 'https://w.soundcloud.com', 'https://open.spotify.com'],
+        // Doc 46 F2: plus the contact page's map, OpenStreetMap or Google. The
+        // map URL is built from numbers only (core/map-embed.ts).
+        'frame-src': ['https://www.youtube-nocookie.com', 'https://w.soundcloud.com', 'https://open.spotify.com', 'https://www.openstreetmap.org', 'https://www.google.com'],
         'img-src': ["'self'", 'data:'],
         'connect-src': ["'self'"],
         'object-src': ["'none'"],
@@ -483,6 +485,10 @@ const STATIC_ROUTES = [
   'governance/policies',
   'governance/governance',
   'beneficiaries',
+  // Doc 46 F1–F3.
+  'governance/licensing',
+  'contact',
+  'donate',
 ];
 
 // One value per process, not per request: there is no per-page revision

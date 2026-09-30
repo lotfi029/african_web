@@ -26,7 +26,10 @@ export type GovSlug =
   | 'plans'
   | 'reports'
   | 'policies'
-  | 'governance';
+  | 'governance'
+  // Doc 46 F1: its own page (features/governance/licensing), routed before
+  // `governance/:sub`, so it never reaches the governance page's data loading.
+  | 'licensing';
 
 export interface GovNavEntry {
   slug: GovSlug;
@@ -42,6 +45,7 @@ export const GOVERNANCE_PAGES: GovNavEntry[] = [
   { slug: 'reports', group: 'docs' },
   { slug: 'policies', group: 'docs' },
   { slug: 'governance', group: 'docs' },
+  { slug: 'licensing', group: 'docs' },
 ];
 
 export const MEMBER_BODY_SLUGS: Record<string, 'assembly' | 'board'> = {

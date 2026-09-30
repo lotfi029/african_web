@@ -5,7 +5,8 @@ import { map } from 'rxjs';
 import { LocaleService } from '../../core/locale.service';
 import { ApiService } from '../../core/api.service';
 import { SeoService } from '../../core/seo.service';
-import { GOVERNANCE_PAGES, MEMBER_BODY_SLUGS, MEETING_BODY_SLUGS, DOCUMENT_CATEGORY_SLUGS, type GovSlug } from '../../core/nav-data';
+import { MEMBER_BODY_SLUGS, MEETING_BODY_SLUGS, DOCUMENT_CATEGORY_SLUGS, type GovSlug } from '../../core/nav-data';
+import { governanceSideNav } from './governance-nav';
 import { EmptyStateComponent } from '../../shared/ui/empty-state/empty-state.component';
 import { SideNavComponent, type SideNavEntry } from '../../shared/ui/side-nav/side-nav.component';
 import { DocThumbComponent } from '../../shared/ui/doc-thumb/doc-thumb.component';
@@ -263,28 +264,7 @@ export class GovernanceComponent {
   // — /home's governance summary supplies all eight counts these pages
   // need (four document categories, two member bodies, two meeting
   // bodies), matching GOVERNANCE_PAGES's eight slugs exactly.
-  readonly sideNavEntries = computed<SideNavEntry[]>(() => {
-    const dict = this.dict();
-    const locale = this.locale();
-    const gov = this.home()?.governance;
-    let lastGroup: string | undefined;
-    return GOVERNANCE_PAGES.map((page) => {
-      const groupLabel =
-        page.group !== lastGroup ? (page.group === 'members' ? dict.govGroups.members : page.group === 'meetings' ? dict.govGroups.meetings : dict.govGroups.docs) : undefined;
-      lastGroup = page.group;
-      return { routerLink: ['/', locale, 'governance', page.slug], label: dict.gov[page.slug], group: groupLabel, count: this.countFor(page.slug, gov) };
-    });
-  });
-
-  private countFor(slug: GovSlug, gov: HomePayload['governance'] | undefined): number | undefined {
-    if (!gov) return undefined; // /home not resolved yet — badge stays hidden rather than showing a stale 0
-    const memberBody = MEMBER_BODY_SLUGS[slug];
-    if (memberBody) return gov.members[memberBody];
-    const meetingBody = MEETING_BODY_SLUGS[slug];
-    if (meetingBody) return gov.meetings[meetingBody];
-    if (DOCUMENT_CATEGORY_SLUGS.has(slug)) return gov.documents.byCategory[slug as GovDocCategorySlug] ?? 0;
-    return undefined;
-  }
+  readonly sideNavEntries = computed<SideNavEntry[]>(() => governanceSideNav(this.dict(), this.locale(), this.home()?.governance));
 
   constructor() {
     effect(() => {

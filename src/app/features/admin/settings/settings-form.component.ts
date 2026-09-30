@@ -11,7 +11,10 @@ import { stableStringify } from '../../../core/dirty-check';
 import { fieldErrorsFrom } from '../../../core/api-field-errors';
 import { SaveBarComponent } from '../../../shared/ui/save-bar/save-bar.component';
 import type { ApiError } from '../../../core/interceptors/error.interceptor';
-import type { AdminSiteSettings } from '../../../core/api-types.admin';
+import type { AdminLicence, AdminSiteLocation, AdminSiteSettings, PagedResult } from '../../../core/api-types.admin';
+import { RouterLink } from '@angular/router';
+import { MdFieldComponent } from '../kernel/md-field.component';
+import { LocationCardComponent, type LocationChange } from './location-card.component';
 import type { FieldDef } from '../kernel/collection-config';
 
 type Section = 'hero' | 'gate' | 'general';
@@ -36,7 +39,7 @@ type Section = 'hero' | 'gate' | 'general';
  */
 @Component({
   selector: 'app-admin-settings-form',
-  imports: [FormsModule, SaveBarComponent],
+  imports: [FormsModule, SaveBarComponent, RouterLink, MdFieldComponent, LocationCardComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="adm-h">
@@ -51,7 +54,11 @@ type Section = 'hero' | 'gate' | 'general';
           @for (field of fields(); track field.name) {
             <div class="field" [class.full]="field.full">
               <label [for]="'s_' + field.name">{{ field.label }}</label>
-              @if (field.kind === 'textarea') {
+              @if (managed(field.name)) {
+                <!-- Doc 46 F4: follows the primary licence; still sent unchanged on save. -->
+                <input [id]="'s_' + field.name" type="text" [value]="draft()[field.name] ?? '—'" disabled [attr.dir]="field.dir ?? null" [attr.aria-describedby]="'s_' + field.name + '_m'" />
+                <span class="hint" [id]="'s_' + field.name + '_m'">{{ dict().admin.f46.managed }} · <a routerLink="/admin/licences">{{ dict().admin.f46.managedLink }}</a></span>
+              } @else if (field.kind === 'textarea') {
                 <textarea [id]="'s_' + field.name" [attr.dir]="field.dir ?? null" [ngModel]="draft()[field.name]" (ngModelChange)="set(field.name, $event)" [name]="field.name"></textarea>
               } @else if (field.kind === 'readonly') {
                 <input type="text" [value]="draft()[field.name] ?? '—'" disabled dir="ltr" />
@@ -62,8 +69,22 @@ type Section = 'hero' | 'gate' | 'general';
                 <span class="hint">{{ field.hint }}</span>
               }
               @if (fieldErrors().has(field.name)) {
-                <span class="field-error">{{ dict().admin.invalidField }}</span>
+                <span class="field-error">{{ fieldMessages()[field.name] ?? dict().admin.invalidField }}</span>
               }
+            </div>
+          }
+          @if (section() === 'general') {
+            <div class="full">
+              <app-location-card [value]="loadedLocation()" (changed)="onLocation($event)" />
+              @if (fieldErrors().has('location')) {
+                <span class="field-error">{{ fieldMessages()['location'] ?? dict().admin.invalidField }}</span>
+              }
+            </div>
+            <div class="field full">
+              <app-md-field fieldId="s_donateNoteAr" name="donateNoteAr" [label]="dict().admin.f46.donateAr" [value]="$any(draft()['donateNoteAr'])" [countLabel]="dict().libPage.count" (valueChange)="set('donateNoteAr', $event)" />
+            </div>
+            <div class="field full">
+              <app-md-field fieldId="s_donateNoteEn" name="donateNoteEn" [label]="dict().admin.f46.donateEn" [value]="$any(draft()['donateNoteEn'])" [countLabel]="dict().libPage.count" (valueChange)="set('donateNoteEn', $event)" />
             </div>
           }
           @if (dirty()) {
@@ -94,6 +115,24 @@ export class AdminSettingsFormComponent {
   readonly draft = signal<Record<string, unknown>>({});
   readonly submitting = signal(false);
   readonly fieldErrors = signal<ReadonlySet<string>>(new Set());
+  /** A problem's own message for the field it names (e.g. MANAGED_BY_LICENCE). */
+  readonly fieldMessages = signal<Record<string, string>>({});
+
+  /** Doc 46 F4: once a primary licence exists, these follow it. */
+  private static readonly MANAGED = new Set(['licenceNo', 'authorityAr', 'authorityEn']);
+  readonly hasPrimaryLicence = signal(false);
+  /** What the location card starts from (the loaded value, not the draft). */
+  readonly loadedLocation = signal<AdminSiteLocation | null>(null);
+  private readonly locationValid = signal(true);
+
+  managed(name: string): boolean {
+    return this.hasPrimaryLicence() && AdminSettingsFormComponent.MANAGED.has(name);
+  }
+
+  onLocation(change: LocationChange): void {
+    this.locationValid.set(change.valid);
+    if (change.valid) this.set('location', change.value);
+  }
 
   // C5 (docs/39 P2 item 13): `null` means "nothing loaded to compare
   // against yet" -- dirty() is false in that state rather than comparing
@@ -150,6 +189,10 @@ export class AdminSettingsFormComponent {
 
   constructor() {
     this.load();
+    this.api
+      .list<PagedResult<AdminLicence>>('licences', { limit: 100 })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({ next: (res) => this.hasPrimaryLicence.set(res.data.some((l) => l.isPrimary)), error: () => this.hasPrimaryLicence.set(false) });
   }
 
   private load(): void {
@@ -159,6 +202,9 @@ export class AdminSettingsFormComponent {
       .subscribe((res) => {
         this.draft.set({ ...res });
         this.snapshot.set(stableStringify(res));
+        this.loadedLocation.set(res.location ?? null);
+        this.locationValid.set(true);
+        this.fieldMessages.set({});
         // A fresh load (including via revert()) supersedes any error from
         // a previous submit -- found live on mail-settings.component.ts's
         // identical revert() path (same fix applied there).
@@ -182,10 +228,20 @@ export class AdminSettingsFormComponent {
   submit(): void {
     if (this.submitting()) return;
     this.fieldErrors.set(new Set());
+    this.fieldMessages.set({});
     const body: Record<string, unknown> = {};
     for (const field of this.fields()) {
       if (field.kind === 'readonly') continue;
       body[field.name] = this.draft()[field.name] || null;
+    }
+    if (this.section() === 'general') {
+      if (!this.locationValid()) {
+        this.toast.show(this.dict().admin.f46.mapInvalid, true);
+        return;
+      }
+      body['location'] = this.draft()['location'] ?? null;
+      body['donateNoteAr'] = this.draft()['donateNoteAr'] || null;
+      body['donateNoteEn'] = this.draft()['donateNoteEn'] || null;
     }
     this.submitting.set(true);
     this.api
@@ -196,11 +252,14 @@ export class AdminSettingsFormComponent {
           this.submitting.set(false);
           this.draft.set({ ...res });
           this.snapshot.set(stableStringify(res));
+          this.loadedLocation.set(res.location ?? null);
           this.toast.show(this.dict().admin.saved);
         },
         error: (err: ApiError) => {
           this.submitting.set(false);
           this.fieldErrors.set(fieldErrorsFrom(err.error));
+          const named = (err.error as { field?: unknown } | null)?.field;
+          this.fieldMessages.set(typeof named === 'string' && err.uiMessage ? { [named]: err.uiMessage } : {});
           this.toast.show(err.uiMessage ?? messageFor(err.code, this.localeSvc.locale()), true);
         },
       });

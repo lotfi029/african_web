@@ -50,7 +50,12 @@ const SITE_SETTINGS_KEYS = [
   'id', 'licenceNo', 'authority', 'foundedYear', 'heroTitle', 'tagline',
   'ctaLabel', 'ctaUrl', 'videoTitle', 'introSourceUrl', 'introSourceType', 'introEmbedUrl',
   'gateTitle', 'gateLede',
+  // Doc 45 §E4/§E5: the contact page's map point and the donate page's note.
+  'location', 'donateNote',
 ];
+const SITE_LOCATION_KEYS = ['lat', 'lng', 'zoom', 'label', 'provider'];
+// Doc 45 §E2: PublicLicence after locale collapse.
+const LICENCE_KEYS = ['id', 'title', 'number', 'issuer', 'issuedOn', 'expiresOn', 'isPrimary', 'asset'];
 const STAT_KEYS = ['id', 'value', 'label', 'sub', 'sortOrder'];
 const NEWS_ITEM_KEYS = ['id', 'slug', 'title', 'excerpt', 'body', 'coverAsset', 'publishedOn'];
 const PRODUCT_KEYS = ['id', 'slug', 'title', 'summary', 'priceSar', 'imageAsset', 'sortOrder'];
@@ -219,6 +224,40 @@ async function main() {
     assertType(home.features, 'donations', 'boolean', 'HomePayload.features');
 
     warnExtraKeys(home, HOME_PAYLOAD_KEYS, 'HomePayload');
+  });
+
+  await group('GET /home settings.location / donateNote (doc 45 §E)', async () => {
+    const home = await getJson('/home');
+    const location = home.settings?.location;
+    if (location === null) console.log('✓ settings.location is null (no map point set)');
+    else {
+      assertKeys(location, SITE_LOCATION_KEYS, 'settings.location');
+      assertType(location, 'lat', 'number', 'settings.location');
+      assertType(location, 'lng', 'number', 'settings.location');
+      assertType(location, 'zoom', 'number', 'settings.location');
+    }
+    const note = home.settings?.donateNote;
+    if (note !== null && typeof note !== 'string') {
+      console.error(`✗ settings.donateNote: expected string or null, got ${typeof note}`);
+      failures++;
+    } else console.log(`✓ settings.donateNote is ${note === null ? 'null' : 'a string'}`);
+  });
+
+  await group('GET /licences', async () => {
+    const res = await getJson('/licences');
+    assertKeys(res, ['data'], 'GET /licences');
+    if (!Array.isArray(res.data)) throw new Error('GET /licences: `data` is not an array');
+    if (res.data[0]) {
+      assertKeys(res.data[0], LICENCE_KEYS, 'GET /licences.data[0] (PublicLicence)');
+      assertType(res.data[0], 'isPrimary', 'boolean', 'GET /licences.data[0]');
+      if (res.data[0].asset) assertKeys(res.data[0].asset, MEDIA_ASSET_KEYS, '...asset (MediaAsset)');
+    } else console.log('✓ GET /licences: no published licences (empty data)');
+  });
+
+  await group('GET /licences/primary', async () => {
+    const { status, body } = await getJsonAllowingStatus('/licences/primary', [404]);
+    if (status === 404) console.log('✓ GET /licences/primary → 404 (no published primary)');
+    else assertKeys(body, LICENCE_KEYS, 'GET /licences/primary (PublicLicence)');
   });
 
   await group('GET /languages', async () => {
