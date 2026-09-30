@@ -12,7 +12,12 @@ import { mdPreview } from './markdown-preview';
   selector: 'app-md-field',
   imports: [FormsModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { style: 'display: contents' },
+  // In the stylesheet, not a host `style` attribute: the CSP blocks inline styles.
+  styles: `
+    :host {
+      display: contents;
+    }
+  `,
   template: `
     <label [for]="fieldId()">{{ label() }}</label>
     <div class="md-wrap">
