@@ -144,6 +144,9 @@ html[dir=rtl] .btn:hover .arr{transform:scaleX(-1) translateX(4px)}
 .langbar .langs a{display:inline-flex;align-items:center;min-height:40px;color:rgba(255,255,255,.9);text-decoration:none;font-size:.95rem;line-height:1.3;padding:6px 14px;border:1px solid rgba(255,255,255,.16);border-radius:999px;white-space:nowrap;transition:background .28s var(--ease),color .28s var(--ease),border-color .28s var(--ease),transform .28s var(--ease)}
 .langbar .langs a:hover{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.3);color:#fff;transform:translateY(-2px)}
 .langbar .langs a[aria-disabled="true"]{opacity:.45;pointer-events:none;cursor:default}
+/* docs/42 §5: a language with no library items yet — same chip, not a link. */
+.langbar .langs-soon{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:6px 14px;border:1px dashed rgba(255,255,255,.2);border-radius:999px;color:rgba(255,255,255,.6);font-size:.95rem;line-height:1.3;white-space:nowrap}
+.langbar .langs-soon small{font-size:.74rem;color:var(--sand)}
 .langbar .btn{flex:none}
 
 /* ===== stats ===== */
@@ -263,6 +266,9 @@ textarea{min-height:130px;resize:vertical}
 .ph{background:var(--paper);border-bottom:1px solid var(--line);padding:34px 0 32px}
 @media(max-width:599.98px){.ph{padding:24px 0 22px}}
 .ph h1{font-size:clamp(1.7rem,3.4vw,2.5rem)}
+/* docs/42 §5: "All languages ×" under a language-filtered library heading. */
+.ph .lib-lang-chip{display:inline-flex;align-items:center;gap:8px;min-height:40px;margin-top:10px;padding:0 14px;border:1px solid var(--line);border-radius:999px;background:#fff;color:var(--teal-900);font:inherit;font-size:.88rem;cursor:pointer}
+.ph .lib-lang-chip:hover{border-color:var(--teal)}
 .ph p{color:var(--ink-2);margin-top:10px;font-size:1.02rem}
 .crumbs{font-size:.85rem;color:var(--muted);margin-bottom:12px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .crumbs a{color:var(--muted);text-decoration:none}
@@ -446,6 +452,12 @@ html[dir=ltr] .sidenav a:hover{transform:translateX(3px)}
 .gate .nat{font-size:1.35rem;font-weight:600;color:var(--teal-900)}
 .gate .en{font-size:.86rem;color:var(--muted)}
 .gate .go{margin-top:auto;font-size:.86rem;color:var(--teal);font-weight:600}
+/* docs/42 §5: a language with library items *and* its own site — the card
+   opens the library; the site is a second, smaller link under it. */
+.gate .gate-cell{display:flex;flex-direction:column;background:#fff}
+.gate .gate-cell>a:first-child{flex:1}
+.gate a.gate-visit{flex-direction:row;align-items:center;gap:6px;min-height:44px;padding:0 24px 14px;font-size:.86rem;font-weight:600;color:var(--teal);width:auto;align-self:flex-start}
+.gate a.gate-visit .ico{width:14px;height:14px;flex:none}
 
 /* ===== footer ===== */
 footer{background:var(--teal-900);color:#9FB0AD;padding:56px 0 26px;margin-top:0}

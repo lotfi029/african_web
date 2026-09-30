@@ -1,7 +1,7 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { BehaviorSubject } from 'rxjs';
-import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
+import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { LibraryListComponent } from './library-list.component';
@@ -9,9 +9,9 @@ import { SeoService } from '../../core/seo.service';
 import type { Language, LibraryItem, Paginated } from '../../core/api-types.public';
 
 const LANGUAGES: Language[] = [
-  { id: '1', code: 'ha', name: 'Hausa (ar)', nativeName: 'Hausa', direction: 'ltr', url: null, sortOrder: 1 },
-  { id: '2', code: 'am', name: 'Amharic (ar)', nativeName: 'አማርኛ', direction: 'ltr', url: null, sortOrder: 2 },
-  { id: '3', code: 'en', name: 'English (ar)', nativeName: 'English', direction: 'ltr', url: null, sortOrder: 3 },
+  { id: '1', code: 'ha', name: 'Hausa (ar)', nativeName: 'Hausa', direction: 'ltr', url: null, sortOrder: 1, libraryCounts: { audio: 1, video: 1, podcast: 0, image: 0 } },
+  { id: '2', code: 'am', name: 'Amharic (ar)', nativeName: 'አማርኛ', direction: 'ltr', url: null, sortOrder: 2, libraryCounts: { audio: 1, video: 1, podcast: 0, image: 0 } },
+  { id: '3', code: 'en', name: 'English (ar)', nativeName: 'English', direction: 'ltr', url: null, sortOrder: 3, libraryCounts: { audio: 1, video: 1, podcast: 0, image: 0 } },
 ];
 
 // Plan D12/B2/B3: two behaviours with no visual signature of their own —
@@ -147,5 +147,42 @@ describe('LibraryListComponent', () => {
     // The stale audios response must not have overwritten the videos
     // list that's actually current.
     expect(fixture.componentInstance.items().map((i) => i.id)).toEqual(['v1']);
+  });
+  // docs/42 §5: arriving from a language chip (?itemLang=ha) the heading
+  // names the language, a chip clears the filter, and the type links in the
+  // side nav keep the filter.
+  it('names the filtered language in the heading, with a chip that clears it', () => {
+    queryParamMap$.next(convertToParamMap({ itemLang: 'ha' }));
+    const fixture = TestBed.createComponent(LibraryListComponent);
+    fixture.detectChanges();
+    flushLanguages();
+    httpMock.expectOne((r) => r.url === '/api/v1/library/audios').flush(page([libraryItem('a1', 'ha')]));
+    fixture.detectChanges();
+
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('.ph h1')?.textContent).toContain('Hausa');
+    const chip = el.querySelector<HTMLButtonElement>('.ph .lib-lang-chip');
+    expect(chip).not.toBeNull();
+
+    const nav = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    chip!.click();
+    expect(nav).toHaveBeenCalledWith([], expect.objectContaining({ queryParams: { itemLang: null }, queryParamsHandling: 'merge' }));
+  });
+
+  it('shows the plain heading without a filter', () => {
+    const fixture = TestBed.createComponent(LibraryListComponent);
+    fixture.detectChanges();
+    flushLanguages();
+    httpMock.expectOne((r) => r.url === '/api/v1/library/audios').flush(page([]));
+    fixture.detectChanges();
+    expect((fixture.nativeElement as HTMLElement).querySelector('.ph .lib-lang-chip')).toBeNull();
+  });
+
+  it('keeps ?itemLang= on the side-nav type links', () => {
+    const fixture = TestBed.createComponent(LibraryListComponent);
+    fixture.detectChanges();
+    flushLanguages();
+    httpMock.expectOne((r) => r.url === '/api/v1/library/audios').flush(page([]));
+    expect(fixture.componentInstance.sideNavEntries().every((e) => e.queryParamsHandling === 'preserve')).toBe(true);
   });
 });

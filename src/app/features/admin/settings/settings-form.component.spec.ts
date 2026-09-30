@@ -16,6 +16,8 @@ function settings(overrides: Partial<AdminSiteSettings> = {}): AdminSiteSettings
     taglineEn: '',
     ctaLabelAr: '',
     ctaLabelEn: '',
+    ctaUrlAr: null,
+    ctaUrlEn: null,
     videoTitleAr: '',
     videoTitleEn: '',
     introSourceUrl: null,
@@ -85,6 +87,33 @@ describe('AdminSettingsFormComponent', () => {
     fixture.componentInstance.submit();
 
     expect(fixture.componentInstance.fieldErrors().has('heroTitleAr')).toBe(true);
+  });
+
+  // docs/42 §4: the CTA link fields go out with the hero section, and a
+  // non-https value comes back as a 400 flagged on that field.
+  it('sends ctaUrlAr/ctaUrlEn with the hero section, empty as null', () => {
+    const { fixture, api } = setup();
+    fixture.componentInstance.set('ctaUrlAr', 'https://african.byenah.com/ar');
+    fixture.componentInstance.set('ctaUrlEn', '');
+
+    fixture.componentInstance.submit();
+
+    const body = (api.raw as unknown as { mock: { calls: unknown[][] } }).mock.calls.find((c) => c[0] === 'put')?.[2] as Record<string, unknown>;
+    expect(body['ctaUrlAr']).toBe('https://african.byenah.com/ar');
+    expect(body['ctaUrlEn']).toBeNull();
+  });
+
+  it('shows a 400 on ctaUrlEn as a field error', () => {
+    const error = { error: { issues: [{ path: ['ctaUrlEn'], message: 'Invalid string: must start with "https://"' }] }, uiMessage: 'خطأ' };
+    const { fixture } = setup({ put: throwError(() => error) });
+    fixture.componentInstance.set('ctaUrlEn', 'http://example.org');
+
+    fixture.componentInstance.submit();
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance.fieldErrors().has('ctaUrlEn')).toBe(true);
+    const field = (fixture.nativeElement as HTMLElement).querySelector('#s_ctaUrlEn')?.closest('.field');
+    expect(field?.querySelector('.field-error')).not.toBeNull();
   });
 
   it('revert() also clears any field errors from a previous failed submit', () => {

@@ -29,7 +29,16 @@ const LIMIT = 24;
     <div class="ph">
       <div class="wrap">
         <nav class="crumbs"><a [routerLink]="['/', locale()]">{{ dict().nav.home }}</a><span>/</span><span>{{ dict().lib[type()] }}</span></nav>
-        <h1>{{ dict().lib[type()] }}</h1>
+        <!-- docs/42 §5: arriving from a language chip, the heading names the
+             language, with a chip that clears the filter. -->
+        @if (activeLangName(); as name) {
+          <h1>{{ dict().lib[type()] }} — <span [attr.dir]="activeLangDir()">{{ name }}</span></h1>
+          <button type="button" class="lib-lang-chip" [attr.aria-label]="dict().libPage.clearLang" (click)="setLang('all')">
+            {{ dict().libPage.allLangs }} <span aria-hidden="true">×</span>
+          </button>
+        } @else {
+          <h1>{{ dict().lib[type()] }}</h1>
+        }
         <p>{{ dict().libPage[type()].lede }}</p>
       </div>
     </div>
@@ -290,8 +299,19 @@ export class LibraryListComponent {
       routerLink: ['/', this.locale(), 'library', slug],
       label: this.dict().lib[slug],
       count: counts?.[LIBRARY_TYPE_BY_SLUG[slug]],
+      // docs/42 §5: switching type keeps the language filter.
+      queryParamsHandling: 'preserve' as const,
     }));
   });
+
+  /** The filtered language's own name for the heading — its code until
+   * `/languages` resolves, null with no filter. */
+  readonly activeLangName = computed(() => {
+    const code = this.activeLang();
+    if (code === 'all') return null;
+    return this.nativeNameByCode().get(code) ?? code;
+  });
+  readonly activeLangDir = computed(() => this.directionByCode().get(this.activeLang()) ?? null);
 
   readonly playing = signal<LibraryItem | null>(null);
   // safeEmbedUrl() (plan L10) is belt-and-braces over the real enforcement
