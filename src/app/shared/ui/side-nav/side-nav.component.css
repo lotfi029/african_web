@@ -14,7 +14,9 @@
   --nav-hover: rgba(255, 255, 255, 0.06);
   --nav-open: rgba(255, 255, 255, 0.04);
   --nav-active-bg: rgba(186, 168, 126, 0.16);
-  --nav-active-fg: var(--sand);
+  /* A lighter sand than --sand (#baa87e), which is 4.06:1 on the active row's
+     tint; this is 5.4:1 there. The 3px bar keeps the brand sand. */
+  --nav-active-fg: #d2c39c;
   --nav-rail: rgba(255, 255, 255, 0.12);
 
   /* Undo the public `.sidenav` (sticky, align-self:start shrink-wraps the
@@ -304,7 +306,7 @@
 /* ---- search results ---- */
 .sidenav-adm mark {
   background: none;
-  color: var(--sand);
+  color: var(--nav-active-fg);
   font-weight: 700;
 }
 .sidenav-adm .nv-empty {
