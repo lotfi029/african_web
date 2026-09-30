@@ -98,6 +98,13 @@ const PUBLIC_ROUTES = [
   // looked up at run time, below).
   '/ar/beneficiaries',
   '/en/beneficiaries',
+  // Doc 46 F1–F3.
+  '/ar/governance/licensing',
+  '/en/governance/licensing',
+  '/ar/contact',
+  '/en/contact',
+  '/ar/donate',
+  '/en/donate',
   '/ar/__no-such-page__',
 ];
 
@@ -168,6 +175,9 @@ const ADMIN_ROUTES = [
   '/admin/governance/reports',
   '/admin/governance/govdocs',
   '/admin/beneficiaries',
+  // Doc 46 F4.
+  '/admin/licences',
+  '/admin/submissions?type=complaint',
   // docs/42 Phase 5: the Beneficiaries editor, on an existing post so the
   // attachments panel renders inside it.
   { path: '/admin/beneficiaries', label: 'beneficiaries-editor', open: '.adm-main .panel button.btn-quiet.xs:not([aria-label]):visible', waitFor: '.modal.open app-adm-attachments .adm-att' },

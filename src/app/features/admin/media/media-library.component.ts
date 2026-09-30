@@ -34,6 +34,7 @@ const OWNER_ROUTES: Record<string, string[]> = {
   channels: ['/admin', 'contact'],
   beneficiary_posts: ['/admin', 'beneficiaries'],
   beneficiary_post_attachments: ['/admin', 'beneficiaries'],
+  licences: ['/admin', 'licences'],
 };
 
 /**

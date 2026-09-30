@@ -31,3 +31,25 @@ describe('langSegmentMatcher', () => {
     expect(langSegmentMatcher([])).toBeNull();
   });
 });
+
+// Doc 46 F1: `/governance/licensing` is one segment after `governance`, so
+// `governance/:sub` would capture it (and render the governance page's
+// "not found") unless the licensing route comes first.
+describe('licensing route order', () => {
+  it('resolves /:lang/governance/licensing to the licensing page, not governance/:sub', async () => {
+    const { TestBed } = await import('@angular/core/testing');
+    const { provideRouter, Router } = await import('@angular/router');
+    const { routes } = await import('./app.routes');
+    const shell = routes.find((r) => r.matcher === langSegmentMatcher)!;
+    TestBed.configureTestingModule({ providers: [provideRouter([{ path: '', children: shell.children! }])] });
+    const router = TestBed.inject(Router);
+    await router.navigateByUrl('/governance/licensing');
+    let leaf = router.routerState.snapshot.root;
+    while (leaf.firstChild) leaf = leaf.firstChild;
+    expect(leaf.routeConfig?.path).toBe('governance/licensing');
+    await router.navigateByUrl('/governance/policies');
+    leaf = router.routerState.snapshot.root;
+    while (leaf.firstChild) leaf = leaf.firstChild;
+    expect(leaf.routeConfig?.path).toBe('governance/:sub');
+  });
+});

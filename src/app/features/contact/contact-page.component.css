@@ -1,0 +1,138 @@
+/* Doc 46 F2 — ta3lom.sa's `.split`: the form on the start side, a tinted
+   aside on the end side; stacked below 900px, the form first. */
+.ct-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 32px;
+}
+@media (min-width: 900px) {
+  .ct-split {
+    grid-template-columns: minmax(0, 1fr) 340px;
+    gap: 48px;
+  }
+}
+/* A hint under one field mustn't stretch the field beside it. */
+.ct-main .row2 {
+  align-items: start;
+}
+.ct-req {
+  margin: 0;
+  font-size: 0.86rem;
+  color: var(--muted);
+}
+.field label span[aria-hidden],
+.ct-req span {
+  color: var(--danger);
+}
+.ct-errs,
+.ct-alert {
+  margin: 0;
+  padding: 12px 16px;
+  border: 1px solid var(--danger);
+  border-radius: var(--r);
+  color: var(--danger);
+  background: var(--surface);
+  font-size: 0.92rem;
+}
+.ct-errs p {
+  margin: 0 0 6px;
+  font-weight: 600;
+}
+.ct-errs ul {
+  margin: 0;
+  padding-inline-start: 18px;
+}
+.ct-errs a {
+  color: inherit;
+}
+.ct-done {
+  padding: 32px 28px;
+  border: 1px solid var(--line);
+  border-radius: var(--r2);
+  background: var(--surface);
+}
+.ct-done h2 {
+  margin: 0 0 8px;
+  font-size: 1.4rem;
+}
+.ct-done h2:focus {
+  outline: none;
+}
+.ct-done p {
+  margin: 0;
+  color: var(--text-2);
+}
+
+/* ---- the aside ---- */
+.ct-aside {
+  align-self: start;
+  padding: 24px;
+  border: 1px solid var(--line);
+  border-radius: var(--r2);
+  background: var(--tint);
+}
+.ct-aside-t {
+  margin: 0 0 14px;
+  font-size: 1.05rem;
+}
+.ct-dl {
+  display: grid;
+  gap: 14px;
+  margin: 0;
+}
+.ct-dl dt {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+.ct-ic {
+  display: block;
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+.ct-dl dd {
+  margin: 2px 0 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.ct-dl dd a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--accent);
+}
+.ct-lic bdi {
+  font-family: var(--fm);
+}
+.ct-map {
+  margin-top: 18px;
+  aspect-ratio: 4 / 3;
+  border: 1px solid var(--line);
+  border-radius: var(--r2);
+  overflow: hidden;
+  background: var(--surface);
+}
+.ct-map iframe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+.ct-map-ph {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+.ct-dir {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-top: 8px;
+  color: var(--accent);
+  font-weight: 600;
+}

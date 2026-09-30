@@ -1,0 +1,185 @@
+/* Doc 46 F1 — ta3lom.sa's licensing layout in darafrica's tokens. */
+.lic-state {
+  color: var(--muted);
+  padding: 8px 0 24px;
+}
+
+/* ---- the primary band ---- */
+.lic-band {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 18px 28px;
+  padding: 26px 28px;
+  margin-bottom: 40px;
+  background: var(--tint);
+  border: 1px solid var(--line);
+  border-radius: var(--r2);
+}
+.lic-band-main {
+  flex: 1 1 320px;
+  min-width: 0;
+}
+.lic-eyebrow {
+  margin: 0 0 8px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--sand-text);
+}
+.lic-band h2 {
+  margin: 0;
+  font-size: 1.3rem;
+}
+/* The number is the headline. */
+.lic-number {
+  margin: 6px 0 16px;
+  font-family: var(--fm);
+  font-size: clamp(2rem, 6vw, 3.2rem);
+  line-height: 1.1;
+  font-weight: 600;
+  color: var(--accent);
+  overflow-wrap: anywhere;
+}
+.lic-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 32px;
+  margin: 0;
+}
+.lic-meta dt,
+.lic-bd dt {
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+.lic-meta dd,
+.lic-bd dd {
+  margin: 2px 0 0;
+  font-weight: 600;
+}
+.lic-band .btn {
+  min-height: 44px;
+}
+
+/* ---- all licences ---- */
+.lic-all-t {
+  margin-top: 0;
+}
+.lic-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+}
+@media (min-width: 760px) {
+  .lic-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (min-width: 1000px) {
+  .lic-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+.lic-card {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--line);
+  border-radius: var(--r2);
+  overflow: hidden;
+  background: var(--surface);
+  box-shadow: var(--sh-1);
+}
+/* 4:3, the whole document shown on a light plate in both themes. */
+.lic-thumb {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 4 / 3;
+  display: grid;
+  place-items: center;
+  background: #f4f6f5;
+  border-bottom: 1px solid var(--line);
+}
+.lic-thumb app-img {
+  position: absolute;
+  inset: 0;
+  display: block;
+}
+.lic-thumb ::ng-deep img,
+.lic-thumb ::ng-deep svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.lic-pdf-ic {
+  width: 56px;
+  height: 56px;
+  color: var(--teal);
+}
+.lic-pdf-ic app-icon {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.lic-tag {
+  position: absolute;
+  bottom: 10px;
+  inset-inline-start: 10px;
+  padding: 2px 7px;
+  border-radius: 4px;
+  background: #fff;
+  border: 1px solid #d5dcda;
+  color: #34494a;
+  font-family: var(--fm);
+  font-size: 0.72rem;
+}
+.lic-bd {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  flex: 1;
+  padding: 18px 20px 20px;
+}
+.lic-bd h3 {
+  margin: 0;
+  font-size: 1.05rem;
+}
+.lic-chip {
+  align-self: flex-start;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--tint);
+  color: var(--sand-text);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+.lic-bd dl {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+}
+.lic-bd .mono {
+  font-family: var(--fm);
+  font-weight: 500;
+}
+.lic-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 6px;
+}
+.lic-acts .btn {
+  min-height: 44px;
+}
+.lic-nodoc {
+  margin: auto 0 0;
+  color: var(--muted);
+  font-size: 0.86rem;
+}
+.lic-lightbox ::ng-deep img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 0 auto;
+}

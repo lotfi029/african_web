@@ -14,10 +14,21 @@ export const T = {
       prev: 'المنشور السابق (الأحدث)', next: 'المنشور التالي (الأقدم)', all: 'كل المستفيدين', ratingOf: 'التقييم {n} من 5', imageOf: '{i} / {n}', lbPrev: 'الصورة السابقة', lbNext: 'الصورة التالية', teaserT: 'آراء المستفيدين', teaserL: 'ماذا يقول من استفاد من برامجنا.', imagesN: 'صور', pdfN: 'ملفات PDF', newTab: '(يفتح في نافذة جديدة)',
     },
     theme: { dark: 'الوضع الداكن', label: 'المظهر', light: 'فاتح', darkMode: 'داكن', system: 'تلقائي (حسب الجهاز)' },
-    nav: { home: 'الرئيسية', library: 'المكتبة', governance: 'الحوكمة', about: 'من نحن', contact: 'تواصل معنا', gate: 'اختر لغتك', beneficiaries: 'المستفيدون', admin: 'لوحة التحكم', menu: 'القائمة', skip: 'تخطَّ إلى المحتوى' },
+    nav: { home: 'الرئيسية', donate: 'تبرع', library: 'المكتبة', governance: 'الحوكمة', about: 'من نحن', contact: 'تواصل معنا', gate: 'اختر لغتك', beneficiaries: 'المستفيدون', admin: 'لوحة التحكم', menu: 'القائمة', skip: 'تخطَّ إلى المحتوى' },
     lib: { audios: 'الصوتيات', videos: 'المرئيات', podcasts: 'البودكاست', images: 'الصور' },
-    gov: { 'assembly-members': 'أعضاء الجمعية العمومية', 'board-members': 'أعضاء مجلس الإدارة', 'assembly-meetings': 'اجتماعات الجمعية العمومية', 'board-meetings': 'اجتماعات مجلس الإدارة', plans: 'الخطط التشغيلية', reports: 'التقارير السنوية', policies: 'اللوائح والسياسات', governance: 'حوكمة' },
+    gov: { 'assembly-members': 'أعضاء الجمعية العمومية', licensing: 'التراخيص', 'board-members': 'أعضاء مجلس الإدارة', 'assembly-meetings': 'اجتماعات الجمعية العمومية', 'board-meetings': 'اجتماعات مجلس الإدارة', plans: 'الخطط التشغيلية', reports: 'التقارير السنوية', policies: 'اللوائح والسياسات', governance: 'حوكمة' },
     govGroups: { members: 'الأعضاء', meetings: 'الاجتماعات', docs: 'الوثائق', gov: 'الحوكمة' },
+    // Doc 46 F: licensing, contact and donate pages.
+    lic: {
+      title: 'التراخيص', lede: 'تراخيص الجمعية الرسمية ووثائقها، ورقم الترخيص المعتمد.', primaryEyebrow: 'الترخيص الأساسي', numberSr: 'رقم الترخيص:', issuer: 'جهة الإصدار', issued: 'تاريخ الإصدار', expires: 'تاريخ الانتهاء',
+      viewDoc: 'عرض الوثيقة', all: 'جميع التراخيص', primary: 'أساسي', number: 'الرقم', view: 'عرض', download: 'تحميل', newWindow: '(تفتح في نافذة جديدة)', loading: '…', error: 'تعذر تحميل التراخيص.', empty: 'لا توجد تراخيص منشورة بعد.', noDoc: 'لا توجد وثيقة مرفقة',
+    },
+    contactPage: {
+      lede: 'استفسار أو شكوى أو اقتراح — نقرأ كل رسالة ونرد عليها.', required: 'حقل مطلوب', phone: 'رقم الجوال (اختياري)', phoneHint: 'مثال: 05X XXX XXXX', type: 'نوع الرسالة', types: { enquiry: 'استفسار', complaint: 'شكوى', suggestion: 'اقتراح' },
+      send: 'إرسال', sending: 'جارٍ الإرسال…', sentT: 'وصلتنا رسالتك', sentP: 'شكراً لتواصلك معنا، سنقرأ رسالتك ونرد عليك قريباً.', errReq: 'هذا الحقل مطلوب.', errPhone: 'أدخل رقم جوال صحيحاً.', errTooLong: 'الرسالة أطول من 5000 حرف.', rateLimited: 'أرسلت رسائل كثيرة، حاول بعد قليل.', failed: 'تعذر إرسال الرسالة. حاول مرة أخرى.',
+      asideT: 'بيانات التواصل', licNoTo: 'عرض التراخيص', mapT: 'موقعنا على الخريطة', directions: 'احصل على الاتجاهات', sendMsg: 'أرسل رسالة', errorsT: 'يرجى تصحيح ما يلي:',
+    },
+    donatePage: { title: 'تبرع الآن', lede: 'ادعم برامج الجمعية بتبرعك.', howT: 'طريقة التبرع', productsT: 'منتجات التبرع', askT: 'لأي استفسار عن التبرع', askLink: 'تواصل معنا' },
     donate: 'تبرع الآن', more: 'اقرأ المزيد', all: 'الكل', dl: 'تحميل', back: 'العودة', send: 'إرسال الرسالة', watch: 'شاهد الفيديو', view: 'عرض', viewAll: 'عرض الكل', close: 'إغلاق',
     home: {
       tag: 'جمعية أهلية غير ربحية', langSoon: 'قريبًا', statsT: 'أرقام وإحصائيات', newsT: 'آخر الأخبار', newsEmpty: 'لا توجد أخبار حالياً', newsEmptyP: 'ستُنشر أخبار الجمعية وإعلاناتها هنا فور إضافتها.',
@@ -52,7 +63,15 @@ export const T = {
       title: 'لوحة التحكم', loginT: 'تسجيل الدخول', loginP: 'أدخل بريدك الإلكتروني وكلمة المرور للمتابعة.', email: 'البريد الإلكتروني', pass: 'كلمة المرور', login: 'دخول', logout: 'تسجيل الخروج', role: 'مدير المحتوى', roleAdmin: 'مدير', roleEditor: 'محرر', loginError: 'البريد الإلكتروني أو كلمة المرور غير صحيحة.', loginRateLimited: 'محاولات كثيرة جداً — يرجى الانتظار قليلاً قبل المحاولة مرة أخرى.', forgotT: 'نسيت كلمة المرور؟', forgotSent: 'إذا كان البريد الإلكتروني مسجلاً لدينا، فستصلك رسالة لإعادة تعيين كلمة المرور.', resetT: 'إعادة تعيين كلمة المرور', resetDone: 'تم تغيير كلمة المرور — يمكنك الآن تسجيل الدخول.', acceptT: 'إنشاء كلمة المرور', acceptDone: 'تم إنشاء حسابك — يمكنك الآن تسجيل الدخول.', newPass: 'كلمة المرور الجديدة', currentPass: 'كلمة المرور الحالية', changePassT: 'تغيير كلمة المرور', changePassDone: 'تم تغيير كلمة المرور.', sessionsT: 'الجلسات النشطة', endSession: 'إنهاء الجلسة', endAllOther: 'إنهاء كل الجلسات الأخرى', current: 'الجلسة الحالية', lastSeen: 'آخر نشاط',
       groups: { home: 'الصفحة الرئيسية', library: 'المكتبة', gov: 'الحوكمة', other: 'صفحات أخرى', site: 'الموقع', system: 'الحسابات', ops: 'التشغيل' },
       navFilter: 'ابحث في القائمة…',
-      menu: { overview: 'نظرة عامة', hero: 'الترويسة والفيديو', stats: 'أرقام وإحصائيات', news: 'آخر الأخبار', beneficiaries: 'المستفيدون', products: 'منتجاتنا', about: 'من نحن', features: 'مميزات الجمعية', partners: 'شركاء النجاح', contact: 'تواصل معنا', audios: 'الصوتيات', videos: 'المرئيات', podcasts: 'البودكاست', images: 'الصور', members: 'الأعضاء', meetings: 'الاجتماعات', plans: 'الخطط التشغيلية', reports: 'التقارير السنوية', govdocs: 'وثائق الحوكمة', gate: 'اختر لغتك', media: 'مكتبة الملفات', submissions: 'الرسائل والتبرعات', settings: 'الإعدادات', audit: 'سجل التغييرات', editors: 'المستخدمون', mailSettings: 'إعدادات البريد', mailTemplates: 'قوالب البريد', mailLog: 'سجل البريد', sessions: 'الجلسات', cache: 'الذاكرة المؤقتة' },
+      // Doc 46 F4: licences, the map card, the donate note, the inbox type.
+      f46: {
+        licNumber: 'الرقم', issuerAr: 'جهة الإصدار (عربي)', issuerEn: 'جهة الإصدار (English)', issuedOn: 'تاريخ الإصدار', expiresOn: 'تاريخ الانتهاء', doc: 'الوثيقة (PDF أو صورة)',
+        primary: 'أساسي', makePrimary: 'اجعله الأساسي', primaryDone: 'أصبح هذا الترخيص هو الأساسي.', primaryLocked: 'الترخيص الأساسي لا يُحذف ولا يُلغى تعيينه؛ اجعل ترخيصاً آخر أساسياً أولاً.',
+        mapT: 'الموقع على الخريطة', mapP: 'نقطة الخريطة في صفحة «تواصل معنا». تُبنى الخريطة من الأرقام فقط.', lat: 'خط العرض', lng: 'خط الطول', zoom: 'التكبير (3–19)', labelAr: 'اسم المكان (عربي)', labelEn: 'اسم المكان (English)', provider: 'مزوّد الخريطة', osm: 'OpenStreetMap', google: 'Google Maps', addMap: 'إضافة موقع', removeMap: 'إزالة الموقع', mapPreview: 'معاينة الخريطة', mapInvalid: 'أدخل خط عرض بين −90 و90، وخط طول بين −180 و180، وتكبيراً من 3 إلى 19، واسم المكان بالعربية.',
+        donateAr: 'طريقة التبرع (عربي)', donateEn: 'طريقة التبرع (English)', donateT: 'طريقة التبرع', managed: 'يُدار من التراخيص', managedLink: 'تعديل من التراخيص',
+        type: 'النوع', allTypes: 'كل الأنواع', complaint: 'شكوى',
+      },
+      menu: { overview: 'نظرة عامة', licences: 'التراخيص', hero: 'الترويسة والفيديو', stats: 'أرقام وإحصائيات', news: 'آخر الأخبار', beneficiaries: 'المستفيدون', products: 'منتجاتنا', about: 'من نحن', features: 'مميزات الجمعية', partners: 'شركاء النجاح', contact: 'تواصل معنا', audios: 'الصوتيات', videos: 'المرئيات', podcasts: 'البودكاست', images: 'الصور', members: 'الأعضاء', meetings: 'الاجتماعات', plans: 'الخطط التشغيلية', reports: 'التقارير السنوية', govdocs: 'وثائق الحوكمة', gate: 'اختر لغتك', media: 'مكتبة الملفات', submissions: 'الرسائل والتبرعات', settings: 'الإعدادات', audit: 'سجل التغييرات', editors: 'المستخدمون', mailSettings: 'إعدادات البريد', mailTemplates: 'قوالب البريد', mailLog: 'سجل البريد', sessions: 'الجلسات', cache: 'الذاكرة المؤقتة' },
       add: 'إضافة', save: 'حفظ', cancel: 'إلغاء', edit: 'تعديل', del: 'حذف', pub: 'منشور', draft: 'مسودة', preview: 'معاينة الموقع', open: 'فتح الصفحة',
       saved: 'تم الحفظ — التغيير ظاهر في الموقع الآن.', deleted: 'تم الحذف.',
       pubDone: 'نُشر', unpubDone: 'أُعيد إلى المسودة', undo: 'تراجع',
@@ -86,10 +105,21 @@ export const T = {
       prev: 'Previous post (newer)', next: 'Next post (older)', all: 'All beneficiaries', ratingOf: 'Rated {n} out of 5', imageOf: '{i} / {n}', lbPrev: 'Previous image', lbNext: 'Next image', teaserT: 'What our beneficiaries say', teaserL: 'Feedback from the people our programmes serve.', imagesN: 'images', pdfN: 'PDFs', newTab: '(opens in a new tab)',
     },
     theme: { dark: 'Dark mode', label: 'Theme', light: 'Light', darkMode: 'Dark', system: 'Automatic (device)' },
-    nav: { home: 'Home', library: 'Library', governance: 'Governance', about: 'About us', contact: 'Contact', gate: 'Choose your language', beneficiaries: 'Beneficiaries', admin: 'Admin', menu: 'Menu', skip: 'Skip to content' },
+    nav: { home: 'Home', donate: 'Donate', library: 'Library', governance: 'Governance', about: 'About us', contact: 'Contact', gate: 'Choose your language', beneficiaries: 'Beneficiaries', admin: 'Admin', menu: 'Menu', skip: 'Skip to content' },
     lib: { audios: 'Audio', videos: 'Video', podcasts: 'Podcast', images: 'Photos' },
-    gov: { 'assembly-members': 'General assembly members', 'board-members': 'Board members', 'assembly-meetings': 'General assembly meetings', 'board-meetings': 'Board meetings', plans: 'Operational plans', reports: 'Annual reports', policies: 'Regulations & policies', governance: 'Governance' },
+    gov: { 'assembly-members': 'General assembly members', licensing: 'Licences', 'board-members': 'Board members', 'assembly-meetings': 'General assembly meetings', 'board-meetings': 'Board meetings', plans: 'Operational plans', reports: 'Annual reports', policies: 'Regulations & policies', governance: 'Governance' },
     govGroups: { members: 'Members', meetings: 'Meetings', docs: 'Documents', gov: 'Governance' },
+    // Doc 46 F: licensing, contact and donate pages.
+    lic: {
+      title: 'Licences', lede: "The association's official licences and their documents, and its registered licence number.", primaryEyebrow: 'Primary licence', numberSr: 'Licence number:', issuer: 'Issued by', issued: 'Issued on', expires: 'Expires on',
+      viewDoc: 'View document', all: 'All licences', primary: 'Primary', number: 'Number', view: 'View', download: 'Download', newWindow: '(opens in a new window)', loading: '…', error: "Couldn't load the licences.", empty: 'No licences published yet.', noDoc: 'No document attached',
+    },
+    contactPage: {
+      lede: 'An enquiry, a complaint or a suggestion — we read every message and reply.', required: 'required field', phone: 'Mobile (optional)', phoneHint: 'e.g. 05X XXX XXXX', type: 'Message type', types: { enquiry: 'Enquiry', complaint: 'Complaint', suggestion: 'Suggestion' },
+      send: 'Send', sending: 'Sending…', sentT: 'We got your message', sentP: 'Thank you for writing to us; we will read your message and reply soon.', errReq: 'This field is required.', errPhone: 'Enter a valid mobile number.', errTooLong: 'The message is longer than 5000 characters.', rateLimited: 'You have sent too many messages; please try again shortly.', failed: "Couldn't send the message. Please try again.",
+      asideT: 'Contact details', licNoTo: 'view licences', mapT: 'Our location on the map', directions: 'Get directions', sendMsg: 'Send a message', errorsT: 'Please correct the following:',
+    },
+    donatePage: { title: 'Donate', lede: "Support the association's programs with your donation.", howT: 'How to donate', productsT: 'Donation products', askT: 'Any question about donating', askLink: 'Contact us' },
     donate: 'Donate', more: 'Read more', all: 'All', dl: 'Download', back: 'Back', send: 'Send message', watch: 'Watch the video', view: 'View', viewAll: 'View all', close: 'Close',
     home: {
       tag: 'Non-profit association', langSoon: 'Coming soon', statsT: 'Numbers & statistics', newsT: 'Latest news', newsEmpty: 'No news available', newsEmptyP: 'Association news and announcements will appear here as soon as they are added.',
@@ -124,7 +154,15 @@ export const T = {
       title: 'Admin dashboard', loginT: 'Sign in', loginP: 'Enter your email and password to continue.', email: 'Email address', pass: 'Password', login: 'Sign in', logout: 'Sign out', role: 'Content manager', roleAdmin: 'Admin', roleEditor: 'Editor', loginError: 'Incorrect email or password.', loginRateLimited: 'Too many attempts — please wait a moment before trying again.', forgotT: 'Forgot your password?', forgotSent: "If that email is registered, we've sent a password reset link.", resetT: 'Reset password', resetDone: 'Your password has been changed — you can now sign in.', acceptT: 'Create your password', acceptDone: 'Your account is ready — you can now sign in.', newPass: 'New password', currentPass: 'Current password', changePassT: 'Change password', changePassDone: 'Your password has been changed.', sessionsT: 'Active sessions', endSession: 'End session', endAllOther: 'End all other sessions', current: 'Current session', lastSeen: 'Last seen',
       groups: { home: 'Home page', library: 'Library', gov: 'Governance', other: 'Other pages', site: 'Site', system: 'Accounts', ops: 'Operations' },
       navFilter: 'Search the menu…',
-      menu: { overview: 'Overview', hero: 'Hero & video', stats: 'Numbers & statistics', news: 'Latest news', beneficiaries: 'Beneficiaries', products: 'Our products', about: 'About us', features: 'Association features', partners: 'Success partners', contact: 'Contact us', audios: 'Audio', videos: 'Video', podcasts: 'Podcast', images: 'Photos', members: 'Members', meetings: 'Meetings', plans: 'Operational plans', reports: 'Annual reports', govdocs: 'Governance documents', gate: 'Choose your language', media: 'File library', submissions: 'Messages & donations', settings: 'Settings', audit: 'Audit log', editors: 'Users', mailSettings: 'Mail settings', mailTemplates: 'Mail templates', mailLog: 'Mail log', sessions: 'Sessions', cache: 'Cache' },
+      // Doc 46 F4: licences, the map card, the donate note, the inbox type.
+      f46: {
+        licNumber: 'Number', issuerAr: 'Issuer (Arabic)', issuerEn: 'Issuer (English)', issuedOn: 'Issued on', expiresOn: 'Expires on', doc: 'Document (PDF or image)',
+        primary: 'Primary', makePrimary: 'Make primary', primaryDone: 'This licence is now the primary one.', primaryLocked: "The primary licence can't be deleted or un-marked; make another licence primary first.",
+        mapT: 'Location on the map', mapP: "The map point on the Contact page. The map is built from these numbers only.", lat: 'Latitude', lng: 'Longitude', zoom: 'Zoom (3–19)', labelAr: 'Place name (Arabic)', labelEn: 'Place name (English)', provider: 'Map provider', osm: 'OpenStreetMap', google: 'Google Maps', addMap: 'Add a location', removeMap: 'Remove location', mapPreview: 'Map preview', mapInvalid: 'Enter a latitude between −90 and 90, a longitude between −180 and 180, a zoom from 3 to 19, and the Arabic place name.',
+        donateAr: 'How to donate (Arabic)', donateEn: 'How to donate (English)', donateT: 'How to donate', managed: 'Managed by the licences', managedLink: 'Edit in Licences',
+        type: 'Type', allTypes: 'All types', complaint: 'Complaint',
+      },
+      menu: { overview: 'Overview', licences: 'Licences', hero: 'Hero & video', stats: 'Numbers & statistics', news: 'Latest news', beneficiaries: 'Beneficiaries', products: 'Our products', about: 'About us', features: 'Association features', partners: 'Success partners', contact: 'Contact us', audios: 'Audio', videos: 'Video', podcasts: 'Podcast', images: 'Photos', members: 'Members', meetings: 'Meetings', plans: 'Operational plans', reports: 'Annual reports', govdocs: 'Governance documents', gate: 'Choose your language', media: 'File library', submissions: 'Messages & donations', settings: 'Settings', audit: 'Audit log', editors: 'Users', mailSettings: 'Mail settings', mailTemplates: 'Mail templates', mailLog: 'Mail log', sessions: 'Sessions', cache: 'Cache' },
       add: 'Add', save: 'Save', cancel: 'Cancel', edit: 'Edit', del: 'Delete', pub: 'Published', draft: 'Draft', preview: 'Preview site', open: 'Open page',
       saved: 'Saved — the change is live on the site.', deleted: 'Deleted.',
       pubDone: 'Published', unpubDone: 'Reverted to draft', undo: 'Undo',

@@ -19,9 +19,13 @@ interface ApiValidationIssue {
 }
 
 export function fieldErrorsFrom(errorBody: unknown): ReadonlySet<string> {
-  const issues = (errorBody as { issues?: ApiValidationIssue[] } | null)?.issues;
-  if (!Array.isArray(issues)) return new Set();
   const fields = new Set<string>();
+  // Doc 45 §E: a problem that names one field outright (409
+  // MANAGED_BY_LICENCE, PUBLISH_BLOCKED…) carries it as `field`.
+  const field = (errorBody as { field?: unknown } | null)?.field;
+  if (typeof field === 'string') fields.add(field);
+  const issues = (errorBody as { issues?: ApiValidationIssue[] } | null)?.issues;
+  if (!Array.isArray(issues)) return fields;
   for (const issue of issues) {
     const field = issue.path?.[0];
     if (typeof field === 'string') fields.add(field);
