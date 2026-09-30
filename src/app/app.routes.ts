@@ -2,6 +2,7 @@ import { Routes, UrlMatchResult, UrlSegment } from '@angular/router';
 import { ShellComponent } from './layout/shell/shell.component';
 import { langGuard } from './core/lang.guard';
 import { homeResolver } from './features/home/home.resolver';
+import { beneficiaryPostResolver } from './features/beneficiaries/beneficiary-post.resolver';
 
 /**
  * A custom matcher, not `path: ':lang'` (plan L4/D9), because a plain
@@ -78,6 +79,18 @@ export const routes: Routes = [
       {
         path: 'library/:type',
         loadComponent: () => import('./features/library/library-list.component').then((m) => m.LibraryListComponent),
+      },
+      // docs/42 §5.1 — Beneficiaries. The post page re-resolves on a
+      // ?preview= change too, not only on a new slug.
+      {
+        path: 'beneficiaries',
+        loadComponent: () => import('./features/beneficiaries/beneficiaries-list.component').then((m) => m.BeneficiariesListComponent),
+      },
+      {
+        path: 'beneficiaries/:slug',
+        runGuardsAndResolvers: 'paramsOrQueryParamsChange',
+        resolve: { result: beneficiaryPostResolver },
+        loadComponent: () => import('./features/beneficiaries/beneficiary-post.component').then((m) => m.BeneficiaryPostComponent),
       },
       {
         path: 'governance/:sub/:id',

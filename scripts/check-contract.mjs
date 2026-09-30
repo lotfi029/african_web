@@ -67,7 +67,16 @@ const GOVERNANCE_BODY_KEYS = ['id', 'slug', 'name', 'description'];
 // termFromYear: see the header comment — verified live on /home (plan C0).
 const BODY_MEMBER_KEYS = ['id', 'bodyId', 'name', 'role', 'photoAsset', 'termFromYear'];
 const ABOUT_ITEM_KEYS = ['id', 'kind', 'title', 'body', 'sortOrder', 'icon'];
-const HOME_PAYLOAD_KEYS = ['settings', 'stats', 'aboutItems', 'news', 'products', 'partners', 'channels', 'languages', 'library', 'governance', 'features'];
+const HOME_PAYLOAD_KEYS = ['settings', 'stats', 'aboutItems', 'news', 'products', 'partners', 'channels', 'languages', 'library', 'governance', 'features', 'beneficiaries'];
+// docs/42 §5.6 — api-types.public.ts's BeneficiaryCard/Post/Attachment.
+const BENEFICIARY_CARD_KEYS = [
+  'id', 'slug', 'title', 'excerpt', 'personName', 'personRole', 'country', 'programme',
+  'rating', 'languageCode', 'publishedOn', 'isFeatured', 'coverAsset', 'attachmentCounts',
+];
+const BENEFICIARY_POST_KEYS = [...BENEFICIARY_CARD_KEYS, 'body', 'attachments', 'prev', 'next'];
+const BENEFICIARY_ATTACHMENT_KEYS = ['id', 'caption', 'asset'];
+const MEDIA_ASSET_KEYS = ['id', 'publicId', 'kind', 'mimeType', 'sizeBytes', 'widthPx', 'heightPx', 'alt'];
+const BENEFICIARY_NEIGHBOUR_KEYS = ['slug', 'title'];
 const HOME_GOVERNANCE_KEYS = ['documents', 'members', 'meetings'];
 const HOME_GOVERNANCE_DOCUMENTS_KEYS = ['total', 'byCategory'];
 const HOME_FEATURES_KEYS = ['donations'];
@@ -190,6 +199,10 @@ async function main() {
     const firstAboutItem = Object.values(home.aboutItems ?? {}).flat()[0];
     if (firstAboutItem) assertKeys(firstAboutItem, ABOUT_ITEM_KEYS, 'HomePayload.aboutItems[*][0] (AboutItem)');
 
+    assertKeys(home.beneficiaries, ['latest'], 'HomePayload.beneficiaries');
+    assertType(home.beneficiaries, 'latest', 'array', 'HomePayload.beneficiaries');
+    if (home.beneficiaries?.latest?.[0]) assertKeys(home.beneficiaries.latest[0], BENEFICIARY_CARD_KEYS, 'HomePayload.beneficiaries.latest[0] (BeneficiaryCard)');
+
     assertKeys(home.governance, HOME_GOVERNANCE_KEYS, 'HomePayload.governance');
     assertKeys(home.governance?.documents, HOME_GOVERNANCE_DOCUMENTS_KEYS, 'HomePayload.governance.documents');
     assertType(home.governance?.documents, 'total', 'number', 'HomePayload.governance.documents');
@@ -266,6 +279,48 @@ async function main() {
       if (documents.documents?.[0]) assertKeys(documents.documents[0], GOV_DOCUMENT_KEYS, '...documents[0] (GovDocument)');
     });
   }
+
+  // docs/42 §5.6: the list, one detail (skipped with a warning while the list
+  // is empty, like the meeting detail above), and the slugs feed the
+  // sitemap reads.
+  let firstBeneficiarySlug = null;
+  await group('GET /beneficiaries', async () => {
+    const list = await getJson('/beneficiaries?limit=12');
+    assertKeys(list, PAGINATED_KEYS, 'GET /beneficiaries (Paginated<BeneficiaryCard>)');
+    if (list.data?.[0]) {
+      assertKeys(list.data[0], BENEFICIARY_CARD_KEYS, '...data[0] (BeneficiaryCard)');
+      assertKeys(list.data[0].attachmentCounts, ['image', 'pdf'], '...data[0].attachmentCounts');
+      warnExtraKeys(list.data[0], BENEFICIARY_CARD_KEYS, '...data[0] (BeneficiaryCard)');
+      firstBeneficiarySlug = list.data[0].slug ?? null;
+    }
+  });
+  await group('GET /beneficiaries/:slug (BeneficiaryPost)', async () => {
+    if (!firstBeneficiarySlug) {
+      console.warn('⚠ GET /beneficiaries/:slug: skipped — no published post in the list above');
+      skipped++;
+      return;
+    }
+    const post = await getJson(`/beneficiaries/${encodeURIComponent(firstBeneficiarySlug)}`);
+    assertKeys(post, BENEFICIARY_POST_KEYS, 'GET /beneficiaries/:slug (BeneficiaryPost)');
+    warnExtraKeys(post, BENEFICIARY_POST_KEYS, 'GET /beneficiaries/:slug (BeneficiaryPost)');
+    assertType(post, 'attachments', 'array', 'GET /beneficiaries/:slug');
+    if (post.attachments?.[0]) {
+      assertKeys(post.attachments[0], BENEFICIARY_ATTACHMENT_KEYS, '...attachments[0] (BeneficiaryAttachment)');
+      assertKeys(post.attachments[0].asset, MEDIA_ASSET_KEYS, '...attachments[0].asset (MediaAsset)');
+    }
+    for (const side of ['prev', 'next']) {
+      if (post[side]) assertKeys(post[side], BENEFICIARY_NEIGHBOUR_KEYS, `...${side} (BeneficiaryNeighbour)`);
+    }
+  });
+  await group('GET /beneficiaries/slugs', async () => {
+    const slugs = await getJson('/beneficiaries/slugs');
+    if (!Array.isArray(slugs)) {
+      console.error('✗ GET /beneficiaries/slugs: expected an array');
+      failures++;
+      return;
+    }
+    if (slugs[0]) assertKeys(slugs[0], ['slug', 'updatedAt'], '...[0] (BeneficiarySlug)');
+  });
 
   // The 15 legacy paths server.ts's LEGACY_REDIRECTS knows about (plan C6)
   // — sampled here, not asserted as present or absent either way: whether

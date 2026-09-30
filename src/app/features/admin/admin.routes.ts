@@ -86,6 +86,7 @@ export const ADMIN_ROUTES: Routes = [
       { path: 'partners', loadComponent: () => import('./home/partners.component').then((m) => m.AdminPartnersComponent) },
       { path: 'stats', loadComponent: () => import('./home/stats.component').then((m) => m.AdminStatsComponent) },
       { path: 'news', loadComponent: () => import('./home/news.component').then((m) => m.AdminNewsComponent) },
+      { path: 'beneficiaries', loadComponent: () => import('./beneficiaries/beneficiaries.component').then((m) => m.AdminBeneficiariesComponent) },
       { path: 'products', loadComponent: () => import('./home/products.component').then((m) => m.AdminProductsComponent) },
       { path: 'contact', loadComponent: () => import('./home/contact.component').then((m) => m.AdminContactComponent) },
       { path: 'about', loadComponent: () => import('./home/about.component').then((m) => m.AdminAboutComponent) },

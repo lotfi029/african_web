@@ -34,6 +34,7 @@ const ADMIN_SCREENS: {
   { key: 'hero', group: 'home', path: ['hero'], icon: 'video' },
   { key: 'stats', group: 'home', path: ['stats'], icon: 'chart', collection: 'stats' },
   { key: 'news', group: 'home', path: ['news'], icon: 'file', collection: 'posts' },
+  { key: 'beneficiaries', group: 'home', path: ['beneficiaries'], icon: 'heart', collection: 'beneficiary_posts' },
   { key: 'products', group: 'home', path: ['products'], icon: 'tag', collection: 'products' },
   { key: 'about', group: 'home', path: ['about'], icon: 'shield', collection: 'about_items' },
   { key: 'features', group: 'home', path: ['features'], icon: 'gear' },

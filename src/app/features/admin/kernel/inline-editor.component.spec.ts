@@ -106,4 +106,19 @@ describe('InlineEditorComponent dirty tracking', () => {
     fixture.componentInstance.onBeforeUnload(dirtyEvent);
     expect(dirtyEvent.preventDefault).toHaveBeenCalledOnce();
   });
+
+  // docs/42 §5.5: `saved` carries the API's response (the saved row), so a
+  // screen can keep a brand-new row open after its first save.
+  it('saved emits the saved row from the API', () => {
+    const { fixture, api } = setup();
+    const row = { id: '1', title: 'Changed', slug: 'changed' };
+    (api.update as unknown as ReturnType<typeof vi.fn>).mockReturnValueOnce(of(row));
+    const savedSpy = vi.fn();
+    fixture.componentInstance.saved.subscribe(savedSpy);
+
+    fixture.componentInstance.set('title', 'Changed');
+    fixture.componentInstance.submit();
+
+    expect(savedSpy).toHaveBeenCalledWith(row);
+  });
 });

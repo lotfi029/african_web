@@ -64,6 +64,8 @@ type DropdownName = 'library' | 'governance';
               <a [routerLink]="['/', locale(), 'governance', 'governance']">{{ dict().gov.governance }}</a>
             </div>
           </div>
+          <!-- docs/42 §5.4: after Governance. -->
+          <a [routerLink]="['/', locale(), 'beneficiaries']">{{ dict().nav.beneficiaries }}</a>
           <a [routerLink]="['/', locale()]" fragment="about">{{ dict().nav.about }}</a>
           <a [routerLink]="['/', locale()]" fragment="contact">{{ dict().nav.contact }}</a>
         </nav>
@@ -122,6 +124,7 @@ type DropdownName = 'library' | 'governance';
             <a [routerLink]="['/', locale(), 'governance', 'governance']">{{ dict().gov.governance }}</a>
           </div>
         </details>
+        <a [routerLink]="['/', locale(), 'beneficiaries']">{{ dict().nav.beneficiaries }}</a>
         <a [routerLink]="['/', locale()]" fragment="about">{{ dict().nav.about }}</a>
         <a [routerLink]="['/', locale()]" fragment="contact">{{ dict().nav.contact }}</a>
         <a class="mnav-cta" [routerLink]="['/', locale(), 'gate']">{{ dict().nav.gate }}</a>

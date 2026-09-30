@@ -2,7 +2,7 @@ import { HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { catchError, throwError } from 'rxjs';
 import { LocaleService } from '../locale.service';
-import { messageFor } from '../error-messages';
+import { messageForProblem } from '../error-messages';
 import type { ProblemDetails } from '../api-types.public';
 
 export interface ApiError extends HttpErrorResponse {
@@ -24,7 +24,7 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
       const problem = err.error as ProblemDetails | undefined;
       const apiError: ApiError = err;
       apiError.code = problem?.code;
-      apiError.uiMessage = messageFor(problem?.code, localeSvc.locale());
+      apiError.uiMessage = messageForProblem(problem?.code, problem?.['field'], localeSvc.locale());
       return throwError(() => apiError);
     }),
   );

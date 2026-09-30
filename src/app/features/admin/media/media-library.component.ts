@@ -126,7 +126,11 @@ interface AssetUsage {
     <app-dialog [open]="deleteTarget() !== null" [heading]="usages().length ? dict().admin.cantDelete : dict().admin.confirmT" (close)="closeDelete()">
       @if (usages().length) {
         <ul class="ul-indent">
-          @for (u of usages(); track u.id) {
+          <!-- docs/42 §5.5: keyed on entity + id — a Beneficiaries post using
+               one file as its cover and as an attachment lists it twice
+               (beneficiary_posts and beneficiary_post_attachments), and
+               ids alone collide across tables. -->
+          @for (u of usages(); track u.entity + ':' + u.id) {
             <li>{{ u.label }}</li>
           }
         </ul>
