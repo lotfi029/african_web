@@ -137,7 +137,9 @@
   /* A tap target like any other (the harness's 40px gate). */
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   min-height: 40px;
+  min-width: 40px;
   color: var(--accent);
   text-decoration: underline;
   font: inherit;
