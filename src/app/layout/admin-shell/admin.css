@@ -37,7 +37,9 @@
  * dvh, with a vh fallback: on phones `vh` is the largest viewport, taller
  * than what's visible while the browser toolbars show. */
 .adm{display:grid;grid-template-columns:1fr;min-height:calc(100vh - var(--hdr-h) - 1px);min-height:calc(100dvh - var(--hdr-h) - 1px);background:var(--surface-2)}
-.adm-side{background:var(--teal-900);color:#9FB0AD;padding:20px 12px}
+/* Doc 46 D2-2: color-scheme dark, so the nav's scrollbar (and the drawer's)
+ * is drawn dark on this always-dark panel instead of Windows' white track. */
+.adm-side{background:var(--teal-900);color:#9FB0AD;padding:20px 12px;color-scheme:dark}
 @media(max-width:999.98px){
   .adm-side{display:none;position:fixed;inset-block:0;inset-inline-start:0;width:min(86vw,320px);z-index:120;overflow-y:auto;overscroll-behavior:contain;padding-bottom:calc(20px + env(safe-area-inset-bottom));box-shadow:0 0 60px rgba(0,0,0,.3)}
   .adm-side.open{display:flex;flex-direction:column;animation:admDrawer .26s var(--ease)}
@@ -62,7 +64,9 @@
 @media(min-width:1000px){
   .adm-side{position:sticky;top:calc(var(--hdr-h) + 1px);align-self:start;height:calc(100vh - var(--hdr-h) - 1px);height:calc(100dvh - var(--hdr-h) - 1px);display:flex;flex-direction:column;overflow:hidden}
 }
-.adm-side app-side-nav{display:block;flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain}
+/* The nav fills the space between the user block and the footer; its own
+ * list scrolls under a pinned search box (side-nav.component.css). */
+.adm-side app-side-nav{display:flex;flex-direction:column;flex:1;min-height:0}
 .adm-side .who,.adm-side-foot{flex:none}
 .adm-side-scrim{display:none}
 .adm-side-scrim.open{display:block;position:fixed;inset:0;background:var(--overlay);z-index:110}
@@ -70,35 +74,18 @@
 .adm-side .who{display:flex;align-items:center;gap:10px;padding:6px 10px 16px;border-bottom:1px solid rgba(255,255,255,.12);margin-bottom:10px}
 .adm-side .who>div{flex:1;min-width:0}
 .adm-side-x{display:none;margin-inline-start:auto;width:44px;height:44px;flex:none;border:0;border-radius:var(--r);background:rgba(255,255,255,.08);color:#fff;font-size:1.5rem;line-height:1;cursor:pointer}
-@media(max-width:999.98px){.adm-side-x{display:grid;place-items:center}.adm-side a{min-height:44px}}
+@media(max-width:999.98px){.adm-side-x{display:grid;place-items:center}}
 .adm-side .who .av{width:34px;height:34px;border-radius:50%;background:var(--sand);color:var(--teal-900);display:grid;place-items:center;font-weight:700;flex:none}
 .adm-side .who b{display:block;color:#fff;font-size:.95rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .adm-side .who span{font-size:.78rem}
-.adm-side .grp{font-size:.68rem;letter-spacing:.1em;text-transform:uppercase;color:#8FA3A0;padding:14px 12px 6px;font-family:var(--fe)}
-html[dir=rtl] .adm-side .grp{letter-spacing:0;text-transform:none;font-family:var(--fa);font-size:.78rem}
-.adm-side a{display:flex;align-items:center;gap:10px;color:#9FB0AD;text-decoration:none;padding:9px 12px;border-radius:var(--r);font-size:.92rem;transition:background .25s var(--ease),color .25s var(--ease)}
-.adm-side a:hover{background:rgba(255,255,255,.07);color:#fff}
-.adm-side a.on{background:var(--sand);color:var(--teal-900);font-weight:600}
-.adm-side a .n{margin-inline-start:auto;font-family:var(--fm);font-size:.74rem;opacity:.9}
-.adm-side a .ico{width:16px;height:16px;flex:none;opacity:.8}
 .adm-side-foot{margin-top:auto;border-top:1px solid rgba(255,255,255,.12);padding:12px 0 calc(12px + env(safe-area-inset-bottom))}
 .adm-logout{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:0 12px;border:0;border-radius:var(--r);background:none;color:#9FB0AD;font:inherit;font-size:.92rem;text-align:start;cursor:pointer;transition:background .25s var(--ease),color .25s var(--ease)}
 .adm-logout:hover{background:rgba(255,255,255,.07);color:#fff}
 .adm-logout:disabled{opacity:.6;cursor:progress}
 .adm-logout .ico{width:16px;height:16px;flex:none}
-/* `.sidenav` (shared/ui/side-nav) is also styled globally by
- * src/styles/components.css for the public library/governance pages,
- * including a <900px override that turns it into a horizontally-scrolling
- * chip row with group headings hidden (components.css:239) — wrong here,
- * where the admin drawer already handles small widths on its own terms.
- * Re-assert a vertical, grouped list inside `.adm-side` at every width,
- * The panel around it is what sticks now (see the shell layout above). */
-.adm-side .sidenav{position:static}
-@media(max-width:899px){
-  .adm-side .sidenav{flex-direction:column;overflow-x:visible;padding-bottom:0}
-  .adm-side .sidenav .grp{display:block}
-  .adm-side .sidenav a{white-space:normal;border:0}
-}
+/* The admin nav's own look (rows, groups, search, scroller) lives in
+ * side-nav.component.css under `.sidenav-adm`, which also undoes the public
+ * `.sidenav` chip row from components.css (doc 46 D). */
 /* ---- phone/tablet admin bar (<1000px) ----
  * One menu for the admin, not two: the public header's burger (and its
  * panel) is hidden anywhere inside the admin shell, and the header stops

@@ -7,7 +7,7 @@ import type { AdminOverview } from '../../core/api-types.admin';
  * `kernel/asset-lookup.service.ts`'s shape — `data`/`loaded` signals plus
  * `ensureLoaded()`/`refresh()`. Two independent consumers need this same
  * response: `AdminShellComponent`'s side nav (per-collection counts on
- * `.adm-side a .n`) and `AdminOverviewComponent`'s kcards/map/activity
+ * the side nav's count badges) and `AdminOverviewComponent`'s kcards/map/activity
  * panels. Sharing one fetch here, instead of each firing its own
  * `GET admin/overview`, is the whole point of extracting it.
  */
