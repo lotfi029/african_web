@@ -5,6 +5,14 @@
   <title>الدعوة والتعليم باللغات الأفريقية</title>
   <base href="/">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#FFFFFF">
+  <!--
+    docs/42 Phase 4: sets data-theme from the saved choice before first
+    paint (no flash of the wrong theme on a hard reload). Render-blocking on
+    purpose, and after the theme-color meta it updates. Same-origin, so
+    script-src 'self' covers it; see the file for details.
+  -->
+  <script src="/theme-init.js"></script>
   <!--
     The brand mark on a teal tile, generated from the same geometry the
     header lockup uses (#lg-mark-mono in public/logo-sprite.svg, which came

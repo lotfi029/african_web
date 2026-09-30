@@ -24,9 +24,9 @@ import { ApiService } from '../../../core/api.service';
       />
     } @else {
       <svg viewBox="0 0 100 100" role="img" [attr.aria-label]="alt() ?? ''" class="ph-art">
-        <rect width="100" height="100" fill="var(--sand-50)" />
+        <rect width="100" height="100" fill="var(--tint)" />
         @for (i of placeholderSquares; track i) {
-          <rect [attr.x]="i.x" [attr.y]="i.y" [attr.width]="i.s" [attr.height]="i.s" fill="var(--sand-100)" />
+          <rect [attr.x]="i.x" [attr.y]="i.y" [attr.width]="i.s" [attr.height]="i.s" fill="var(--tint-2)" />
         }
       </svg>
     }

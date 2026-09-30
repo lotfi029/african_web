@@ -1,0 +1,67 @@
+/*
+ * docs/42 §4.4. `thm-` prefix per doc 42 §0. Default encapsulation — nothing
+ * here goes into admin.css (its 24 kB budget); the admin side panel's dark
+ * look comes from `:host-context(.adm-side)` below.
+ */
+:host {
+  display: inline-flex;
+}
+.thm-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  background: none;
+  color: var(--text);
+  cursor: pointer;
+  font: inherit;
+  transition: border-color 0.25s var(--ease), color 0.25s var(--ease);
+}
+.thm-btn:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.thm-btn .ico {
+  width: 20px;
+  height: 20px;
+  display: block;
+}
+
+/* Phone menu and admin foot: a full-width row with the current mode. */
+:host(.thm-host-row) {
+  display: flex;
+}
+.thm-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  height: auto;
+  min-height: 44px;
+  padding: 0 12px;
+  text-align: start;
+  font-size: 0.95rem;
+}
+.thm-row .ico {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+
+/* Inside the admin side panel (always --teal-900, both themes). */
+:host-context(.adm-side) .thm-btn {
+  border: 0;
+  color: #9fb0ad;
+  font-size: 0.92rem;
+}
+:host-context(.adm-side) .thm-btn:hover {
+  background: rgba(255, 255, 255, 0.07);
+  color: #fff;
+}
+:host-context(.adm-side) .thm-row .ico {
+  width: 16px;
+  height: 16px;
+}

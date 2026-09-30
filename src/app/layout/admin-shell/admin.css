@@ -36,7 +36,7 @@
 /* Fills the viewport under the public header (docs/42 Phase 3: was 74vh).
  * dvh, with a vh fallback: on phones `vh` is the largest viewport, taller
  * than what's visible while the browser toolbars show. */
-.adm{display:grid;grid-template-columns:1fr;min-height:calc(100vh - var(--hdr-h) - 1px);min-height:calc(100dvh - var(--hdr-h) - 1px);background:var(--paper)}
+.adm{display:grid;grid-template-columns:1fr;min-height:calc(100vh - var(--hdr-h) - 1px);min-height:calc(100dvh - var(--hdr-h) - 1px);background:var(--surface-2)}
 .adm-side{background:var(--teal-900);color:#9FB0AD;padding:20px 12px}
 @media(max-width:999.98px){
   .adm-side{display:none;position:fixed;inset-block:0;inset-inline-start:0;width:min(86vw,320px);z-index:120;overflow-y:auto;overscroll-behavior:contain;padding-bottom:calc(20px + env(safe-area-inset-bottom));box-shadow:0 0 60px rgba(0,0,0,.3)}
@@ -65,7 +65,7 @@
 .adm-side app-side-nav{display:block;flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain}
 .adm-side .who,.adm-side-foot{flex:none}
 .adm-side-scrim{display:none}
-.adm-side-scrim.open{display:block;position:fixed;inset:0;background:rgba(27,46,46,.45);z-index:110}
+.adm-side-scrim.open{display:block;position:fixed;inset:0;background:var(--overlay);z-index:110}
 @media(min-width:1000px){.adm-side-scrim{display:none!important}}
 .adm-side .who{display:flex;align-items:center;gap:10px;padding:6px 10px 16px;border-bottom:1px solid rgba(255,255,255,.12);margin-bottom:10px}
 .adm-side .who>div{flex:1;min-width:0}
@@ -74,12 +74,12 @@
 .adm-side .who .av{width:34px;height:34px;border-radius:50%;background:var(--sand);color:var(--teal-900);display:grid;place-items:center;font-weight:700;flex:none}
 .adm-side .who b{display:block;color:#fff;font-size:.95rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .adm-side .who span{font-size:.78rem}
-.adm-side .grp{font-size:.68rem;letter-spacing:.1em;text-transform:uppercase;color:#6C817E;padding:14px 12px 6px;font-family:var(--fe)}
+.adm-side .grp{font-size:.68rem;letter-spacing:.1em;text-transform:uppercase;color:#8FA3A0;padding:14px 12px 6px;font-family:var(--fe)}
 html[dir=rtl] .adm-side .grp{letter-spacing:0;text-transform:none;font-family:var(--fa);font-size:.78rem}
 .adm-side a{display:flex;align-items:center;gap:10px;color:#9FB0AD;text-decoration:none;padding:9px 12px;border-radius:var(--r);font-size:.92rem;transition:background .25s var(--ease),color .25s var(--ease)}
 .adm-side a:hover{background:rgba(255,255,255,.07);color:#fff}
 .adm-side a.on{background:var(--sand);color:var(--teal-900);font-weight:600}
-.adm-side a .n{margin-inline-start:auto;font-family:var(--fm);font-size:.74rem;opacity:.75}
+.adm-side a .n{margin-inline-start:auto;font-family:var(--fm);font-size:.74rem;opacity:.9}
 .adm-side a .ico{width:16px;height:16px;flex:none;opacity:.8}
 .adm-side-foot{margin-top:auto;border-top:1px solid rgba(255,255,255,.12);padding:12px 0 calc(12px + env(safe-area-inset-bottom))}
 .adm-logout{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:0 12px;border:0;border-radius:var(--r);background:none;color:#9FB0AD;font:inherit;font-size:.92rem;text-align:start;cursor:pointer;transition:background .25s var(--ease),color .25s var(--ease)}
@@ -112,13 +112,13 @@ html[dir=rtl] .adm-side .grp{letter-spacing:0;text-transform:none;font-family:va
 .adm-bar{display:none}
 @media(max-width:999.98px){
   .adm-page .hdr{position:relative}
-  .adm-bar{display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:40;background:rgba(250,249,246,.94);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--line);padding:8px 16px;min-height:60px}
+  .adm-bar{display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:40;background:var(--bar-bg);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--line);padding:8px 16px;min-height:60px}
 }
-.adm-bar-btn{display:inline-flex;align-items:center;gap:10px;min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:var(--r);background:#fff;font:inherit;font-weight:600;font-size:.95rem;color:var(--teal-900);cursor:pointer;flex:none}
-.adm-bar-btn:hover{border-color:var(--teal)}
+.adm-bar-btn{display:inline-flex;align-items:center;gap:10px;min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:var(--r);background:var(--surface);font:inherit;font-weight:600;font-size:.95rem;color:var(--heading);cursor:pointer;flex:none}
+.adm-bar-btn:hover{border-color:var(--accent)}
 .adm-bar-btn .bars{display:inline-flex;flex-direction:column;gap:4px}
 .adm-bar-btn .bars i{width:16px;height:2px;border-radius:2px;background:currentColor;display:block}
-.adm-bar-title{font-weight:600;color:var(--ink-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.adm-bar-title{font-weight:600;color:var(--text-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 /* No `both` fill on this fade: while an opacity animation is "in effect"
  * (which a fill keeps it forever) the element is its own stacking context,
  * and every dialog on every admin screen renders inside .adm-main — so the
@@ -134,7 +134,7 @@ html[dir=rtl] .adm-side .grp{letter-spacing:0;text-transform:none;font-family:va
 .adm-h{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:14px;margin-bottom:24px}
 .adm-h h1{font-size:clamp(1.3rem,1.05rem + 1.1vw,1.5rem);overflow-wrap:anywhere}
 .adm-h p{color:var(--muted);font-size:.92rem;margin-top:6px;max-width:70ch;overflow-wrap:anywhere}
-.adm-h .where{font-family:var(--fm);font-size:.74rem;color:var(--teal);display:block;margin-bottom:6px}
+.adm-h .where{font-family:var(--fm);font-size:.74rem;color:var(--accent);display:block;margin-bottom:6px}
 /* Static replacement for a `style="color:var(--muted);font-size:.92rem"`
    attribute (CSP §style-src blocks static inline `style="…"`, nonces only
    cover <style> elements) — reused wherever muted small print is needed.
@@ -145,27 +145,27 @@ html[dir=rtl] .adm-side .grp{letter-spacing:0;text-transform:none;font-family:va
 .adm-page .hint{color:var(--muted);font-size:.92rem}
 
 /* ---- panels, cards ---- */
-.panel{background:#fff;border:1px solid var(--line);border-radius:var(--r2);padding:22px;margin-bottom:18px;box-shadow:var(--sh-1);min-width:0}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r2);padding:22px;margin-bottom:18px;box-shadow:var(--sh-1);min-width:0}
 @media(max-width:599.98px){.panel,.edbox{padding:16px}.adm-h{margin-bottom:18px}}
 .panel h3{font-size:1.02rem;margin-bottom:14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .kcards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-bottom:20px}
 @media(min-width:1000px){.kcards{grid-template-columns:repeat(4,minmax(0,1fr))}}
-.kc{background:#fff;border:1px solid var(--line);border-radius:var(--r2);padding:20px;text-decoration:none;color:inherit;display:block;box-shadow:var(--sh-1);min-width:0}
-.kc b{display:block;font-size:1.8rem;font-weight:600;color:var(--teal);font-variant-numeric:tabular-nums;font-family:var(--fe)}
+.kc{background:var(--surface);border:1px solid var(--line);border-radius:var(--r2);padding:20px;text-decoration:none;color:inherit;display:block;box-shadow:var(--sh-1);min-width:0}
+.kc b{display:block;font-size:1.8rem;font-weight:600;color:var(--accent);font-variant-numeric:tabular-nums;font-family:var(--fe)}
 .kc span{font-size:.86rem;color:var(--muted)}
 .kc--static{cursor:default}
 .map{display:grid;grid-template-columns:1fr;gap:10px}
-.map a{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:var(--r2);padding:14px 16px;text-decoration:none;color:inherit}
+.map a{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:var(--r2);padding:14px 16px;text-decoration:none;color:inherit}
 .map .num{font-family:var(--fm);font-size:.76rem;color:var(--muted)}
 .map b{display:block;font-weight:600;overflow-wrap:anywhere}
 .map span{font-size:.82rem;color:var(--muted)}
 .mapgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
-.mapgrid a{background:#fff;border:1px solid var(--line);border-radius:var(--r2);padding:16px;text-decoration:none;color:inherit;display:flex;flex-direction:column;gap:4px;min-width:0}
+.mapgrid a{background:var(--surface);border:1px solid var(--line);border-radius:var(--r2);padding:16px;text-decoration:none;color:inherit;display:flex;flex-direction:column;gap:4px;min-width:0}
 .mapgrid b{font-weight:600;overflow-wrap:anywhere}
 .mapgrid span{font-size:.8rem;color:var(--muted);font-family:var(--fm)}
-.mapgrid .go{font-size:.8rem;color:var(--teal);margin-top:6px;font-weight:600}
-.adm-note{background:#fff;border:1px solid var(--line);border-inline-start:3px solid var(--sand);border-radius:var(--r);padding:12px 16px;font-size:.88rem;color:var(--ink-2);margin-bottom:18px;overflow-wrap:anywhere}
-.adm-note.warn{border-inline-start-color:var(--warn);background:#FDF8F0}
+.mapgrid .go{font-size:.8rem;color:var(--accent);margin-top:6px;font-weight:600}
+.adm-note{background:var(--surface);border:1px solid var(--line);border-inline-start:3px solid var(--sand);border-radius:var(--r);padding:12px 16px;font-size:.88rem;color:var(--text-2);margin-bottom:18px;overflow-wrap:anywhere}
+.adm-note.warn{border-inline-start-color:var(--warn);background:var(--warn-bg-2)}
 .actlog div{display:flex;gap:12px;padding:9px 0;border-bottom:1px solid var(--line-2);font-size:.9rem;flex-wrap:wrap}
 .actlog .when{font-family:var(--fm);font-size:.76rem;color:var(--muted);white-space:nowrap}
 
@@ -177,8 +177,8 @@ html[dir=rtl] .adm-side .grp{letter-spacing:0;text-transform:none;font-family:va
  * `.brand .pen`/`.brand .name` — three classes beats two, so this wins
  * without `!important`. Rendered by `admin-guest-shell.component.ts`,
  * the parent of `login`/`forgot`/`reset`/`accept` (plan P7). */
-.login{min-height:calc(100vh - var(--hdr-h) - 1px);min-height:calc(100dvh - var(--hdr-h) - 1px);display:grid;place-items:center;padding:40px 20px;background:var(--paper)}
-.login .box{background:#fff;border:1px solid var(--line);border-radius:var(--r2);padding:36px;width:min(420px,100%);box-shadow:var(--sh-2);animation:hin .7s var(--ease) both}
+.login{min-height:calc(100vh - var(--hdr-h) - 1px);min-height:calc(100dvh - var(--hdr-h) - 1px);display:grid;place-items:center;padding:40px 20px;background:var(--surface-2)}
+.login .box{background:var(--surface);border:1px solid var(--line);border-radius:var(--r2);padding:36px;width:min(420px,100%);box-shadow:var(--sh-2);animation:hin .7s var(--ease) both}
 .login .lg{display:flex;align-items:center;gap:12px;margin-bottom:22px}
 .login .lg .pen{width:16px;height:52px}
 .login .lg .name{width:128px;height:48px}
@@ -193,9 +193,9 @@ html[dir=rtl] .adm-side .grp{letter-spacing:0;text-transform:none;font-family:va
    stylesheet — `button.pill`'s button-reset rules moved there with it
    (grepped first: no other screen renders a `<button class="pill">`). */
 .pill{display:inline-block;font-size:.74rem;font-weight:600;padding:2px 9px;border-radius:4px;white-space:nowrap}
-.pill.ok{background:#E6F1EB;color:var(--ok)}
+.pill.ok{background:var(--ok-bg);color:var(--ok-fg)}
 .pill.draft{background:var(--line-2);color:var(--muted)}
-.pill.warn{background:#FAF1E2;color:var(--warn)}
+.pill.warn{background:var(--warn-bg);color:var(--warn-fg)}
 /* B1 (docs/39 §3 item 10, revised trigger): `admin.css` is deliberately
    unencapsulated (see the header comment), and the public stylesheet
    reuses these exact names — `.tagx` also exists in components.css:172-3,
@@ -211,7 +211,7 @@ html[dir=rtl] .adm-side .grp{letter-spacing:0;text-transform:none;font-family:va
    (admin-shell.component.ts) — every one of these classes is used only by
    routed screens inside it (verified: grep across features/admin/**), so
    scoping here changes nothing for the admin, only stops it leaking out. */
-.adm-page .tagx{display:inline-block;font-size:.8rem;background:var(--paper);border-radius:4px;padding:2px 8px;color:var(--ink-2)}
+.adm-page .tagx{display:inline-block;font-size:.8rem;background:var(--surface-2);border-radius:4px;padding:2px 8px;color:var(--text-2)}
 .adm-page .mono{font-family:var(--fm)}
 
 /* ---- utilities ---- */
@@ -237,7 +237,7 @@ html[dir=rtl] .adm-side .grp{letter-spacing:0;text-transform:none;font-family:va
  * .body`'s own scroll area (`overflow-y:auto`, 22px padding — the
  * negative margins cancel exactly that padding so the bar reaches the
  * dialog's edges and sits flush at the bottom). */
-.ed-foot{position:sticky;bottom:-22px;margin:16px -22px -22px;padding:16px 22px;display:flex;gap:10px;justify-content:flex-end;background:var(--paper);border-top:1px solid var(--line)}
+.ed-foot{position:sticky;bottom:-22px;margin:16px -22px -22px;padding:16px 22px;display:flex;gap:10px;justify-content:flex-end;background:var(--surface-2);border-top:1px solid var(--line)}
 .ed-foot-preview{margin-inline-end:auto}
 .mt-4{margin-top:4px}
 .mt-6{margin-top:6px}
@@ -254,7 +254,7 @@ html[dir=rtl] .adm-side .grp{letter-spacing:0;text-transform:none;font-family:va
 .td-empty{color:var(--muted);padding:14px 10px}
 .ta-tall{min-height:160px}
 .is-static{cursor:default}
-.thumb-box{width:92px;height:62px;border-radius:var(--r);overflow:hidden;background:var(--paper);border:1px solid var(--line);flex:none}
+.thumb-box{width:92px;height:62px;border-radius:var(--r);overflow:hidden;background:var(--surface-2);border:1px solid var(--line);flex:none}
 .file-badge{display:grid;place-items:center;height:100%;font-size:.7rem}
 .img-preview{max-width:260px;margin-bottom:16px;border-radius:var(--r);overflow:hidden}
 .lightbox-img{max-width:100%;border-radius:var(--r2);overflow:hidden;text-align:center}
@@ -279,9 +279,9 @@ html[dir=rtl] .adm-side .grp{letter-spacing:0;text-transform:none;font-family:va
 .tbl th{text-align:start;font-size:.76rem;color:var(--muted);font-weight:600;padding:8px 10px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
 .tbl td{padding:11px 10px;border-bottom:1px solid var(--line-2);vertical-align:middle;overflow-wrap:anywhere;min-width:0}
 .tbl tr:last-child td{border-bottom:0}
-.tbl tr:hover td{background:var(--paper)}
+.tbl tr:hover td{background:var(--surface-2)}
 .tbl .acts{display:flex;gap:5px;flex-wrap:wrap}
-.tbl .th{width:52px;height:38px;border-radius:var(--r);background:var(--paper);overflow:hidden;display:block}
+.tbl .th{width:52px;height:38px;border-radius:var(--r);background:var(--surface-2);overflow:hidden;display:block}
 .tbl .th img,.tbl .th svg{width:100%;height:100%;object-fit:cover}
 /* Fixed pixel widths, not the `width:1%` shrink-to-content trick — under
  * `table-layout:fixed` (this table, deliberately, for predictable RTL
@@ -298,7 +298,7 @@ html[dir=rtl] .adm-side .grp{letter-spacing:0;text-transform:none;font-family:va
 .tbl col.col-narrow{width:90px}
 
 .rows{display:flex;flex-direction:column;gap:10px}
-.row-card{background:#fff;border:1px solid var(--line);border-radius:var(--r2);padding:14px 16px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.row-card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r2);padding:14px 16px;display:flex;flex-direction:column;gap:8px;min-width:0}
 .row-card .rc-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
 .row-card .rc-title{font-weight:600;overflow-wrap:anywhere;min-width:0}
 .row-card .rc-field{display:flex;gap:6px;font-size:.86rem;flex-wrap:wrap}
@@ -330,7 +330,7 @@ html[dir=rtl] .adm-side .grp{letter-spacing:0;text-transform:none;font-family:va
 @media(max-width:759.98px){ .tblw{display:none} }
 
 /* ---- editor / form ---- */
-.edbox{background:#fff;border:1px solid rgba(48,79,80,.35);border-radius:var(--r2);padding:24px;margin-bottom:18px;box-shadow:var(--sh-2);animation:admFadeIn .35s var(--ease);min-width:0}
+.edbox{background:var(--surface);border:1px solid var(--accent-line);border-radius:var(--r2);padding:24px;margin-bottom:18px;box-shadow:var(--sh-2);animation:admFadeIn .35s var(--ease);min-width:0}
 .edbox h3{font-size:1.05rem;margin-bottom:16px}
 .edgrid{display:grid;gap:16px;grid-template-columns:1fr;min-width:0}
 @media(min-width:780px){.edgrid{grid-template-columns:1fr 1fr}}
@@ -338,9 +338,9 @@ html[dir=rtl] .adm-side .grp{letter-spacing:0;text-transform:none;font-family:va
 .edgrid .field{min-width:0}
 
 /* ---- markdown field ---- */
-.md-wrap{border:1px solid var(--line);border-radius:var(--r);overflow:hidden;background:#fff}
-.md-bar{display:flex;flex-wrap:wrap;gap:2px;padding:6px;background:var(--paper);border-bottom:1px solid var(--line)}
-.md-bar button{font:inherit;font-size:.82rem;font-weight:600;padding:5px 10px;border:0;background:none;border-radius:4px;cursor:pointer;color:var(--ink-2)}
+.md-wrap{border:1px solid var(--line);border-radius:var(--r);overflow:hidden;background:var(--surface)}
+.md-bar{display:flex;flex-wrap:wrap;gap:2px;padding:6px;background:var(--surface-2);border-bottom:1px solid var(--line)}
+.md-bar button{font:inherit;font-size:.82rem;font-weight:600;padding:5px 10px;border:0;background:none;border-radius:4px;cursor:pointer;color:var(--text-2)}
 .md-bar button:hover{background:var(--line-2)}
 .md-split{display:grid;grid-template-columns:1fr;min-width:0}
 @media(min-width:820px){.md-split{grid-template-columns:1fr 1fr}}
@@ -351,7 +351,7 @@ html[dir=rtl] .adm-side .grp{letter-spacing:0;text-transform:none;font-family:va
 @media(max-width:820px),(pointer:coarse){.md-split textarea{font-size:16px}}
 .md-prev{padding:14px 16px;border-inline-start:1px solid var(--line);max-height:400px;overflow-y:auto;font-size:.92rem;overflow-wrap:anywhere}
 @media(max-width:819px){.md-prev{border-inline-start:0;border-top:1px solid var(--line)}}
-.md-foot{padding:6px 12px;background:var(--paper);border-top:1px solid var(--line);font-family:var(--fm);font-size:.72rem;color:var(--muted)}
+.md-foot{padding:6px 12px;background:var(--surface-2);border-top:1px solid var(--line);font-family:var(--fm);font-size:.72rem;color:var(--muted)}
 
 /* ---- asset picker / upload / media grid ----
  * C3 (docs/39 P2 item 11) looked for "the media-specific rules" to move
@@ -366,14 +366,14 @@ html[dir=rtl] .adm-side .grp{letter-spacing:0;text-transform:none;font-family:va
  * same reason: media-library's own ask ("wide screens don't leave a
  * ragged band") is a real fix for the picker's identical grid too, not
  * a media-library-only change to fork into a shadow copy of this rule. */
-.drop{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border:2px dashed var(--line);border-radius:var(--r2);padding:28px 16px;text-align:center;cursor:pointer;color:var(--ink-2)}
+.drop{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border:2px dashed var(--line);border-radius:var(--r2);padding:28px 16px;text-align:center;cursor:pointer;color:var(--text-2)}
 .drop input{display:none}
-.drop.over{border-color:var(--teal);background:var(--paper)}
+.drop.over{border-color:var(--accent);background:var(--surface-2)}
 .drop.disabled{opacity:.55;cursor:default;pointer-events:none}
 .mgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px}
-.masset{border:1px solid var(--line);border-radius:var(--r2);overflow:hidden;background:#fff;cursor:pointer;position:relative;text-align:start;padding:0;font:inherit;color:inherit}
-.masset:hover{border-color:rgba(48,79,80,.3)}
-.masset .pv{aspect-ratio:4/3;background:var(--paper);display:grid;place-items:center;overflow:hidden}
+.masset{border:1px solid var(--line);border-radius:var(--r2);overflow:hidden;background:var(--surface);cursor:pointer;position:relative;text-align:start;padding:0;font:inherit;color:inherit}
+.masset:hover{border-color:var(--accent-line)}
+.masset .pv{aspect-ratio:4/3;background:var(--surface-2);display:grid;place-items:center;overflow:hidden}
 .masset .pv img,.masset .pv svg{width:100%;height:100%;object-fit:cover}
 .masset .mt{padding:9px 11px;font-size:.78rem;line-height:1.45;border-top:1px solid var(--line-2)}
 .masset .mt b{display:block;font-weight:600;overflow-wrap:anywhere}
@@ -390,8 +390,8 @@ html[dir=rtl] .adm-side .grp{letter-spacing:0;text-transform:none;font-family:va
    sheer bad luck of selector shape; scoping it removes the risk without
    waiting on that admin screen to exist. */
 .adm-page .atts{display:flex;flex-direction:column;gap:8px}
-.adm-page .att{display:flex;align-items:center;gap:12px;background:var(--paper);border-radius:var(--r);padding:10px 12px;flex-wrap:wrap}
-.adm-page .att .pv{width:52px;height:40px;border-radius:4px;background:#fff;overflow:hidden;flex:none}
+.adm-page .att{display:flex;align-items:center;gap:12px;background:var(--surface-2);border-radius:var(--r);padding:10px 12px;flex-wrap:wrap}
+.adm-page .att .pv{width:52px;height:40px;border-radius:4px;background:var(--surface);overflow:hidden;flex:none}
 .adm-page .att .pv img,.adm-page .att .pv svg{width:100%;height:100%;object-fit:cover}
 .adm-page .att .in{flex:1;min-width:0}
 .adm-page .att .in b{display:block;font-weight:600;font-size:.9rem;overflow-wrap:anywhere}

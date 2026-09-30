@@ -7,6 +7,7 @@ import { LocaleService, dirFor } from '../../core/locale.service';
 import { AdminAuthService } from '../../core/admin-auth.service';
 import { SideNavComponent } from '../../shared/ui/side-nav/side-nav.component';
 import { IconComponent } from '../../shared/ui/icon/icon.component';
+import { ThemeToggleComponent } from '../../shared/ui/theme-toggle/theme-toggle.component';
 import { HeaderComponent } from '../header/header.component';
 import { buildAdminNav } from '../../features/admin/admin-nav-data';
 import { AdminOverviewStore } from '../../features/admin/admin-overview.store';
@@ -47,7 +48,7 @@ import { AdminOverviewStore } from '../../features/admin/admin-overview.store';
  */
 @Component({
   selector: 'app-admin-shell',
-  imports: [RouterOutlet, SideNavComponent, HeaderComponent, IconComponent],
+  imports: [RouterOutlet, SideNavComponent, HeaderComponent, IconComponent, ThemeToggleComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   encapsulation: ViewEncapsulation.None,
   styleUrl: './admin.css',
@@ -90,8 +91,9 @@ import { AdminOverviewStore } from '../../features/admin/admin-overview.store';
           <app-side-nav [entries]="navEntries()" [ariaLabel]="dict().admin.title" [collapsible]="true" [filterable]="true" storageKey="adm-nav" />
           <!-- Pinned to the bottom of the column (desktop) and the drawer
                (phones): the nav above it scrolls on its own (admin.css).
-               Phase 4 adds the theme toggle here, above Logout. -->
+               The theme toggle sits above Logout (docs/42 §4.4). -->
           <div class="adm-side-foot">
+            <app-theme-toggle variant="row" />
             <button type="button" class="adm-logout" (click)="logout()" [disabled]="loggingOut()">
               <app-icon class="ico" name="logout" /> {{ dict().admin.logout }}
             </button>
