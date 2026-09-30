@@ -324,8 +324,16 @@ html[dir=ltr] .sidenav a:hover{transform:translateX(3px)}
 .doc .ic{transition:transform .35s var(--ease)}
 .doc:hover .ic{transform:translateY(-2px)}
 .doc .ic{width:36px;height:36px;border-radius:var(--r);background:var(--tint);color:var(--sand-text);display:grid;place-items:center;flex:none}
+/* Same bug as doc 46 C4-1: `.ic>svg` sizes a bare svg, not one inside
+   <app-icon>, so the document icon rendered 0px wide on every row. */
+.doc .ic app-icon{display:block;width:20px;height:20px}
 /* FR-V-04: the register's index number — GovDocument.sortOrder decides the
    server-side order already; this is just that position, 1-based. */
+/* Doc 46 C2: a PDF's first page as the row's thumbnail — portrait, the
+   whole page shown (contain) on white in both themes, like paper. */
+app-doc-thumb{display:contents}
+.doc .doc-pv{display:block;width:48px;height:64px;flex:none;border-radius:4px;overflow:hidden;background:#fff;border:1px solid var(--line)}
+.doc .doc-pv app-img,.doc .doc-pv img,.doc .doc-pv svg{display:block;width:100%;height:100%;object-fit:contain}
 .doc .ix{font-family:var(--fm);font-size:.85rem;color:var(--muted);width:1.6em;text-align:center;flex:none}
 .doc .t{font-weight:600}
 .doc .m{display:block;font-size:.8rem;color:var(--muted);font-family:var(--fm)}
@@ -371,6 +379,7 @@ html[dir=ltr] .sidenav a:hover{transform:translateX(3px)}
 .att{background:var(--surface);display:flex;flex-direction:column}
 .att .pv{aspect-ratio:4/3;background:var(--tint);display:block}
 .att .pv img,.att .pv svg{width:100%;height:100%;object-fit:cover;display:block}
+.att .pv-pdf img{object-fit:contain;background:#fff}
 .att .in{padding:10px 12px;font-size:.85rem;color:var(--text-2)}
 .kv{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:18px 0;max-width:420px}
 .kv div{border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;font-size:.82rem;color:var(--muted)}
@@ -414,12 +423,18 @@ html[dir=ltr] .sidenav a:hover{transform:translateX(3px)}
 .mcard h3{font-size:1.02rem;line-height:1.35}
 .mcard .sub{font-size:.86rem;color:var(--muted)}
 .audio-list{border-top:1px solid var(--line)}
-.arow{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:16px;align-items:center;padding:16px 4px;border-bottom:1px solid var(--line);width:100%;background:none;border-inline:0;border-top:0;font:inherit;color:inherit;text-align:start;cursor:pointer}
+.arow{display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:16px;align-items:center;padding:14px 4px;border-bottom:1px solid var(--line);width:100%;background:none;border-inline:0;border-top:0;font:inherit;color:inherit;text-align:start;cursor:pointer}
+/* Doc 46 C2: a 56px cover with the 44px play button centred over it. */
+.arow .acov{position:relative;display:block;width:56px;height:56px;border-radius:var(--r);overflow:hidden;background:var(--tint)}
+.arow .acov app-img,.arow .acov app-img img,.arow .acov app-img svg{display:block;width:100%;height:100%;object-fit:cover}
+.arow .acov .pbtn{position:absolute;top:6px;inset-inline-start:6px}
+.arow .pbtn app-icon{display:block;width:18px;height:18px}
+@media(max-width:380px){.arow{grid-template-columns:56px minmax(0,1fr);row-gap:4px}.arow .acov{grid-row:span 2}.arow .dur{grid-column:2;justify-self:start}}
 .arow{transition:background .28s var(--ease)}
 .arow:hover{background:var(--surface-2)}
 .arow .pbtn{transition:background .28s var(--ease),color .28s var(--ease),border-color .28s var(--ease),transform .35s var(--ease)}
 .arow:hover .pbtn{transform:scale(1.06)}
-.arow .pbtn{width:44px;height:44px;border-radius:50%;background:var(--surface-2);color:var(--accent);display:grid;place-items:center;flex:none;border:1px solid var(--line)}
+.arow .pbtn{width:44px;height:44px;border-radius:50%;background:color-mix(in srgb,var(--surface) 88%,transparent);color:var(--accent);display:grid;place-items:center;flex:none;border:1px solid var(--line)}
 .arow:hover .pbtn{background:var(--teal);color:#fff;border-color:var(--accent)}
 .arow b{display:block;font-weight:600;font-size:1.02rem}
 .arow span{font-size:.86rem;color:var(--muted)}
@@ -507,7 +522,6 @@ a.tagx{text-decoration:none}
 .bn-thumb img,.bn-thumb svg{width:100%;height:100%;object-fit:cover;display:block;transition:transform .6s var(--ease)}
 .bn-thumb:hover img{transform:scale(1.04)}
 .bn-pdf{grid-template-columns:auto minmax(0,1fr) auto}
-.bn-pdf .ic app-icon{display:block;width:20px;height:20px} /* .ic>svg sizes a bare svg, not one inside <app-icon> */
 .bn-pdf-t{display:flex;flex-direction:column;min-width:0}
 .bn-pdf-t .t{overflow-wrap:anywhere}
 .bn-pdf-acts{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}

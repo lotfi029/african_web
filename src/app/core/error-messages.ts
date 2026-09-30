@@ -24,6 +24,10 @@ export const ERROR_MESSAGES: Record<string, Record<Locale, string>> = {
   UNKNOWN_VARIABLE: { ar: 'القالب يحتوي على متغيّر غير معروف.', en: 'The template uses an unknown variable.' },
   NOT_IMPLEMENTED: { ar: 'هذه الميزة غير متاحة بعد.', en: 'This feature is not implemented yet.' },
   CONFLICT: { ar: 'هذا الإجراء يتعارض مع حالة العنصر الحالية.', en: "This action conflicts with the item's current state." },
+  // Doc 45 §B: PDF previews and cover refresh.
+  PREVIEW_NOT_PDF: { ar: 'المعاينة تُنشأ لملفات PDF فقط.', en: 'Previews are only created for PDF files.' },
+  COVER_NOT_REFRESHABLE: { ar: 'لا يمكن تحديث غلاف هذا العنصر من مصدره (يلزم رابط يوتيوب أو ساوندكلاود أو سبوتيفاي).', en: "This item's cover can't be refreshed from its source (it needs a YouTube, SoundCloud or Spotify link)." },
+  ARTWORK_UNAVAILABLE: { ar: 'تعذر جلب الصورة من المصدر؛ الغلاف لم يتغير.', en: "Couldn't fetch the image from the source; the cover is unchanged." },
   INTERNAL_ERROR: { ar: 'حدث خطأ في الخادم. حاول لاحقاً.', en: 'A server error occurred. Please try again later.' },
   UNKNOWN: { ar: 'حدث خطأ غير متوقع.', en: 'An unexpected error occurred.' },
 };

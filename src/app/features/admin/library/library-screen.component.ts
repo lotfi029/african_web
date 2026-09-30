@@ -16,6 +16,8 @@ import { AssetLookupService } from '../kernel/asset-lookup.service';
 import { publicPageHref } from '../kernel/public-page-link';
 import { formatDuration } from '../../../core/format';
 
+const REFRESHABLE_SOURCES = new Set(['youtube', 'soundcloud', 'spotify']);
+
 type LibraryType = 'audio' | 'video' | 'podcast' | 'image';
 
 /**
@@ -52,7 +54,16 @@ type LibraryType = 'audio' | 'video' | 'podcast' | 'image';
       (previewClick)="preview(editing() ?? {})"
       (saved)="onSaved()"
       (cancelled)="editing.set(null)"
-    />
+    >
+      <!-- Doc 46 C3: fetch the cover again from YouTube/SoundCloud/Spotify,
+           e.g. when the stored one is missing. Saved server-side at once. -->
+      @if (canRefreshCover()) {
+        <div adm-editor-extra class="row full">
+          <button type="button" class="btn btn-ghost sm" [disabled]="refreshing()" (click)="refreshCover()">{{ dict().admin.media46.refreshCover }}</button>
+          <span class="hint">{{ dict().admin.media46.refreshHint }}</span>
+        </div>
+      }
+    </app-inline-editor>
     <div class="panel">
       <app-collection-table collection="library" [rows]="rows()" [total]="total()" [columns]="columns()" [thumbnail]="thumbnail" [publishable]="true" [sortable]="true" (edit)="onEdit($event)" (changed)="load()" />
     </div>
@@ -77,6 +88,14 @@ export class AdminLibraryScreenComponent {
   readonly languages = signal<AdminLanguage[]>([]);
   readonly editing = signal<Record<string, unknown> | null>(null);
   readonly isNew = signal(false);
+  readonly refreshing = signal(false);
+
+  /** Only an existing item whose source is a provider the API can ask for
+   * artwork; anything else would get 409 COVER_NOT_REFRESHABLE. */
+  readonly canRefreshCover = computed(() => {
+    const d = this.editing();
+    return !this.isNew() && !!d?.['id'] && REFRESHABLE_SOURCES.has(String(d['sourceType'] ?? ''));
+  });
 
   // `.tbl .th` (plan P5, screenshot 12) — resolved through the shared
   // asset cache, same as `inline-editor.component.ts`'s own cover
@@ -174,6 +193,29 @@ export class AdminLibraryScreenComponent {
       coverAssetId: null,
       isPublished: false,
     });
+  }
+
+  refreshCover(): void {
+    const id = this.editing()?.['id'] as string | undefined;
+    if (!id || this.refreshing()) return;
+    this.refreshing.set(true);
+    this.api
+      .raw<AdminLibraryItem>('post', `/library/${id}/refresh-cover`)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (item) => {
+          this.refreshing.set(false);
+          this.assetLookup.refresh();
+          // The API saved the new cover already; show the item as stored.
+          this.editing.set({ ...item });
+          this.load();
+          this.toast.show(this.dict().admin.media46.coverRefreshed);
+        },
+        error: (err: ApiError) => {
+          this.refreshing.set(false);
+          this.toast.show(err.uiMessage ?? messageFor(err.code, this.localeSvc.locale()), true);
+        },
+      });
   }
 
   onEdit(row: AdminLibraryItem): void {

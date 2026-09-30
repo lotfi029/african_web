@@ -94,6 +94,10 @@ export class ImgComponent {
   // other call site (the actual card grids this value was written for)
   // needs no change.
   readonly sizes = input('(min-width: 980px) 33vw, (min-width: 640px) 50vw, 100vw');
+  /** Cache-buster appended as `?v=` (doc 46 C3): a PDF's preview is
+   * replaced under the same URL and cached for an hour, so the admin shows
+   * a freshly uploaded one with a new version. */
+  readonly version = input<string | number | null>(null);
   /** Placeholder glyph; the box and the squares are the same for every kind. */
   readonly kind = input<ImgKind>('generic');
 
@@ -118,11 +122,16 @@ export class ImgComponent {
     return k === 'generic' ? null : GLYPHS[k];
   });
 
-  readonly cardUrl = computed(() => (this.publicId() ? this.api.fileUrl(this.publicId()!, 'card') : ''));
+  private url(id: string, variant: 'thumb' | 'card' | 'full'): string {
+    const v = this.version();
+    return this.api.fileUrl(id, variant) + (v === null ? '' : `?v=${encodeURIComponent(v)}`);
+  }
+
+  readonly cardUrl = computed(() => (this.publicId() ? this.url(this.publicId()!, 'card') : ''));
   readonly srcset = computed(() => {
     const id = this.publicId();
     if (!id) return '';
-    return `${this.api.fileUrl(id, 'thumb')} 400w, ${this.api.fileUrl(id, 'card')} 800w, ${this.api.fileUrl(id, 'full')} 1600w`;
+    return `${this.url(id, 'thumb')} 400w, ${this.url(id, 'card')} 800w, ${this.url(id, 'full')} 1600w`;
   });
 
   constructor() {

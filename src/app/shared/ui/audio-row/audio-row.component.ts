@@ -2,17 +2,23 @@ import { ChangeDetectionStrategy, Component, computed, inject, input, output } f
 import { LocaleService } from '../../../core/locale.service';
 import { formatDate, formatDuration } from '../../../core/format';
 import { IconComponent } from '../icon/icon.component';
+import { ImgComponent } from '../img/img.component';
 import type { LibraryItem } from '../../../core/api-types.public';
 
 /** Ports 05-core.js's audio/podcast row (`.arow`) — used by the library list. */
 @Component({
   selector: 'app-audio-row',
-  imports: [IconComponent],
+  imports: [IconComponent, ImgComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <button class="arow" type="button" (click)="play.emit()">
-      <span class="pbtn"><app-icon name="play" /></span>
-      <span>
+      <!-- Doc 46 C2: the cover (thumb variant) under the 44px play button;
+           the audio/podcast placeholder when there's none or it's gone. -->
+      <span class="acov">
+        <app-img [publicId]="item().coverAsset?.publicId" alt="" sizes="56px" [kind]="item().type === 'podcast' ? 'podcast' : 'audio'" />
+        <span class="pbtn"><app-icon name="play" /></span>
+      </span>
+      <span class="atx">
         <b>{{ item().title }}</b>
         @if (item().nativeTitle) {
           <span [attr.dir]="nativeDir()">{{ item().nativeTitle }}</span>

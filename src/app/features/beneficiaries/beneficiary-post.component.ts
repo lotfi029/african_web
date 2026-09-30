@@ -10,6 +10,7 @@ import { formatBytes, formatDate } from '../../core/format';
 import { targetFor } from '../../core/nav-data';
 import { ToastService } from '../../shared/ui/toast/toast.service';
 import { EmptyStateComponent } from '../../shared/ui/empty-state/empty-state.component';
+import { DocThumbComponent } from '../../shared/ui/doc-thumb/doc-thumb.component';
 import { ImgComponent } from '../../shared/ui/img/img.component';
 import { IconComponent } from '../../shared/ui/icon/icon.component';
 import { NotFoundComponent } from '../not-found/not-found.component';
@@ -28,7 +29,7 @@ import type { BeneficiaryAttachment, BeneficiaryPost, HomePayload } from '../../
  */
 @Component({
   selector: 'app-beneficiary-post',
-  imports: [RouterLink, EmptyStateComponent, ImgComponent, IconComponent, NotFoundComponent, ImageLightboxComponent],
+  imports: [RouterLink, EmptyStateComponent, ImgComponent, IconComponent, NotFoundComponent, ImageLightboxComponent, DocThumbComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (post(); as p) {
@@ -92,7 +93,7 @@ import type { BeneficiaryAttachment, BeneficiaryPost, HomePayload } from '../../
             <div class="docs">
               @for (att of pdfs(); track att.id) {
                 <div class="doc bn-pdf">
-                  <span class="ic"><app-icon name="doc" /></span>
+                  <app-doc-thumb [asset]="att.asset" />
                   <span class="bn-pdf-t">
                     <span class="t">{{ att.caption || dict().bn.pdfDoc }}</span>
                     <span class="m">PDF · {{ size(att) }}</span>
