@@ -41,6 +41,14 @@ type Section = 'hero' | 'gate' | 'general';
   selector: 'app-admin-settings-form',
   imports: [FormsModule, SaveBarComponent, RouterLink, MdFieldComponent, LocationCardComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  // Doc 46 F4: the "edit in Licences" link is a real tap target.
+  styles: `
+    .managed-hint a {
+      display: inline-flex;
+      align-items: center;
+      min-height: 40px;
+    }
+  `,
   template: `
     <div class="adm-h">
       <div>
@@ -57,7 +65,7 @@ type Section = 'hero' | 'gate' | 'general';
               @if (managed(field.name)) {
                 <!-- Doc 46 F4: follows the primary licence; still sent unchanged on save. -->
                 <input [id]="'s_' + field.name" type="text" [value]="draft()[field.name] ?? '—'" disabled [attr.dir]="field.dir ?? null" [attr.aria-describedby]="'s_' + field.name + '_m'" />
-                <span class="hint" [id]="'s_' + field.name + '_m'">{{ dict().admin.f46.managed }} · <a routerLink="/admin/licences">{{ dict().admin.f46.managedLink }}</a></span>
+                <span class="hint managed-hint" [id]="'s_' + field.name + '_m'">{{ dict().admin.f46.managed }} · <a routerLink="/admin/licences">{{ dict().admin.f46.managedLink }}</a></span>
               } @else if (field.kind === 'textarea') {
                 <textarea [id]="'s_' + field.name" [attr.dir]="field.dir ?? null" [ngModel]="draft()[field.name]" (ngModelChange)="set(field.name, $event)" [name]="field.name"></textarea>
               } @else if (field.kind === 'readonly') {

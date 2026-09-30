@@ -74,9 +74,6 @@ type DropdownName = 'library' | 'governance';
         </nav>
         <div class="acts">
           <!-- docs/42 §4.4: the theme toggle, next to EN/عربي. -->
-          <!-- Doc 46 F3: ta3lom.sa's store button spot; desktop only (the phone
-               menu has its own link). -->
-          <a class="btn btn-sand sm hdr-donate" [routerLink]="['/', locale(), 'donate']">{{ dict().nav.donate }}</a>
           <app-theme-toggle />
           <button class="lang" type="button" (click)="switchLocale()">{{ locale() === 'ar' ? 'EN' : 'عربي' }}</button>
           <button

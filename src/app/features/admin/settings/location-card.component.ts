@@ -52,12 +52,18 @@ export function parseLocation(f: { lat: string; lng: string; zoom: string; label
           </div>
           <div class="field">
             <span class="loc-lbl" id="loc-prov">{{ f().provider }}</span>
-            <div class="loc-radios" role="radiogroup" aria-labelledby="loc-prov">
+            <!-- A segmented control: 44px targets, one tab stop, arrow keys move. -->
+            <div class="loc-seg" role="radiogroup" aria-labelledby="loc-prov" (keydown)="onProviderKey($event)">
               @for (p of providers; track p) {
-                <label class="chk">
-                  <input type="radio" name="loc-provider" [value]="p" [checked]="provider() === p" (change)="provider.set(p); emit()" />
+                <button
+                  type="button"
+                  role="radio"
+                  [attr.aria-checked]="provider() === p"
+                  [attr.tabindex]="provider() === p ? 0 : -1"
+                  (click)="provider.set(p); emit()"
+                >
                   {{ p === 'osm' ? f().osm : f().google }}
-                </label>
+                </button>
               }
             </div>
           </div>
@@ -102,19 +108,31 @@ export function parseLocation(f: { lat: string; lng: string; zoom: string; label
       font-weight: 600;
       font-size: 0.92rem;
     }
-    .loc-radios {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px 18px;
-    }
-    .loc-radios .chk {
-      min-height: 44px;
+    .loc-seg {
       display: inline-flex;
-      align-items: center;
-      gap: 8px;
+      flex-wrap: wrap;
+      border: 1px solid var(--line);
+      border-radius: var(--r);
+      overflow: hidden;
+      align-self: start;
     }
-    .loc-radios input {
-      width: auto;
+    .loc-seg button {
+      min-height: 44px;
+      padding: 0 16px;
+      border: 0;
+      background: var(--surface);
+      color: var(--text);
+      font: inherit;
+      cursor: pointer;
+    }
+    .loc-seg button[aria-checked='true'] {
+      background: var(--teal);
+      color: #fff;
+      font-weight: 600;
+    }
+    .loc-seg button:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: -3px;
     }
     .loc-prev iframe {
       display: block;
@@ -178,6 +196,16 @@ export class LocationCardComponent {
   remove(): void {
     this.enabled.set(false);
     this.changed.emit({ value: null, valid: true });
+  }
+
+  onProviderKey(event: KeyboardEvent): void {
+    if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(event.key)) return;
+    event.preventDefault();
+    const next = this.provider() === 'osm' ? 'google' : 'osm';
+    this.provider.set(next);
+    this.emit();
+    const target = (event.currentTarget as HTMLElement).querySelectorAll<HTMLButtonElement>('button')[this.providers.indexOf(next)];
+    target?.focus();
   }
 
   emit(): void {

@@ -94,8 +94,6 @@
 .btn svg{width:18px;height:18px;flex:none}
 .btn.sm svg,.btn.xs svg{width:15px;height:15px}
 .acts .btn{white-space:nowrap}
-.hdr-donate{min-height:44px}
-@media(max-width:999.98px){.hdr-donate{display:none}}
 .ic>svg,.ico>svg,.lg>svg,.av>svg,.pbtn>svg,.play>span>svg,.play-o>span>svg{width:100%;height:100%;display:block}
 .pbtn>svg,.play>span>svg,.play-o>span>svg{width:22px;height:22px}
 .card>span>svg{width:100%;height:100%;display:block}
