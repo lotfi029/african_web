@@ -75,7 +75,8 @@ const BENEFICIARY_CARD_KEYS = [
 ];
 const BENEFICIARY_POST_KEYS = [...BENEFICIARY_CARD_KEYS, 'body', 'attachments', 'prev', 'next'];
 const BENEFICIARY_ATTACHMENT_KEYS = ['id', 'caption', 'asset'];
-const MEDIA_ASSET_KEYS = ['id', 'publicId', 'kind', 'mimeType', 'sizeBytes', 'widthPx', 'heightPx', 'alt'];
+// Doc 45 §B1: `previewReady` (true for images; for a PDF, once a preview exists).
+const MEDIA_ASSET_KEYS = ['id', 'publicId', 'kind', 'mimeType', 'sizeBytes', 'widthPx', 'heightPx', 'alt', 'previewReady'];
 const BENEFICIARY_NEIGHBOUR_KEYS = ['slug', 'title'];
 const HOME_GOVERNANCE_KEYS = ['documents', 'members', 'meetings'];
 const HOME_GOVERNANCE_DOCUMENTS_KEYS = ['total', 'byCategory'];
@@ -234,6 +235,11 @@ async function main() {
     const audios = await getJson('/library/audios?limit=1');
     assertKeys(audios, PAGINATED_KEYS, 'GET /library/audios (Paginated<LibraryItem>)');
     if (audios.data?.[0]) assertKeys(audios.data[0], LIBRARY_ITEM_KEYS, 'GET /library/audios.data[0] (LibraryItem)');
+    const cover = audios.data?.find((i) => i.coverAsset)?.coverAsset;
+    if (cover) {
+      assertKeys(cover, MEDIA_ASSET_KEYS, '...coverAsset (MediaAsset)');
+      assertType(cover, 'previewReady', 'boolean', '...coverAsset');
+    }
   });
 
   await group('GET /governance/bodies/assembly/members', async () => {
@@ -277,6 +283,11 @@ async function main() {
       assertKeys(documents, ['category', 'documents', ...LIST_ENVELOPE_KEYS], `GET /governance/documents/${slug}`);
       if (documents.category) assertKeys(documents.category, DOC_CATEGORY_KEYS, '...category (DocCategory)');
       if (documents.documents?.[0]) assertKeys(documents.documents[0], GOV_DOCUMENT_KEYS, '...documents[0] (GovDocument)');
+      const asset = documents.documents?.find((d) => d.asset)?.asset;
+      if (asset) {
+        assertKeys(asset, MEDIA_ASSET_KEYS, '...documents[].asset (MediaAsset)');
+        assertType(asset, 'previewReady', 'boolean', '...documents[].asset');
+      }
     });
   }
 

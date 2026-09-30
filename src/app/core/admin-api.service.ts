@@ -100,6 +100,16 @@ export class AdminApiService {
   }
 
   /**
+   * Doc 45 §B1: `PUT admin/media/:id/preview`, multipart `file` (PNG/JPEG,
+   * ≤ 5 MB) — a PDF's first-page preview, rendered in the browser.
+   */
+  uploadPreview<T>(id: string, png: Blob): Observable<T> {
+    const formData = new FormData();
+    formData.append('file', png, 'preview.png');
+    return this.http.put<T>(`${ADMIN_BASE}/media/${id}/preview`, formData);
+  }
+
+  /**
    * Escape hatch for the bespoke, non-kernel routes (settings, media,
    * submissions, audit, overview, mail/*, cache, auth/*) that don't fit the
    * collection-shaped methods above. Callers build the full path after

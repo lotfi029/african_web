@@ -8,6 +8,7 @@ import { SeoService } from '../../core/seo.service';
 import { GOVERNANCE_PAGES, MEMBER_BODY_SLUGS, MEETING_BODY_SLUGS, DOCUMENT_CATEGORY_SLUGS, type GovSlug } from '../../core/nav-data';
 import { EmptyStateComponent } from '../../shared/ui/empty-state/empty-state.component';
 import { SideNavComponent, type SideNavEntry } from '../../shared/ui/side-nav/side-nav.component';
+import { DocThumbComponent } from '../../shared/ui/doc-thumb/doc-thumb.component';
 import { ImgComponent } from '../../shared/ui/img/img.component';
 import { IconComponent } from '../../shared/ui/icon/icon.component';
 import { formatBytes, formatDate as formatDateFor } from '../../core/format';
@@ -42,7 +43,7 @@ type Loaded =
 
 @Component({
   selector: 'app-governance',
-  imports: [EmptyStateComponent, SideNavComponent, ImgComponent, IconComponent, RouterLink],
+  imports: [EmptyStateComponent, SideNavComponent, ImgComponent, IconComponent, RouterLink, DocThumbComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="ph">
@@ -139,7 +140,10 @@ type Loaded =
                            640px up (components.css) — one tier short of
                            <app-img>'s card-grid default, which adds a
                            4th column at 980px this layout never does. -->
-                      <span class="pv"><app-img [publicId]="att.asset.publicId" [alt]="att.asset.alt ?? ''" [width]="att.asset.widthPx" [height]="att.asset.heightPx" sizes="(min-width: 640px) 33vw, 50vw" /></span>
+                      <!-- Doc 46 C2: a PDF shows its first-page preview once there is
+                           one, otherwise the pdf placeholder — never a
+                           request for a variant that doesn't exist. -->
+                      <span class="pv" [class.pv-pdf]="att.asset.kind === 'pdf'"><app-img [publicId]="att.asset.previewReady ? att.asset.publicId : null" [alt]="att.asset.alt ?? ''" [width]="att.asset.widthPx" [height]="att.asset.heightPx" sizes="(min-width: 640px) 33vw, 50vw" [kind]="att.asset.kind === 'pdf' ? 'pdf' : 'generic'" /></span>
                       @if (att.caption) {
                         <span class="in"><b>{{ att.caption }}</b></span>
                       }
@@ -161,7 +165,7 @@ type Loaded =
                     @if (doc.asset; as asset) {
                       <a class="doc" [href]="fileUrl(asset.publicId)" target="_blank" rel="noopener">
                         <span class="ix">{{ i + 1 }}</span>
-                        <span class="ic"><app-icon name="doc" /></span>
+                        <app-doc-thumb [asset]="asset" />
                         <span>
                           <span class="t">{{ doc.title }}</span>
                           <span class="m">{{ doc.effectiveOn ? formatDate(doc.effectiveOn) : (doc.year ?? doc.version ?? '') }} · {{ formatBytes(asset.sizeBytes) }}</span>

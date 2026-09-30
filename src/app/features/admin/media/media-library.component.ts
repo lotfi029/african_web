@@ -1,4 +1,6 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, HostListener, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, HostListener, computed, effect, inject, signal, untracked } from '@angular/core';
+import { Router } from '@angular/router';
+import { firstValueFrom } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { HttpEventType } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
@@ -9,16 +11,30 @@ import { ToastService } from '../../../shared/ui/toast/toast.service';
 import { messageFor } from '../../../core/error-messages';
 import { formatBytes } from '../../../core/format';
 import type { ApiError } from '../../../core/interceptors/error.interceptor';
-import type { AdminMediaAsset } from '../../../core/api-types.admin';
+import type { AdminLibraryItem, AdminMediaAsset, AdminMediaIntegrity, AdminMediaUsage, PagedResult } from '../../../core/api-types.admin';
+import { AdminAuthService } from '../../../core/admin-auth.service';
 import { DialogComponent } from '../../../shared/ui/dialog/dialog.component';
 import { ImgComponent } from '../../../shared/ui/img/img.component';
 import { AssetLookupService } from '../kernel/asset-lookup.service';
+import { PdfPreviewService } from '../kernel/pdf-preview.service';
 
-interface AssetUsage {
-  entity: string;
-  id: string;
-  label: string;
-}
+type AssetUsage = AdminMediaUsage;
+
+/** Where each owner of an asset is edited (doc 46 C3, the `usedBy` list).
+ * Library items and documents are resolved per row: the first by the item's
+ * type, the second to the governance documents screen. */
+const OWNER_ROUTES: Record<string, string[]> = {
+  documents: ['/admin', 'governance', 'govdocs'],
+  meetings: ['/admin', 'governance', 'meetings'],
+  meeting_attachments: ['/admin', 'governance', 'meetings'],
+  posts: ['/admin', 'news'],
+  products: ['/admin', 'products'],
+  partners: ['/admin', 'partners'],
+  members: ['/admin', 'governance', 'members'],
+  channels: ['/admin', 'contact'],
+  beneficiary_posts: ['/admin', 'beneficiaries'],
+  beneficiary_post_attachments: ['/admin', 'beneficiaries'],
+};
 
 /**
  * `admin/media` — every uploaded file in one place (plan B5). Reuses
@@ -50,6 +66,36 @@ interface AssetUsage {
       }
     </div>
 
+    <!-- Doc 46 C3: admin-only tools. Editors get 403 from the integrity
+         check, so it is never called for them. -->
+    @if (isAdmin()) {
+      <div class="panel ml-tools">
+        @if (integrity(); as check) {
+          <div class="ml-filter" role="group" [attr.aria-label]="m().missingFiles">
+            <button type="button" class="btn btn-quiet sm" [attr.aria-pressed]="!missingOnly()" (click)="missingOnly.set(false)">{{ m().allFiles }}</button>
+            <button type="button" class="btn btn-quiet sm" [attr.aria-pressed]="missingOnly()" [disabled]="!check.missingOriginals.length" (click)="missingOnly.set(true)">
+              {{ m().missingFiles }} ({{ check.missingOriginals.length }})
+            </button>
+          </div>
+        }
+        @if (batch(); as b) {
+          <p class="ml-progress" role="status">{{ m().makingPreviews }} {{ b.done }} / {{ b.total }}</p>
+        } @else if (missingPreviewCount()) {
+          <button type="button" class="btn btn-ghost sm" (click)="createMissingPreviews()">{{ m().makePreviews }} ({{ missingPreviewCount() }})</button>
+        }
+        @if (batchFailures().length) {
+          <div class="ml-fails" role="alert">
+            <p>{{ m().previewsFailed }}</p>
+            <ul class="ul-indent">
+              @for (f of batchFailures(); track f.id) {
+                <li><bdi>{{ f.name }}</bdi> — {{ f.reason }}</li>
+              }
+            </ul>
+          </div>
+        }
+      </div>
+    }
+
     <!-- C3 (docs/39 P2 item 11): the whole page accepts a drop while
          dragging, not only the box above -- window:drop below handles the
          actual file regardless of where it lands; this is just the visual
@@ -62,19 +108,29 @@ interface AssetUsage {
     }
     <div class="panel">
       <div class="mgrid">
-        @for (asset of lookup.assets(); track asset.id) {
-          <div class="masset is-static" [title]="asset.originalName">
+        @for (asset of shownAssets(); track asset.id) {
+          <div class="masset is-static" [class.is-missing]="missingById().has(asset.id)" [title]="asset.originalName">
             <span class="kb">{{ asset.kind === 'image' ? dict().admin.kindImage : dict().admin.kindPdf }}</span>
-            @if (asset.kind === 'image' && !asset.altAr?.trim()) {
+            @if (missingById().has(asset.id)) {
+              <span class="missing">{{ m().fileMissing }}</span>
+            } @else if (asset.kind === 'image' && !asset.altAr?.trim()) {
               <span class="noalt">{{ dict().admin.altMissing }}</span>
             }
-            <span class="pv">
-              @if (asset.kind === 'image') {
-                <app-img [publicId]="asset.publicId" [alt]="asset.altAr" />
+            <span class="pv" [class.pv-pdf]="asset.kind === 'pdf'">
+              @if (asset.kind === 'image' || asset.previewReady) {
+                <app-img [publicId]="asset.publicId" [alt]="asset.altAr" [kind]="asset.kind === 'pdf' ? 'pdf' : 'generic'" [version]="pdfPreview.versionFor(asset.id)" />
               } @else {
                 <span>PDF</span>
               }
             </span>
+            @if (missingById().get(asset.id); as missing) {
+              <span class="ml-used">
+                <b>{{ missing.usedBy.length ? m().usedIn : m().unused }}</b>
+                @for (u of missing.usedBy; track u.entity + ':' + u.id) {
+                  <button type="button" class="ml-owner" (click)="openOwner(u)">{{ u.label || u.entity + ' #' + u.id }}</button>
+                }
+              </span>
+            }
             <span class="mt">
               <span><bdi dir="ltr">{{ formatBytes(asset.sizeBytes) }}</bdi></span>
               <span class="row g4 mt-6">
@@ -153,8 +209,26 @@ export class AdminMediaLibraryComponent {
   private readonly toast = inject(ToastService);
   private readonly destroyRef = inject(DestroyRef);
   protected readonly lookup = inject(AssetLookupService);
+  protected readonly pdfPreview = inject(PdfPreviewService);
+  private readonly router = inject(Router);
+  readonly isAdmin = inject(AdminAuthService).isAdmin;
 
   readonly dict = this.localeSvc.dict;
+  readonly m = computed(() => this.dict().admin.media46);
+
+  /** `GET admin/media/integrity` — admin only; null until loaded. */
+  readonly integrity = signal<AdminMediaIntegrity | null>(null);
+  readonly missingOnly = signal(false);
+  readonly missingById = computed(() => new Map((this.integrity()?.missingOriginals ?? []).map((a) => [a.id, a])));
+  readonly shownAssets = computed(() => {
+    const all = this.lookup.assets();
+    return this.missingOnly() ? all.filter((a) => this.missingById().has(a.id)) : all;
+  });
+
+  /** "Create missing previews" (doc 46 C3): progress while running. */
+  readonly batch = signal<{ done: number; total: number } | null>(null);
+  readonly batchFailures = signal<{ id: string; name: string; reason: string }[]>([]);
+  readonly missingPreviewCount = computed(() => this.lookup.assets().filter((a) => a.kind === 'pdf' && !a.previewReady && !this.missingById().has(a.id)).length);
   readonly dragOver = signal(false);
   readonly uploading = signal(false);
   /** 0-100, or null while nothing is uploading. */
@@ -181,6 +255,81 @@ export class AdminMediaLibraryComponent {
 
   constructor() {
     this.lookup.ensureLoaded();
+    // The role is known once the session has loaded; ask only as an admin.
+    effect(() => {
+      if (this.isAdmin()) untracked(() => this.loadIntegrity());
+    });
+  }
+
+  private loadIntegrity(): void {
+    this.api
+      .raw<AdminMediaIntegrity>('get', '/media/integrity')
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({ next: (res) => this.integrity.set(res), error: () => this.integrity.set(null) });
+  }
+
+  /** Every media row, all pages — the lookup cache stops at 100. */
+  private async allAssets(): Promise<AdminMediaAsset[]> {
+    const out: AdminMediaAsset[] = [];
+    for (let page = 1; ; page++) {
+      const res = await firstValueFrom(this.api.list<PagedResult<AdminMediaAsset>>('media', { limit: 100, page }));
+      out.push(...res.data);
+      if (!res.data.length || out.length >= res.total) return out;
+    }
+  }
+
+  /**
+   * Doc 46 C3: renders and uploads a preview for every PDF that has none,
+   * one at a time. Stops on the first 401 (the session ended); any other
+   * failure is listed at the end and the loop carries on. PDFs whose file
+   * is missing are skipped: there is nothing to render.
+   */
+  async createMissingPreviews(): Promise<void> {
+    if (this.batch()) return;
+    this.batchFailures.set([]);
+    let todo: AdminMediaAsset[];
+    try {
+      todo = (await this.allAssets()).filter((a) => a.kind === 'pdf' && !a.previewReady && !this.missingById().has(a.id));
+    } catch (err) {
+      const e = err as ApiError;
+      this.toast.show(e.uiMessage ?? messageFor(e.code, this.localeSvc.locale()), true);
+      return;
+    }
+    const failures: { id: string; name: string; reason: string }[] = [];
+    this.batch.set({ done: 0, total: todo.length });
+    for (const [i, asset] of todo.entries()) {
+      try {
+        await this.pdfPreview.create(asset);
+      } catch (err) {
+        const e = err as ApiError;
+        if (e?.status === 401) {
+          this.toast.show(messageFor('UNAUTHENTICATED', this.localeSvc.locale()), true);
+          break;
+        }
+        failures.push({ id: asset.id, name: asset.originalName, reason: e?.uiMessage ?? (e instanceof Error ? e.message : messageFor(e?.code, this.localeSvc.locale())) });
+      }
+      this.batch.set({ done: i + 1, total: todo.length });
+    }
+    this.batch.set(null);
+    this.batchFailures.set(failures);
+    this.lookup.refresh();
+    if (!failures.length) this.toast.show(this.m().previewsDone);
+  }
+
+  /** Opens the admin screen that owns an asset (the `usedBy` list). */
+  openOwner(u: AssetUsage): void {
+    if (u.entity === 'library_items') {
+      this.api
+        .get<AdminLibraryItem>('library', u.id)
+        .pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe({
+          next: (item) => this.router.navigate(['/admin', 'library', `${item.type}s`]),
+          error: (err: ApiError) => this.toast.show(err.uiMessage ?? messageFor(err.code, this.localeSvc.locale()), true),
+        });
+      return;
+    }
+    const route = OWNER_ROUTES[u.entity];
+    if (route) this.router.navigate(route);
   }
 
   private static hasFiles(event: DragEvent): boolean {
@@ -272,6 +421,10 @@ export class AdminMediaLibraryComponent {
             const asset = event.body as AdminMediaAsset;
             this.lookup.refresh();
             this.toast.show(this.dict().admin.saved);
+            // Doc 46 C3: a PDF gets its first-page preview right away.
+            this.pdfPreview.afterUpload(asset, file);
+            // Re-uploading the bytes of a missing file restores it in place.
+            if (this.isAdmin() && this.missingById().has(asset.id)) this.loadIntegrity();
             if (asset.kind === 'image' && !asset.altAr?.trim()) this.openAlt(asset);
           }
         },

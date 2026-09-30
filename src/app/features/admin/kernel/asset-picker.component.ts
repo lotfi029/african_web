@@ -11,6 +11,7 @@ import type { AdminMediaAsset } from '../../../core/api-types.admin';
 import { DialogComponent } from '../../../shared/ui/dialog/dialog.component';
 import { ImgComponent } from '../../../shared/ui/img/img.component';
 import { AssetLookupService } from './asset-lookup.service';
+import { PdfPreviewService } from './pdf-preview.service';
 
 /**
  * The picker every `kind:'asset'` field opens (plan B5, replacing the
@@ -105,6 +106,7 @@ export class AssetPickerComponent {
   private readonly toast = inject(ToastService);
   private readonly destroyRef = inject(DestroyRef);
   protected readonly lookup = inject(AssetLookupService);
+  private readonly pdfPreview = inject(PdfPreviewService);
 
   readonly dict = this.localeSvc.dict;
 
@@ -174,6 +176,8 @@ export class AssetPickerComponent {
         next: (asset) => {
           this.uploading.set(false);
           this.lookup.refresh();
+          // Doc 46 C3: a PDF gets its first-page preview right away.
+          this.pdfPreview.afterUpload(asset, file);
           // Was a toast-and-dead-end: the file landed in the grid with no
           // alt text and no way to add it without leaving this dialog.
           // Opening the same alt-edit dialog the picker now owns (below)

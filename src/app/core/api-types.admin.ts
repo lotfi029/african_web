@@ -438,6 +438,21 @@ export interface AdminMediaAsset {
   uploadedBy: string | null;
   createdAt: string;
   updatedAt: string;
+  /** Doc 45 §B1: see MediaAsset.previewReady. */
+  previewReady: boolean;
+}
+
+/** `GET admin/media/integrity` (admin only, doc 45 §B3): assets whose file
+ * is gone from storage, and where each is used. */
+export interface AdminMediaUsage {
+  entity: string;
+  id: string;
+  label: string;
+}
+export interface AdminMediaIntegrity {
+  missingOriginals: { id: string; publicId: string; kind: 'image' | 'pdf'; originalName: string; usedBy: AdminMediaUsage[] }[];
+  missingVariants: { assetId: string; label: string }[];
+  checkedAt: string;
 }
 
 /** `audit_log` entity. `diff` is the before/after payload the kernel's

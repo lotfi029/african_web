@@ -23,6 +23,10 @@ export interface MediaAsset {
   widthPx: number | null;
   heightPx: number | null;
   alt: string | null;
+  /** Doc 45 §B1: always true for an image; for a PDF, true once a
+   * first-page preview is uploaded, and /files/:id/thumb|card|full then
+   * serve that preview. */
+  previewReady: boolean;
 }
 
 export interface Language {
