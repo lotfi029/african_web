@@ -5,9 +5,7 @@ import { map } from 'rxjs';
 import { LocaleService } from '../../core/locale.service';
 import { LIBRARY_TYPES, GOVERNANCE_PAGES } from '../../core/nav-data';
 import { LogoComponent } from '../../shared/ui/logo/logo.component';
-import { SocialLinksComponent } from '../../shared/ui/social-links/social-links.component';
-import { ChannelIconComponent } from '../../shared/ui/channel-icon/channel-icon.component';
-import { channelIcon, channelLink, isExternalLink, isLatinChannel } from '../../core/channel';
+import { FooterChannelsComponent } from './footer-channels.component';
 import type { Channel, HomePayload } from '../../core/api-types.public';
 
 /**
@@ -27,7 +25,7 @@ export function dedupeChannels(channels: Channel[]): Channel[] {
 
 @Component({
   selector: 'app-footer',
-  imports: [RouterLink, LogoComponent, SocialLinksComponent, ChannelIconComponent],
+  imports: [RouterLink, LogoComponent, FooterChannelsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <footer>
@@ -36,17 +34,11 @@ export function dedupeChannels(channels: Channel[]): Channel[] {
           <div>
             <div class="foot-logo"><app-logo variant="mono" /></div>
             <p>{{ dict().footer.about }}</p>
-            <!-- Doc 50 §5.3: icon + text, the API's icon and href; Latin values ltr. -->
-            @for (c of nonSocialChannels(); track c.id) {
-              @if (link(c); as href) {
-                <a class="foot-ch" [href]="href" [attr.dir]="latin(c) ? 'ltr' : null" [attr.target]="external(href) ? '_blank' : null" [attr.rel]="external(href) ? 'noopener noreferrer' : null"
-                  ><app-channel-icon [name]="icon(c)" /><span>{{ c.value ?? c.label }}</span></a
-                >
-              } @else {
-                <span class="foot-ch" [attr.dir]="latin(c) ? 'ltr' : null"><app-channel-icon [name]="icon(c)" /><span>{{ c.value ?? c.label }}</span></span>
-              }
+            <!-- Doc 50 §5: server-rendered as usual; its code (with the icon
+                 set) hydrates from a lazy chunk once the browser is idle. -->
+            @defer (on idle; hydrate on idle) {
+              <app-footer-channels [contacts]="nonSocialChannels()" [social]="socialChannels()" />
             }
-            <app-social-links [channels]="socialChannels()" [dark]="true" />
           </div>
           <div>
             <h4>{{ dict().footer.quick }}</h4>
@@ -125,10 +117,6 @@ export class FooterComponent {
   // and the footer. Only `social` ever reached the footer; a phone,
   // WhatsApp or email channel never did. Mirrors contact.component.ts's
   // existing `nonSocialChannels()`.
-  readonly icon = channelIcon;
-  readonly link = channelLink;
-  readonly external = isExternalLink;
-  readonly latin = isLatinChannel;
   readonly nonSocialChannels = computed(() => dedupeChannels((this.home()?.channels ?? []).filter((c) => c.type !== 'social')));
 
 }

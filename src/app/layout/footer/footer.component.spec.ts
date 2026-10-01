@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { TestBed } from '@angular/core/testing';
+import { DeferBlockState, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 import { FooterComponent, dedupeChannels } from './footer.component';
@@ -16,17 +16,21 @@ describe('FooterComponent channels', () => {
     { id: '5', type: 'social', label: 'حساب بلا رابط', value: null, url: null, iconAssetId: null, sortOrder: 5, icon: 'x', href: null },
   ];
 
-  function render(): HTMLElement {
+  // The channels sit in a `@defer (hydrate on idle)` block: render it as it
+  // would be once loaded.
+  async function render(): Promise<HTMLElement> {
     TestBed.configureTestingModule({
       providers: [provideRouter([]), { provide: ActivatedRoute, useValue: { data: of({ home: { channels, settings: {} } as unknown as HomePayload }) } }],
     });
     const fixture = TestBed.createComponent(FooterComponent);
     fixture.detectChanges();
+    const [block] = await fixture.getDeferBlocks();
+    await block.render(DeferBlockState.Complete);
     return fixture.nativeElement;
   }
 
-  it('links phone and WhatsApp by the API href, icon + ltr text; external links open safely', () => {
-    const el = render();
+  it('links phone and WhatsApp by the API href, icon + ltr text; external links open safely', async () => {
+    const el = await render();
     const [tel, wa] = Array.from(el.querySelectorAll('a.foot-ch')) as HTMLAnchorElement[];
     expect(tel.getAttribute('href')).toBe('tel:+966561680733');
     expect(tel.getAttribute('dir')).toBe('ltr');
@@ -36,14 +40,14 @@ describe('FooterComponent channels', () => {
     expect(wa.getAttribute('rel')).toBe('noopener noreferrer');
   });
 
-  it('shows an address as text, not a link', () => {
-    const el = render();
+  it('shows an address as text, not a link', async () => {
+    const el = await render();
     expect(el.querySelector('span.foot-ch')?.textContent).toContain('الرياض');
     expect(el.querySelector('span.foot-ch')?.getAttribute('dir')).toBeNull();
   });
 
-  it('renders social channels as icon-only links named by their label, skipping ones without href', () => {
-    const links = Array.from(render().querySelectorAll('.soc a'));
+  it('renders social channels as icon-only links named by their label, skipping ones without href', async () => {
+    const links = Array.from((await render()).querySelectorAll('.soc a'));
     expect(links.length).toBe(1);
     expect(links[0].getAttribute('aria-label')).toBe('إنستغرام');
     expect(links[0].getAttribute('href')).toBe('https://instagram.com/homeafrican');

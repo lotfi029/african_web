@@ -1,5 +1,5 @@
 import { ApplicationConfig, provideBrowserGlobalErrorListeners } from '@angular/core';
-import { provideClientHydration, withEventReplay } from '@angular/platform-browser';
+import { provideClientHydration, withEventReplay, withIncrementalHydration } from '@angular/platform-browser';
 import { provideHttpClient, withFetch, withInterceptors } from '@angular/common/http';
 import { provideRouter, withInMemoryScrolling, withRouterConfig } from '@angular/router';
 import { routes } from './app.routes';
@@ -14,7 +14,10 @@ import { adminSessionExpiredInterceptor } from './core/admin-session-expired.int
 export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
-    provideClientHydration(withEventReplay()),
+    // Doc 50 §5: incremental hydration lets a server-rendered `@defer`
+    // block (the footer's contact channels) keep its HTML while its code
+    // stays out of the initial bundle.
+    provideClientHydration(withEventReplay(), withIncrementalHydration()),
     // `paramsInheritanceStrategy: 'always'` (plan W2-3): the `:lang` route
     // now resolves the /home payload once per shell activation; without
     // this, only that exact route's own ActivatedRoute would see it in
