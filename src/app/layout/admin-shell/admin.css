@@ -18,104 +18,11 @@
  * data as label/value cards instead of columns.
  */
 
-/* ---- shell layout ----
- * Below 1000px (docs/42 Phase 3: was 940px) the side nav is an off-canvas drawer, opened by the
- * `<app-header>`-adjacent "Menu" button (`navOpen`) — not stacked in
- * normal flow above the content, which is what a plain
- * `grid-template-columns:1fr` would do and would otherwise push every
- * screen below a full-height nav list on a phone.
- *
- * The drawer is toggled with `display:none`/`.open{display:block}` (the
- * public site's `.mnav` pattern), not `position:fixed` + a parked
- * `transform`. A translated-off-screen fixed element still contributes to
- * the document's scrollable-overflow region even while invisible, which
- * was the cause of a real horizontal-overflow bug at narrow widths
- * (docs/35) — `display:none` removes it from layout entirely while
- * closed. The trade-off is no slide-in transition; not worth chasing with
- * `@starting-style` for an admin-only surface. */
-/* Fills the viewport under the public header (docs/42 Phase 3: was 74vh).
- * dvh, with a vh fallback: on phones `vh` is the largest viewport, taller
- * than what's visible while the browser toolbars show. */
-.adm{display:grid;grid-template-columns:1fr;min-height:calc(100vh - var(--hdr-h) - 1px);min-height:calc(100dvh - var(--hdr-h) - 1px);background:var(--surface-2)}
-/* Doc 46 D2-2: color-scheme dark, so the nav's scrollbar (and the drawer's)
- * is drawn dark on this always-dark panel instead of Windows' white track. */
-.adm-side{background:var(--teal-900);color:#9FB0AD;padding:20px 12px;color-scheme:dark}
-@media(max-width:999.98px){
-  .adm-side{display:none;position:fixed;inset-block:0;inset-inline-start:0;width:min(86vw,320px);z-index:120;overflow-y:auto;overscroll-behavior:contain;padding-bottom:calc(20px + env(safe-area-inset-bottom));box-shadow:0 0 60px rgba(0,0,0,.3)}
-  .adm-side.open{display:flex;flex-direction:column;animation:admDrawer .26s var(--ease)}
-  html[dir=rtl] .adm-side.open{animation-name:admDrawerRtl}
-  .adm-side-scrim.open{animation:admScrim .26s var(--ease)}
-  body.adm-lock{overflow:hidden}
-}
-/* No fill-mode on purpose: once the slide finishes the drawer carries no
- * transform at all (see the admFadeIn note at the bottom of this file for
- * why a lingering transform is worth avoiding here). */
-@keyframes admDrawer{from{transform:translateX(-100%)}to{transform:none}}
-@keyframes admDrawerRtl{from{transform:translateX(100%)}to{transform:none}}
-@keyframes admScrim{from{opacity:0}to{opacity:1}}
-@media(min-width:1000px){.adm{grid-template-columns:268px minmax(0,1fr)}}
-/* docs/42 §1 b/c. As a grid column the side panel is sticky right under the
- * public header (--hdr-h plus its 1px border), exactly one viewport tall, and
- * only the nav inside it scrolls. Before, the nav itself was sticky at
- * top:20px, under the 84px sticky header, so after a scroll the header ate
- * the clicks on its first group toggles, and an opened group grew below the
- * fold with no way to reach it. The drawer (<1000px) gets the same flex column
- * above, so the Logout footer stays pinned there too. */
-@media(min-width:1000px){
-  .adm-side{position:sticky;top:calc(var(--hdr-h) + 1px);align-self:start;height:calc(100vh - var(--hdr-h) - 1px);height:calc(100dvh - var(--hdr-h) - 1px);display:flex;flex-direction:column;overflow:hidden}
-}
-/* The nav fills the space between the user block and the footer; its own
- * list scrolls under a pinned search box (side-nav.component.css). */
-.adm-side app-side-nav{display:flex;flex-direction:column;flex:1;min-height:0}
-.adm-side .who,.adm-side-foot{flex:none}
-.adm-side-scrim{display:none}
-.adm-side-scrim.open{display:block;position:fixed;inset:0;background:var(--overlay);z-index:110}
-@media(min-width:1000px){.adm-side-scrim{display:none!important}}
-.adm-side .who{display:flex;align-items:center;gap:10px;padding:6px 10px 16px;border-bottom:1px solid rgba(255,255,255,.12);margin-bottom:10px}
-.adm-side .who>div{flex:1;min-width:0}
-.adm-side-x{display:none;margin-inline-start:auto;width:44px;height:44px;flex:none;border:0;border-radius:var(--r);background:rgba(255,255,255,.08);color:#fff;font-size:1.5rem;line-height:1;cursor:pointer}
-@media(max-width:999.98px){.adm-side-x{display:grid;place-items:center}}
-.adm-side .who .av{width:34px;height:34px;border-radius:50%;background:var(--sand);color:var(--teal-900);display:grid;place-items:center;font-weight:700;flex:none}
-.adm-side .who b{display:block;color:#fff;font-size:.95rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.adm-side .who span{font-size:.78rem}
-.adm-side-foot{margin-top:auto;border-top:1px solid rgba(255,255,255,.12);padding:12px 0 calc(12px + env(safe-area-inset-bottom))}
-.adm-logout{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:0 12px;border:0;border-radius:var(--r);background:none;color:#9FB0AD;font:inherit;font-size:.92rem;text-align:start;cursor:pointer;transition:background .25s var(--ease),color .25s var(--ease)}
-.adm-logout:hover{background:rgba(255,255,255,.07);color:#fff}
-.adm-logout:disabled{opacity:.6;cursor:progress}
-.adm-logout .ico{width:16px;height:16px;flex:none}
-/* The admin nav's own look (rows, groups, search, scroller) lives in
- * side-nav.component.css under `.sidenav-adm`, which also undoes the public
- * `.sidenav` chip row from components.css (doc 46 D). */
-/* ---- phone/tablet admin bar (<1000px) ----
- * One menu for the admin, not two: the public header's burger (and its
- * panel) is hidden anywhere inside the admin shell, and the header stops
- * being sticky so only this bar — menu button + current screen name —
- * stays pinned. From 1000px the side nav is a real column; the bar goes.
- * 1000px, not the old 940px (docs/42 Phase 3): the public header swaps its
- * nav for the burger below 1000px, and the admin hides that burger, so from
- * 940 to 999px the admin showed no navigation at all. One breakpoint for
- * both closes the gap. */
-.adm-page .burger,.adm-page .mnav{display:none!important}
-.adm-bar{display:none}
-@media(max-width:999.98px){
-  .adm-page .hdr{position:relative}
-  .adm-bar{display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:40;background:var(--bar-bg);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--line);padding:8px 16px;min-height:60px}
-}
-.adm-bar-btn{display:inline-flex;align-items:center;gap:10px;min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:var(--r);background:var(--surface);font:inherit;font-weight:600;font-size:.95rem;color:var(--heading);cursor:pointer;flex:none}
-.adm-bar-btn:hover{border-color:var(--accent)}
-.adm-bar-btn .bars{display:inline-flex;flex-direction:column;gap:4px}
-.adm-bar-btn .bars i{width:16px;height:2px;border-radius:2px;background:currentColor;display:block}
-.adm-bar-title{font-weight:600;color:var(--text-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
-/* No `both` fill on this fade: while an opacity animation is "in effect"
- * (which a fill keeps it forever) the element is its own stacking context,
- * and every dialog on every admin screen renders inside .adm-main — so the
- * dialog's z-index:150 only counted *inside* .adm-main, and the sticky
- * public header (z 50) and admin bar (z 40) painted over the top of every
- * open dialog, including its title and close button on phones. Without a
- * fill the animation ends, the stacking context goes, and .modal's
- * z-index applies page-wide again. */
-.adm-main{padding:22px 16px 60px;animation:admFadeIn .4s var(--ease);min-width:0}
-@media(min-width:1000px){.adm-main{padding:32px 38px 72px}}
+/* ---- shell chrome ----
+ * The bar, the sidebar (column / rail / drawer) and `.adm-main`'s own frame
+ * live in admin-shell.component.css (doc 50 §8.7), loaded by the shell only:
+ * the guest shell (login/forgot/reset/accept) has none of them. This file
+ * keeps what the routed screens and the guest shell share. */
 
 /* ---- page header ---- */
 .adm-h{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:14px;margin-bottom:24px}

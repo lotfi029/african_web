@@ -52,6 +52,10 @@ export interface AdminUser {
   lastLoginAt: string | null;
   createdAt: string;
   updatedAt: string;
+  /** Forward-compat (doc 50 §8): set by the API when the account must pick a
+   * new password before doing anything else. The shell then skips the
+   * overview/count fetches. Absent on today's API. */
+  mustChangePassword?: boolean;
 }
 
 /** `POST admin/auth/login` / `GET admin/me` response. csrfToken is an HMAC of

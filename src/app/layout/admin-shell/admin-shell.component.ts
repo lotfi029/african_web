@@ -1,7 +1,7 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, HostListener, PLATFORM_ID, ViewEncapsulation, computed, effect, inject, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, HostListener, Injector, PLATFORM_ID, ViewEncapsulation, afterNextRender, computed, effect, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { DOCUMENT, isPlatformBrowser } from '@angular/common';
-import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
+import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { filter, finalize, map } from 'rxjs';
 import { LocaleService, dirFor } from '../../core/locale.service';
 import { AdminAuthService } from '../../core/admin-auth.service';
@@ -11,6 +11,12 @@ import { ThemeToggleComponent } from '../../shared/ui/theme-toggle/theme-toggle.
 import { HeaderComponent } from '../header/header.component';
 import { buildAdminNav } from '../../features/admin/admin-nav-data';
 import { AdminOverviewStore } from '../../features/admin/admin-overview.store';
+
+/** localStorage key for the ≥1280px expanded/rail choice. */
+export const SIDE_MODE_KEY = 'adm-side-mode';
+/** A sidebar this narrow (or narrower) is the rail: 72px, by CSS. */
+const RAIL_MAX = 120;
+const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 /**
  * Wraps every authenticated `/admin/*` route (plan B2) — public header,
@@ -25,7 +31,7 @@ import { AdminOverviewStore } from '../../features/admin/admin-overview.store';
  * static `nav-data.ts` constants, so it drops in here with no route-data
  * dependency (admin routes deliberately carry none — see below).
  *
- * `ViewEncapsulation.None` + `styleUrl: './admin.css'` is deliberate, not
+ * `ViewEncapsulation.None` + `styleUrls: ['./admin.css', …]` is deliberate, not
  * an oversight: Angular's default view encapsulation only reaches a
  * component's own template, not content rendered through
  * `<router-outlet>` (each routed screen gets its own `_ngcontent-*`
@@ -48,58 +54,113 @@ import { AdminOverviewStore } from '../../features/admin/admin-overview.store';
  */
 @Component({
   selector: 'app-admin-shell',
-  imports: [RouterOutlet, SideNavComponent, HeaderComponent, IconComponent, ThemeToggleComponent],
+  imports: [RouterOutlet, RouterLink, SideNavComponent, HeaderComponent, IconComponent, ThemeToggleComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   encapsulation: ViewEncapsulation.None,
-  styleUrl: './admin.css',
+  // admin.css: the routed screens' shared vocabulary (also the guest
+  // shell's). admin-shell.component.css: this shell's own chrome — the bar,
+  // the sidebar column/rail/drawer (doc 50 §8). Both unencapsulated.
+  styleUrls: ['./admin.css', './admin-shell.component.css'],
   template: `
     <div class="adm-page">
-      <app-header />
+      <app-header [attr.inert]="navOpen() ? '' : null" />
       <!--
-        Phones/tablets (<1000px): a sticky bar with the admin menu button and
-        the name of the screen you're on. This replaces the small "Menu" chip
-        that used to sit under the public header next to the public site's
-        own burger — two menu buttons on one screen, the one people tapped
-        first opening the public site's navigation. admin.css hides the
-        public burger inside .adm-page, so there is exactly one menu here.
+        Sticky at every width (doc 50 §8): the menu button (<1000px only),
+        the name of the screen you're on, then the one theme toggle on the
+        admin and the signed-in user. The public header above scrolls away;
+        its own burger and theme toggle are hidden inside .adm-page, so
+        there is exactly one of each here.
       -->
-      <div class="adm-bar">
+      <div class="adm-bar" [attr.inert]="navOpen() ? '' : null">
         <button
           #menuBtn
           type="button"
           class="adm-bar-btn"
           [attr.aria-expanded]="navOpen()"
           aria-controls="adm-side"
-          (click)="navOpen.set(!navOpen())"
+          (click)="toggleNav(menuBtn)"
         >
           <span class="bars" aria-hidden="true"><i></i><i></i><i></i></span>
           {{ dict().nav.menu }}
         </button>
         <span class="adm-bar-title">{{ currentLabel() }}</span>
+        <div class="adm-bar-end">
+          <app-theme-toggle />
+          <a class="adm-user" routerLink="/admin/account/password" [attr.aria-label]="dict().admin.myAccount + ': ' + (auth.user()?.name ?? '')">
+            <span class="av" aria-hidden="true">{{ initial() }}</span>
+            <span class="nm">{{ auth.user()?.name }}</span>
+          </a>
+        </div>
       </div>
-      <div class="adm">
-        <div class="adm-side-scrim" [class.open]="navOpen()" (click)="navOpen.set(false)"></div>
-        <aside class="adm-side" id="adm-side" [class.open]="navOpen()">
-          <div class="who">
-            <span class="av">{{ initial() }}</span>
-            <div>
-              <b>{{ auth.user()?.name }}</b>
-              <span>{{ auth.user()?.role === 'admin' ? dict().admin.roleAdmin : dict().admin.roleEditor }}</span>
-            </div>
-            <button #closeBtn type="button" class="adm-side-x" (click)="navOpen.set(false)" [attr.aria-label]="dict().close">&times;</button>
+      <!-- .rail: the ≥1280px collapse choice, applied only after hydration
+           (SSR always renders the expanded sidebar). 1000–1279px is a rail
+           by CSS alone (admin-shell.component.css). -->
+      <div class="adm" [class.rail]="rail()">
+        <div class="adm-side-scrim" [class.open]="navOpen()" (click)="closeNav()"></div>
+        <aside
+          #side
+          class="adm-side"
+          id="adm-side"
+          [class.open]="navOpen()"
+          (keydown)="onSideKeydown($event)"
+          (mouseover)="showTip($event)"
+          (focusin)="showTip($event)"
+          (mouseleave)="tip.set(null)"
+          (focusout)="tip.set(null)"
+          (wheel)="tip.set(null)"
+        >
+          <div class="adm-side-head">
+            <span class="adm-side-brand"><app-icon class="ico" name="grid" /><b>{{ dict().admin.title }}</b></span>
+            <button
+              type="button"
+              class="adm-side-tog adm-side-collapse"
+              [class.is-rail]="rail()"
+              [attr.aria-label]="rail() ? dict().admin.sideExpand : dict().admin.sideCollapse"
+              [attr.aria-expanded]="!rail()"
+              aria-controls="adm-side"
+              (click)="toggleRail()"
+            >
+              <app-icon class="ico" name="chevron" />
+            </button>
+            <button
+              #expandBtn
+              type="button"
+              class="adm-side-tog adm-side-expand is-rail"
+              [attr.aria-label]="dict().admin.sideExpand"
+              [attr.aria-expanded]="navOpen()"
+              aria-controls="adm-side"
+              (click)="toggleNav(expandBtn)"
+            >
+              <app-icon class="ico" name="chevron" />
+            </button>
+            <button #closeBtn type="button" class="adm-side-x" (click)="closeNav()" [attr.aria-label]="dict().close">&times;</button>
           </div>
           <app-side-nav [entries]="navEntries()" [ariaLabel]="dict().admin.title" [collapsible]="true" [filterable]="true" storageKey="adm-nav" />
-          <!-- Pinned to the bottom of the column (desktop) and the drawer
-               (phones): the nav above it scrolls on its own (admin.css).
-               The theme toggle sits above Logout (docs/42 §4.4). -->
+          <!-- Who you are, your account, sign out — nothing else (doc 50
+               §8.4). The theme toggle is in .adm-bar now. -->
           <div class="adm-side-foot">
-            <app-theme-toggle variant="row" />
-            <button type="button" class="adm-logout" (click)="logout()" [disabled]="loggingOut()">
-              <app-icon class="ico" name="logout" /> {{ dict().admin.logout }}
+            <div class="who">
+              <span class="av" aria-hidden="true">{{ initial() }}</span>
+              <div class="who-t">
+                <b>{{ auth.user()?.name }}</b>
+                <span>{{ auth.user()?.role === 'admin' ? dict().admin.roleAdmin : dict().admin.roleEditor }}</span>
+              </div>
+            </div>
+            <a class="adm-foot-row" routerLink="/admin/account/password" [attr.aria-label]="dict().admin.myAccount">
+              <app-icon class="ico" name="user" /><span class="lbl">{{ dict().admin.myAccount }}</span>
+            </a>
+            <button type="button" class="adm-foot-row adm-logout" [attr.aria-label]="dict().admin.logout" (click)="logout()" [disabled]="loggingOut()">
+              <app-icon class="ico" name="logout" /><span class="lbl">{{ dict().admin.logout }}</span>
             </button>
           </div>
         </aside>
-        <main class="adm-main">
+        <!-- The rail's labels (hover / keyboard focus). Outside the aside, so
+             the nav list's own overflow can't clip it; aria-hidden because
+             every rail control already carries the same aria-label. -->
+        @if (tip(); as t) {
+          <div class="adm-tip" aria-hidden="true" [style.top.px]="t.top" [style.left.px]="t.left" [style.right.px]="t.right">{{ t.text }}</div>
+        }
+        <main class="adm-main" [attr.inert]="navOpen() ? '' : null">
           <router-outlet />
         </main>
       </div>
@@ -111,14 +172,23 @@ export class AdminShellComponent {
   private readonly document = inject(DOCUMENT);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly injector = inject(Injector);
+  private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
   readonly auth = inject(AdminAuthService);
   private readonly overview = inject(AdminOverviewStore);
 
   readonly dict = this.localeSvc.dict;
   readonly locale = this.localeSvc.locale;
+  /** The drawer (<1000px) or the overlay over the rail (1000–1279px). */
   readonly navOpen = signal(false);
-  private readonly menuBtn = viewChild<ElementRef<HTMLButtonElement>>('menuBtn');
+  /** ≥1280px: the 72px rail instead of the 264px sidebar. */
+  readonly rail = signal(false);
+  readonly tip = signal<{ text: string; top: number; left: number | null; right: number | null } | null>(null);
+  private readonly side = viewChild<ElementRef<HTMLElement>>('side');
   private readonly closeBtn = viewChild<ElementRef<HTMLButtonElement>>('closeBtn');
+  private readonly sideNav = viewChild(SideNavComponent);
+  /** Whoever opened the drawer/overlay gets focus back when it closes. */
+  private opener: HTMLElement | null = null;
 
   private readonly url = toSignal(
     this.router.events.pipe(
@@ -128,7 +198,7 @@ export class AdminShellComponent {
     { initialValue: this.router.url },
   );
 
-  /** Label of the nav entry for the current screen, for the phone bar. The
+  /** Label of the nav entry for the current screen, for the bar. The
    * longest matching link wins, so /admin/news beats /admin (overview). */
   readonly currentLabel = computed(() => {
     const path = this.url().split(/[?#]/)[0];
@@ -157,38 +227,134 @@ export class AdminShellComponent {
     // default is ever applied to `<html>` for the admin tree, mirroring
     // what `ShellComponent` does for the public one.
     this.applyDir();
-    this.overview.ensureLoaded();
+    // Doc 50 §8.6 (forward-compat): an account that must change its password
+    // first fetches nothing else — no overview, so no nav counts either.
+    if (!this.auth.user()?.mustChangePassword) this.overview.ensureLoaded();
 
-    // Below 1000px the nav is an off-canvas drawer (admin.css) — close it
-    // on every navigation so picking a screen doesn't leave the drawer
-    // open over it.
-    this.router.events.pipe(filter((e) => e instanceof NavigationEnd), takeUntilDestroyed(this.destroyRef)).subscribe(() => this.navOpen.set(false));
+    // Close the drawer/overlay on every navigation, so picking a screen
+    // doesn't leave it open over that screen.
+    this.router.events.pipe(filter((e) => e instanceof NavigationEnd), takeUntilDestroyed(this.destroyRef)).subscribe(() => this.closeNav());
 
-    // Drawer open: lock the page behind it (admin.css only applies the lock
-    // below 1000px) and move focus into it; closed: hand focus back to the
-    // menu button — but only if focus was inside the drawer, so a route
-    // change that closes it doesn't yank focus from the new screen.
-    const isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
+    // Browser-only, after hydration: the stored ≥1280px choice (SSR always
+    // renders the expanded markup, so the server and the first client render
+    // agree), and closing the overlay if the window grows past 1280px, where
+    // there is no overlay and `inert` would otherwise lock the page.
+    afterNextRender(() => {
+      try {
+        this.rail.set(localStorage.getItem(SIDE_MODE_KEY) === 'rail');
+      } catch {
+        // Storage blocked — stay expanded.
+      }
+      const wide = this.document.defaultView?.matchMedia?.('(min-width: 1280px)');
+      if (wide) {
+        const onChange = (e: MediaQueryListEvent) => e.matches && this.navOpen() && this.navOpen.set(false);
+        wide.addEventListener('change', onChange);
+        this.destroyRef.onDestroy(() => wide.removeEventListener('change', onChange));
+      }
+    });
+
+    // Open: lock the page behind it (CSS applies the lock below 1280px only),
+    // move focus to the close button and bring the current screen's row into
+    // view. Closed: hand focus back to whoever opened it — but only if focus
+    // was inside the sidebar, so a route change that closes it doesn't yank
+    // focus from the new screen.
     let wasOpen = false;
     effect(() => {
       const open = this.navOpen();
-      if (!isBrowser) return;
+      if (!this.isBrowser) return;
       this.document.body.classList.toggle('adm-lock', open);
       if (open) {
-        queueMicrotask(() => this.closeBtn()?.nativeElement.focus());
+        afterNextRender(
+          () => {
+            this.closeBtn()?.nativeElement.focus();
+            this.sideNav()?.revealActive();
+          },
+          { injector: this.injector },
+        );
       } else if (wasOpen && this.document.activeElement?.closest('.adm-side')) {
-        this.menuBtn()?.nativeElement.focus();
+        this.opener?.focus();
       }
       wasOpen = open;
     });
     this.destroyRef.onDestroy(() => {
-      if (isBrowser) this.document.body.classList.remove('adm-lock');
+      if (this.isBrowser) this.document.body.classList.remove('adm-lock');
+    });
+  }
+
+  toggleNav(opener: HTMLElement): void {
+    if (this.navOpen()) {
+      this.closeNav();
+      return;
+    }
+    this.opener = opener;
+    this.navOpen.set(true);
+  }
+
+  closeNav(): void {
+    if (this.navOpen()) this.navOpen.set(false);
+  }
+
+  /** ≥1280px only (the button is hidden elsewhere): expanded ⇄ rail,
+   * remembered across visits. */
+  toggleRail(): void {
+    const rail = !this.rail();
+    this.rail.set(rail);
+    this.tip.set(null);
+    try {
+      localStorage.setItem(SIDE_MODE_KEY, rail ? 'rail' : 'expanded');
+    } catch {
+      // Private browsing — the choice just won't survive a reload.
+    }
+  }
+
+  /** Focus trap while the drawer/overlay is open: Tab and Shift+Tab cycle
+   * through the sidebar's own visible controls. (Everything else is `inert`
+   * meanwhile, so without this Tab would leave for the browser chrome.) */
+  onSideKeydown(event: KeyboardEvent): void {
+    if (event.key !== 'Tab' || !this.navOpen()) return;
+    const side = this.side()?.nativeElement;
+    if (!side) return;
+    const items = [...side.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(
+      (el) => typeof el.checkVisibility !== 'function' || el.checkVisibility({ visibilityProperty: true }),
+    );
+    if (!items.length) return;
+    const first = items[0];
+    const last = items[items.length - 1];
+    const active = this.document.activeElement;
+    if (event.shiftKey && (active === first || !side.contains(active))) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && (active === last || !side.contains(active))) {
+      event.preventDefault();
+      first.focus();
+    }
+  }
+
+  /** The rail's tooltip: the hovered (or keyboard-focused) control's
+   * aria-label beside it. Only while the sidebar is actually a rail — its
+   * width decides, so the CSS-only 1000–1279px rail needs no JS mode. */
+  showTip(event: Event): void {
+    const side = this.side()?.nativeElement;
+    const target = (event.target as HTMLElement | null)?.closest<HTMLElement>('a[aria-label], button[aria-label]');
+    if (!side || !target || side.clientWidth > RAIL_MAX || (event.type === 'focusin' && !target.matches(':focus-visible'))) {
+      if (this.tip()) this.tip.set(null);
+      return;
+    }
+    const r = target.getBoundingClientRect();
+    const rtl = this.document.documentElement.dir === 'rtl';
+    const gap = 8;
+    this.tip.set({
+      text: target.getAttribute('aria-label') ?? '',
+      top: r.top + r.height / 2,
+      left: rtl ? null : r.right + gap,
+      right: rtl ? this.document.documentElement.clientWidth - r.left + gap : null,
     });
   }
 
   @HostListener('document:keydown.escape')
   onEscape(): void {
-    if (this.navOpen()) this.navOpen.set(false);
+    this.closeNav();
+    this.tip.set(null);
   }
 
   // The locale toggle itself now lives on `<app-header>` (plan P2.2), whose

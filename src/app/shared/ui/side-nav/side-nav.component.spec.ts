@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { SideNavComponent, sectionsFrom, splitMatch, type SideNavEntry } from './side-nav.component';
@@ -207,7 +207,52 @@ describe('SideNavComponent', () => {
       const list = el.querySelector('#' + home.getAttribute('aria-controls'));
       expect(list).not.toBeNull();
       expect(list!.classList.contains('shut')).toBe(true);
-      expect(list!.hasAttribute('inert')).toBe(true);
+      // Doc 50 §8.2: hidden by `.shut` (visibility:hidden), not `inert` —
+      // the rail shows every group's items, which an attribute set from
+      // open/closed state would leave unclickable.
+      expect(list!.hasAttribute('inert')).toBe(false);
+    });
+
+    it('gives every admin link an aria-label (the rail shows icons only), with its count', () => {
+      const fixture = TestBed.createComponent(SideNavComponent);
+      fixture.componentRef.setInput('entries', [{ routerLink: ['/admin', 'news'], label: 'News', count: 4, icon: 'file' }, ...entries()]);
+      fixture.componentRef.setInput('collapsible', true);
+      fixture.componentRef.setInput('filterable', true);
+      fixture.detectChanges();
+      const links = [...(fixture.nativeElement as HTMLElement).querySelectorAll<HTMLAnchorElement>('a.nv-link')];
+      expect(links.length).toBe(5);
+      expect(links.map((a) => a.getAttribute('aria-label'))).toEqual(['News (4)', 'Hero', 'Stats', 'Audio', 'Video']);
+    });
+
+    it('opens the active group on arrival and reveals its row inside the nav list only', async () => {
+      const router = TestBed.inject(Router);
+      await router.navigateByUrl('/admin/hero');
+      const fixture = setup();
+      await fixture.whenStable();
+      const nav = fixture.componentInstance;
+      expect(nav.isOpen('home')).toBe(true);
+      expect(nav.isOpen('library')).toBe(false);
+
+      await router.navigateByUrl('/admin/library/videos');
+      await fixture.whenStable();
+      fixture.detectChanges();
+      expect(nav.isOpen('library')).toBe(true);
+      const active = (fixture.nativeElement as HTMLElement).querySelector('a.nv-link.on');
+      expect(active?.getAttribute('aria-current')).toBe('page');
+
+      // A scrollable list with the active row below its visible box: only the
+      // list scrolls, never the window.
+      const scroller = (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>('.nv-scroll')!;
+      scroller.style.overflowY = 'auto';
+      Object.defineProperty(scroller, 'scrollHeight', { value: 1000, configurable: true });
+      Object.defineProperty(scroller, 'clientHeight', { value: 200, configurable: true });
+      scroller.getBoundingClientRect = () => ({ top: 100, bottom: 300 }) as DOMRect;
+      active!.getBoundingClientRect = () => ({ top: 400, bottom: 440 }) as DOMRect;
+      const windowScroll = vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
+      nav.revealActive();
+      expect(scroller.scrollTop).toBe(140);
+      expect(windowScroll).not.toHaveBeenCalled();
+      windowScroll.mockRestore();
     });
 
     it('marks the active item with aria-current="page"', async () => {

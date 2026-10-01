@@ -1,0 +1,506 @@
+/*
+ * The admin shell's own chrome (doc 50 §8), split out of admin.css: the
+ * sticky bar, the sidebar in its three shapes, and `.adm-main`'s frame.
+ * Unencapsulated like admin.css (the shell's `ViewEncapsulation.None`), so
+ * every selector here starts with an `adm-` class or `.adm-page`.
+ *
+ *   ≥1280px     264px sidebar column; the collapse button switches to the
+ *               72px rail (`.adm.rail`, the stored choice, applied by the
+ *               shell after hydration).
+ *   1000–1279   the 72px rail, by media query alone; its expand button
+ *               opens the full sidebar as an overlay (`.adm-side.open`).
+ *   <1000px     an off-canvas drawer from the inline-start edge.
+ *
+ * Rail styling is written once, as a container query on the sidebar's own
+ * width (`adm-side`), so the media-query rail and the chosen rail share it;
+ * side-nav.component.css does the same for the nav rows.
+ *
+ * Window scroll stays the page's scroll. From 1000px the sidebar is sticky
+ * under the bar, exactly one viewport tall minus the bar, and only the nav
+ * list inside it scrolls (side-nav.component.css: `.nv-scroll`).
+ */
+.adm-page {
+  --adm-bar-h: 60px;
+  --adm-side-w: 264px;
+}
+
+/* One menu and one theme toggle on the admin: the public header's burger,
+ * phone menu and theme toggle are hidden here (the toggle lives in the bar).
+ * The header scrolls away; the bar is what stays. */
+.adm-page .burger,
+.adm-page .mnav,
+.adm-page .hdr app-theme-toggle {
+  display: none !important;
+}
+.adm-page .hdr {
+  position: relative;
+}
+
+/* ---- the bar ---- */
+.adm-bar {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: var(--adm-bar-h);
+  box-sizing: border-box;
+  padding: 0 16px;
+  background: var(--bar-bg);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--line);
+}
+.adm-bar-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  background: var(--surface);
+  font: inherit;
+  font-weight: 600;
+  font-size: 0.95rem;
+  color: var(--heading);
+  cursor: pointer;
+  flex: none;
+}
+.adm-bar-btn:hover {
+  border-color: var(--accent);
+}
+.adm-bar-btn .bars {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.adm-bar-btn .bars i {
+  width: 16px;
+  height: 2px;
+  border-radius: 2px;
+  background: currentColor;
+  display: block;
+}
+.adm-bar-title {
+  flex: 1;
+  min-width: 0;
+  font-weight: 600;
+  color: var(--text-2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.adm-bar-end {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+}
+.adm-user {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  min-width: 44px;
+  max-width: 220px;
+  box-sizing: border-box;
+  padding: 0 6px;
+  border-radius: var(--r);
+  color: var(--heading);
+  font-weight: 600;
+  font-size: 0.9rem;
+  text-decoration: none;
+}
+.adm-user:hover {
+  background: var(--line-2);
+}
+.adm-user .nm {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@media (max-width: 599.98px) {
+  .adm-bar {
+    padding-inline: 12px;
+    gap: 8px;
+  }
+  .adm-user .nm {
+    display: none;
+  }
+  .adm-user {
+    justify-content: center;
+  }
+}
+@media (min-width: 1000px) {
+  .adm-bar-btn {
+    display: none;
+  }
+}
+.adm-page .av {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--accent-bg);
+  color: var(--accent);
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+  font-size: 0.9rem;
+  flex: none;
+}
+
+/* ---- grid ---- */
+.adm {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-height: calc(100vh - var(--adm-bar-h));
+  min-height: calc(100dvh - var(--adm-bar-h));
+  background: var(--surface-2);
+}
+@media (min-width: 1000px) and (max-width: 1279.98px) {
+  .adm {
+    --adm-side-w: 72px;
+  }
+}
+@media (min-width: 1280px) {
+  .adm.rail {
+    --adm-side-w: 72px;
+  }
+}
+
+/* ---- sidebar: a flex column — head, nav (the only scroller), foot ---- */
+.adm-side {
+  container: adm-side / inline-size;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  background: var(--surface);
+  color: var(--text-2);
+}
+.adm-side-head,
+.adm-side-foot {
+  flex: none;
+}
+.adm-side app-side-nav {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+@media (min-width: 1000px) {
+  .adm {
+    grid-template-columns: var(--adm-side-w) minmax(0, 1fr);
+  }
+  .adm-side {
+    grid-column: 1;
+    grid-row: 1;
+    position: sticky;
+    top: var(--adm-bar-h);
+    align-self: start;
+    height: calc(100vh - var(--adm-bar-h));
+    height: calc(100dvh - var(--adm-bar-h));
+    overflow: hidden;
+    padding: 12px 10px 0;
+    border-inline-end: 1px solid var(--line);
+  }
+  /* Placed explicitly, so the overlay (position:fixed, out of the grid)
+   * never lets the content slide into the rail's column. */
+  .adm-main {
+    grid-column: 2;
+    grid-row: 1;
+  }
+}
+
+/* Drawer (<1000) and overlay (1000–1279): over the content, never pushing it. */
+.adm-side-scrim {
+  display: none;
+}
+@media (max-width: 1279.98px) {
+  .adm-side.open {
+    position: fixed;
+    inset-block: 0;
+    inset-inline-start: 0;
+    z-index: 120;
+    width: 264px;
+    height: 100vh;
+    height: 100dvh;
+    box-shadow: 0 0 60px rgba(0, 0, 0, 0.3);
+    animation: admDrawer 0.26s var(--ease);
+  }
+  html[dir='rtl'] .adm-side.open {
+    animation-name: admDrawerRtl;
+  }
+  .adm-side-scrim.open {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 110;
+    background: var(--overlay);
+    animation: admScrim 0.26s var(--ease);
+  }
+  body.adm-lock {
+    overflow: hidden;
+  }
+}
+/* The drawer is display:none while closed — a translated-off-screen fixed
+ * box still counts toward the page's scrollable overflow (docs/35). Open,
+ * it scrolls itself as one column (the nav list doesn't scroll on its own
+ * here: side-nav.component.css). */
+@media (max-width: 999.98px) {
+  .adm-side {
+    display: none;
+    padding: 12px 12px calc(12px + env(safe-area-inset-bottom));
+  }
+  .adm-side.open {
+    display: flex;
+    width: min(85vw, 300px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  /* Natural height, never shrunk under the foot: the drawer scrolls instead. */
+  .adm-side app-side-nav {
+    flex: 1 0 auto;
+  }
+}
+/* No fill-mode: once the slide ends the drawer carries no transform. */
+@keyframes admDrawer {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: none;
+  }
+}
+@keyframes admDrawerRtl {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: none;
+  }
+}
+@keyframes admScrim {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* ---- head: title + collapse / expand / close ---- */
+.adm-side-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 2px 10px;
+  margin-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+}
+.adm-side-brand {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-inline-start: 10px;
+  color: var(--heading);
+  font-size: 0.95rem;
+}
+.adm-side-brand .ico {
+  display: block;
+  width: 20px;
+  height: 20px;
+  flex: none;
+  color: var(--accent);
+}
+.adm-side-brand b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.adm-side-tog,
+.adm-side-x {
+  display: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  flex: none;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  background: none;
+  color: var(--text-2);
+  font: inherit;
+  font-size: 1.5rem;
+  line-height: 1;
+  cursor: pointer;
+}
+.adm-side-tog:hover,
+.adm-side-x:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.adm-side-tog:focus-visible,
+.adm-side-x:focus-visible,
+.adm-foot-row:focus-visible,
+.adm-user:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+@media (max-width: 999.98px), (pointer: coarse) {
+  .adm-side-tog,
+  .adm-side-x {
+    width: 44px;
+    height: 44px;
+  }
+}
+.adm-side-tog .ico {
+  display: block;
+  width: 18px;
+  height: 18px;
+}
+/* The chevron points to inline-start to collapse, to inline-end to expand
+ * (its path points right). */
+.adm-side-tog .ico,
+html[dir='rtl'] .adm-side-tog.is-rail .ico {
+  transform: scaleX(-1);
+}
+.adm-side-tog.is-rail .ico,
+html[dir='rtl'] .adm-side-tog .ico {
+  transform: none;
+}
+@media (min-width: 1280px) {
+  .adm-side-collapse {
+    display: grid;
+  }
+}
+@media (min-width: 1000px) and (max-width: 1279.98px) {
+  .adm-side:not(.open) .adm-side-expand {
+    display: grid;
+  }
+}
+.adm-side.open .adm-side-x {
+  display: grid;
+}
+
+/* ---- foot: who you are, your account, sign out ---- */
+.adm-side-foot {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: auto;
+  padding: 10px 0 calc(10px + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--line);
+}
+.adm-side-foot .who {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 2px 6px 8px;
+}
+.adm-side-foot .who-t {
+  flex: 1;
+  min-width: 0;
+}
+.adm-side-foot .who-t b {
+  display: block;
+  color: var(--heading);
+  font-size: 0.92rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.adm-side-foot .who-t span {
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+.adm-foot-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 40px;
+  box-sizing: border-box;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--r);
+  background: none;
+  color: var(--text-2);
+  font: inherit;
+  font-size: 0.9rem;
+  text-align: start;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background 0.18s var(--ease), color 0.18s var(--ease);
+}
+.adm-foot-row:hover {
+  background: var(--line-2);
+  color: var(--heading);
+}
+.adm-foot-row:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+.adm-foot-row .ico {
+  display: block;
+  width: 20px;
+  height: 20px;
+  flex: none;
+}
+@media (max-width: 999.98px), (pointer: coarse) {
+  .adm-foot-row {
+    min-height: 44px;
+  }
+}
+
+/* ---- the rail (72px): icons only ---- */
+@container adm-side (max-width: 120px) {
+  .adm-side-brand,
+  .adm-side-foot .who-t,
+  .adm-foot-row .lbl {
+    display: none;
+  }
+  .adm-side-head,
+  .adm-side-foot .who {
+    justify-content: center;
+    padding-inline: 0;
+  }
+  .adm-foot-row {
+    justify-content: center;
+    padding: 0;
+  }
+}
+/* Its labels: the shell positions this beside the hovered/focused control. */
+.adm-tip {
+  position: fixed;
+  z-index: 130;
+  transform: translateY(-50%);
+  padding: 6px 10px;
+  border-radius: var(--r);
+  background: var(--heading);
+  color: var(--surface);
+  font-size: 0.85rem;
+  font-weight: 600;
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: var(--sh-2);
+}
+
+/* ---- content ----
+ * No `both` fill on this fade: while an opacity animation is "in effect"
+ * the element is its own stacking context, and every dialog renders inside
+ * .adm-main — the sticky header and bar would paint over the top of it. */
+.adm-main {
+  padding: 22px 16px 60px;
+  animation: admFadeIn 0.4s var(--ease);
+  min-width: 0;
+}
+@media (min-width: 1000px) {
+  .adm-main {
+    padding: 32px 38px 72px;
+  }
+}
