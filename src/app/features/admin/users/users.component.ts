@@ -1,4 +1,7 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
+import { RouterLink } from '@angular/router';
+import { of, switchMap } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { LocaleService } from '../../../core/locale.service';
@@ -9,26 +12,27 @@ import { messageFor } from '../../../core/error-messages';
 import type { ApiError } from '../../../core/interceptors/error.interceptor';
 import type { AdminUser } from '../../../core/api-types.admin';
 import { DialogComponent } from '../../../shared/ui/dialog/dialog.component';
+import { PasswordFieldComponent } from './password-field.component';
+import { userFormErrors } from './user-errors';
 
 /**
  * `admin/users` (menu key `editors`) — plan B7. `GET admin/users`
  * returns a bare array, not the usual `{data,total,page,limit}` envelope
  * (confirmed: no page/limit params on `UsersController_findAll` at all)
  * — the only kernel-shaped screen in this dashboard that doesn't use
- * `AdminApiService.list()`. No `POST admin/users` exists either — every
- * new account goes through `POST admin/auth/invite` (B1), never a
- * generic create.
+ * `AdminApiService.list()`. Doc 50 §6: a new account is `POST admin/users`
+ * with `mode` — a password set now, or an invite (doc 49 D).
  */
 @Component({
   selector: 'app-admin-users',
-  imports: [FormsModule, DialogComponent],
+  imports: [FormsModule, DialogComponent, NgTemplateOutlet, RouterLink, PasswordFieldComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="adm-h">
       <div>
         <h1>{{ dict().admin.menu.editors }}</h1>
       </div>
-      <button type="button" class="btn btn-primary sm" (click)="openInvite()">+ {{ dict().admin.add }}</button>
+      <button type="button" class="btn btn-primary sm" (click)="openCreate()">+ {{ u().add }}</button>
     </div>
 
     @if (editing(); as user) {
@@ -42,6 +46,9 @@ import { DialogComponent } from '../../../shared/ui/dialog/dialog.component';
           <div class="field">
             <label for="uEmail">{{ dict().admin.fEmail }}</label>
             <input id="uEmail" type="email" dir="ltr" [(ngModel)]="editEmail" name="email" [disabled]="user.id === auth.user()?.id" required />
+            @if (editErrors()['email']; as e) {
+              <span class="field-error" role="alert">{{ e }}</span>
+            }
           </div>
           <div class="field">
             <label for="uRole">{{ dict().admin.fRole }}</label>
@@ -50,9 +57,19 @@ import { DialogComponent } from '../../../shared/ui/dialog/dialog.component';
               <option value="admin">{{ dict().admin.roleAdmin }}</option>
             </select>
           </div>
-          <div class="field">
-            <label class="chk"><input type="checkbox" [(ngModel)]="editLocked" name="isLocked" [disabled]="user.id === auth.user()?.id" /> {{ dict().admin.lockedBadge }}</label>
-          </div>
+          <!-- Doc 50 §6.2: another user's password, optional; never your own here. -->
+          <fieldset class="full pw-set">
+            <legend>{{ u().setPassT }}</legend>
+            @if (user.id === auth.user()?.id) {
+              <p class="hint">{{ u().selfPassHint }} <a routerLink="/admin/account/password">{{ u().selfPassLink }}</a></p>
+            } @else {
+              <app-password-field fieldId="uPass" [label]="dict().admin.newPass" [(value)]="editPassword" [identity]="{ name: editName, email: editEmail }" [error]="editErrors()['password'] ?? null" />
+              @if (editPassword()) {
+                <label class="chk"><input type="checkbox" [(ngModel)]="editMustChange" name="mustChange" /> {{ u().mustChange }}</label>
+                <label class="chk"><input type="checkbox" [(ngModel)]="editRevoke" name="revoke" /> {{ u().revokeAll }}</label>
+              }
+            }
+          </fieldset>
           <div class="full row">
             <button class="btn btn-primary sm" type="submit">{{ dict().admin.save }}</button>
             <button class="btn btn-ghost sm" type="button" (click)="editing.set(null)">{{ dict().admin.cancel }}</button>
@@ -60,6 +77,20 @@ import { DialogComponent } from '../../../shared/ui/dialog/dialog.component';
         </form>
       </div>
     }
+
+    @let t = u();
+    <ng-template #actions let-u>
+      <div class="acts">
+        <button type="button" class="btn btn-quiet xs" (click)="openEdit(u)">{{ dict().admin.edit }}</button>
+        @if (u.invitePending) {
+          <button type="button" class="btn btn-quiet xs" (click)="resendInvite(u)">{{ t.resend }}</button>
+        }
+        @if (u.id !== auth.user()?.id) {
+          <button type="button" class="btn btn-quiet xs" (click)="lockTarget.set(u)">{{ u.isLocked ? t.unlock : t.lock }}</button>
+        }
+        <button type="button" class="btn btn-danger xs" [disabled]="u.id === auth.user()?.id" (click)="askDelete(u)">{{ dict().admin.del }}</button>
+      </div>
+    </ng-template>
 
     <div class="panel">
       <div class="tblw">
@@ -69,7 +100,7 @@ import { DialogComponent } from '../../../shared/ui/dialog/dialog.component';
               <th>{{ dict().admin.fName }}</th>
               <th>{{ dict().admin.fEmail }}</th>
               <th>{{ dict().admin.fRole }}</th>
-              <th></th>
+              <th>{{ t.status }}</th>
               <th></th>
             </tr>
           </thead>
@@ -79,12 +110,16 @@ import { DialogComponent } from '../../../shared/ui/dialog/dialog.component';
                 <td><b class="fw-600">{{ u.name }}</b></td>
                 <td class="mono fs-86" dir="ltr">{{ u.email }}</td>
                 <td><span class="tagx">{{ u.role === 'admin' ? dict().admin.roleAdmin : dict().admin.roleEditor }}</span></td>
-                <td>@if (u.isLocked) { <span class="pill warn">{{ dict().admin.lockedBadge }}</span> }</td>
                 <td>
-                  <div class="acts">
-                    <button type="button" class="btn btn-quiet xs" (click)="openEdit(u)">{{ dict().admin.edit }}</button>
-                    <button type="button" class="btn btn-danger xs" [disabled]="u.id === auth.user()?.id" (click)="askDelete(u)">{{ dict().admin.del }}</button>
-                  </div>
+                  @if (u.isLocked) {
+                    <span class="pill warn">{{ dict().admin.lockedBadge }}</span>
+                  }
+                  @if (u.invitePending) {
+                    <span class="pill">{{ t.pending }}</span>
+                  }
+                </td>
+                <td>
+                  <ng-container *ngTemplateOutlet="actions; context: { $implicit: u }" />
                 </td>
               </tr>
             }
@@ -113,11 +148,11 @@ import { DialogComponent } from '../../../shared/ui/dialog/dialog.component';
               <span class="rc-label">{{ dict().admin.fRole }}:</span>
               <span class="rc-value">{{ u.role === 'admin' ? dict().admin.roleAdmin : dict().admin.roleEditor }}</span>
             </div>
+            @if (u.invitePending) {
+              <div class="rc-field"><span class="pill">{{ t.pending }}</span></div>
+            }
             <div class="rc-foot">
-              <div class="acts">
-                <button type="button" class="btn btn-quiet xs" (click)="openEdit(u)">{{ dict().admin.edit }}</button>
-                <button type="button" class="btn btn-danger xs" [disabled]="u.id === auth.user()?.id" (click)="askDelete(u)">{{ dict().admin.del }}</button>
-              </div>
+              <ng-container *ngTemplateOutlet="actions; context: { $implicit: u }" />
             </div>
           </div>
         }
@@ -127,28 +162,62 @@ import { DialogComponent } from '../../../shared/ui/dialog/dialog.component';
       </div>
     </div>
 
-    <app-dialog [open]="inviting()" [heading]="dict().admin.inviteT" (close)="inviting.set(false)">
-      <form class="form" (ngSubmit)="sendInvite()">
+    <!-- Doc 50 §6.1: one form, two ways in — a password set now, or an email invite. -->
+    <app-dialog [open]="creating()" [heading]="t.newT" (close)="creating.set(false)">
+      <form class="form" (ngSubmit)="create()">
         <div class="field">
-          <label for="iName">{{ dict().admin.fName }}</label>
-          <input id="iName" [(ngModel)]="inviteName" name="name" required />
+          <label for="nName">{{ dict().admin.fName }}</label>
+          <input id="nName" [(ngModel)]="newName" name="name" required />
+          @if (createErrors()['name']; as e) {
+            <span class="field-error" role="alert">{{ e }}</span>
+          }
         </div>
         <div class="field">
-          <label for="iEmail">{{ dict().admin.fEmail }}</label>
-          <input id="iEmail" type="email" dir="ltr" [(ngModel)]="inviteEmail" name="email" required />
+          <label for="nEmail">{{ dict().admin.fEmail }}</label>
+          <input id="nEmail" type="email" dir="ltr" [(ngModel)]="newEmail" name="email" required [attr.aria-invalid]="!!createErrors()['email'] || null" />
+          @if (createErrors()['email']; as e) {
+            <span class="field-error" role="alert">{{ e }}</span>
+          }
         </div>
         <div class="field">
-          <label for="iRole">{{ dict().admin.fRole }}</label>
-          <select id="iRole" [(ngModel)]="inviteRole" name="role">
+          <label for="nRole">{{ dict().admin.fRole }}</label>
+          <select id="nRole" [(ngModel)]="newRole" name="role">
             <option value="editor">{{ dict().admin.roleEditor }}</option>
             <option value="admin">{{ dict().admin.roleAdmin }}</option>
           </select>
         </div>
+        <fieldset class="field mode" role="radiogroup">
+          <legend>{{ t.accessT }}</legend>
+          <label class="chk"><input type="radio" name="mode" value="password" [(ngModel)]="newMode" /> {{ t.modePassword }}</label>
+          <label class="chk"><input type="radio" name="mode" value="invite" [(ngModel)]="newMode" /> {{ t.modeInvite }}</label>
+        </fieldset>
+        @if (newMode === 'password') {
+          <app-password-field fieldId="nPass" [label]="dict().admin.fPassword" [(value)]="newPassword" [identity]="{ name: newName, email: newEmail }" [error]="createErrors()['password'] ?? null" />
+          <label class="chk"><input type="checkbox" [(ngModel)]="newMustChange" name="mustChange" /> {{ t.mustChange }}</label>
+          <label class="chk"><input type="checkbox" [(ngModel)]="newNotify" name="notify" /> {{ t.notify }}</label>
+          <span class="hint">{{ t.notifyHint }}</span>
+        } @else {
+          <p class="hint">{{ t.inviteHint }}</p>
+        }
+        @if (createErrors()['_']; as e) {
+          <p class="field-error" role="alert">{{ e }}</p>
+        }
         <div class="row">
-          <button class="btn btn-primary sm" type="submit">{{ dict().admin.save }}</button>
-          <button class="btn btn-ghost sm" type="button" (click)="inviting.set(false)">{{ dict().admin.cancel }}</button>
+          <button class="btn btn-primary sm" type="submit" [disabled]="busy()">{{ dict().admin.save }}</button>
+          <button class="btn btn-ghost sm" type="button" (click)="creating.set(false)">{{ dict().admin.cancel }}</button>
         </div>
       </form>
+    </app-dialog>
+
+    <app-dialog [open]="lockTarget() !== null" [heading]="lockTarget()?.isLocked ? t.unlockT : t.lockT" (close)="lockTarget.set(null)">
+      <p>{{ lockTarget()?.isLocked ? t.unlockP : t.lockP }}</p>
+      @if (lockTarget(); as l) {
+        <p class="mt-10 fw-600">{{ l.name }} — <span dir="ltr">{{ l.email }}</span></p>
+      }
+      <div class="row mt-18">
+        <button type="button" class="btn btn-primary sm" (click)="confirmLock()">{{ lockTarget()?.isLocked ? t.unlock : t.lock }}</button>
+        <button type="button" class="btn btn-ghost sm" (click)="lockTarget.set(null)">{{ dict().admin.cancel }}</button>
+      </div>
     </app-dialog>
 
     <app-dialog [open]="deleteTarget() !== null" [heading]="dict().admin.confirmT" (close)="deleteTarget.set(null)">
@@ -173,17 +242,29 @@ export class AdminUsersComponent {
   readonly dict = this.localeSvc.dict;
   readonly users = signal<AdminUser[]>([]);
 
+  readonly u = computed(() => this.dict().admin.u);
+
   readonly editing = signal<AdminUser | null>(null);
   editName = '';
   editEmail = '';
   editRole: 'admin' | 'editor' = 'editor';
-  editLocked = false;
+  readonly editPassword = signal('');
+  editMustChange = true;
+  editRevoke = true;
+  readonly editErrors = signal<Record<string, string>>({});
 
-  readonly inviting = signal(false);
-  inviteName = '';
-  inviteEmail = '';
-  inviteRole: 'admin' | 'editor' = 'editor';
+  readonly creating = signal(false);
+  newName = '';
+  newEmail = '';
+  newRole: 'admin' | 'editor' = 'editor';
+  newMode: 'password' | 'invite' = 'password';
+  readonly newPassword = signal('');
+  newMustChange = true;
+  newNotify = true;
+  readonly createErrors = signal<Record<string, string>>({});
+  readonly busy = signal(false);
 
+  readonly lockTarget = signal<AdminUser | null>(null);
   readonly deleteTarget = signal<AdminUser | null>(null);
 
   constructor() {
@@ -201,48 +282,112 @@ export class AdminUsersComponent {
     this.editName = user.name;
     this.editEmail = user.email;
     this.editRole = user.role;
-    this.editLocked = user.isLocked;
+    this.editPassword.set('');
+    this.editMustChange = true;
+    this.editRevoke = true;
+    this.editErrors.set({});
     this.editing.set(user);
   }
 
+  /** Doc 50 §6.2: the profile, then — only when one was typed — the new password. */
   saveEdit(user: AdminUser): void {
     const isSelf = user.id === this.auth.user()?.id;
     const body: Record<string, unknown> = { name: this.editName };
     if (!isSelf) {
       body['email'] = this.editEmail;
       body['role'] = this.editRole;
-      body['isLocked'] = this.editLocked;
     }
+    const password = isSelf ? '' : this.editPassword();
+    this.editErrors.set({});
     this.api
       .raw<AdminUser>('patch', `/users/${user.id}`, body)
-      .pipe(takeUntilDestroyed(this.destroyRef))
+      .pipe(
+        switchMap(() =>
+          password
+            ? this.api.raw<AdminUser>('post', `/users/${user.id}/password`, { password, mustChangePassword: this.editMustChange, revokeSessions: this.editRevoke })
+            : of(null),
+        ),
+        takeUntilDestroyed(this.destroyRef),
+      )
       .subscribe({
         next: () => {
           this.editing.set(null);
-          this.toast.show(this.dict().admin.saved);
+          this.toast.show(password ? this.u().passSet : this.dict().admin.saved);
+          this.load();
+        },
+        error: (err: ApiError) => this.showErrors(err, this.editErrors),
+      });
+  }
+
+  openCreate(): void {
+    this.newName = '';
+    this.newEmail = '';
+    this.newRole = 'editor';
+    this.newMode = 'password';
+    this.newPassword.set('');
+    this.newMustChange = true;
+    this.newNotify = true;
+    this.createErrors.set({});
+    this.creating.set(true);
+  }
+
+  create(): void {
+    if (this.busy()) return;
+    const identity = { name: this.newName.trim(), email: this.newEmail.trim(), role: this.newRole };
+    const body =
+      this.newMode === 'password'
+        ? { mode: 'password', ...identity, password: this.newPassword(), mustChangePassword: this.newMustChange, notify: this.newNotify }
+        : { mode: 'invite', ...identity };
+    this.busy.set(true);
+    this.createErrors.set({});
+    this.api
+      .raw<AdminUser>('post', '/users', body)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          this.busy.set(false);
+          this.creating.set(false);
+          this.toast.show(this.newMode === 'password' ? this.u().created : this.u().inviteSent);
+          this.load();
+        },
+        error: (err: ApiError) => {
+          this.busy.set(false);
+          this.showErrors(err, this.createErrors);
+        },
+      });
+  }
+
+  /** Field errors under their fields; anything else as a toast (e.g. 409 LAST_ADMIN). */
+  private showErrors(err: ApiError, target: { set: (v: Record<string, string>) => void }): void {
+    const fields = userFormErrors(err, this.u(), this.localeSvc.locale());
+    if (Object.keys(fields).length) target.set(fields);
+    else this.toast.show(err.uiMessage ?? messageFor(err.code, this.localeSvc.locale()), true);
+  }
+
+  /** Doc 50 §6.3: lock or unlock, after a confirm. */
+  confirmLock(): void {
+    const user = this.lockTarget();
+    this.lockTarget.set(null);
+    if (!user) return;
+    const isLocked = !user.isLocked;
+    this.api
+      .raw<AdminUser>('patch', `/users/${user.id}`, { isLocked })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          this.toast.show(isLocked ? this.u().locked : this.u().unlocked);
           this.load();
         },
         error: (err: ApiError) => this.toast.show(err.uiMessage ?? messageFor(err.code, this.localeSvc.locale()), true),
       });
   }
 
-  openInvite(): void {
-    this.inviteName = '';
-    this.inviteEmail = '';
-    this.inviteRole = 'editor';
-    this.inviting.set(true);
-  }
-
-  sendInvite(): void {
+  resendInvite(user: AdminUser): void {
     this.api
-      .raw<void>('post', '/auth/invite', { email: this.inviteEmail, name: this.inviteName, role: this.inviteRole })
+      .raw<AdminUser>('post', `/users/${user.id}/resend-invite`)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: () => {
-          this.inviting.set(false);
-          this.toast.show(this.dict().admin.invited);
-          this.load();
-        },
+        next: () => this.toast.show(this.u().resent),
         error: (err: ApiError) => this.toast.show(err.uiMessage ?? messageFor(err.code, this.localeSvc.locale()), true),
       });
   }

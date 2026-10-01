@@ -17,6 +17,8 @@ describe('AdminShellComponent logout', () => {
       logout: vi.fn(() => result.asObservable()),
       user: () => ({ name: 'Admin', role: 'admin' }),
       isAdmin: () => true,
+      isAuthenticated: () => true,
+      mustChangePassword: () => false,
     };
     TestBed.configureTestingModule({
       providers: [
@@ -82,7 +84,7 @@ describe('AdminShellComponent sidebar v2', () => {
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
-        { provide: AdminAuthService, useValue: { logout: vi.fn(), user: () => user, isAdmin: () => true } },
+        { provide: AdminAuthService, useValue: { logout: vi.fn(), user: () => user, isAdmin: () => true, isAuthenticated: () => true, mustChangePassword: () => !!user['mustChangePassword'] } },
         { provide: AdminOverviewStore, useValue: { data: () => null, ensureLoaded } },
       ],
     });
