@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { targetFor } from './nav-data';
+import { MAIN_NAV, targetFor } from './nav-data';
 import type { Language } from './api-types.public';
 
 // docs/42 §5: a language chip opens that language's library, on the first
@@ -25,5 +25,17 @@ describe('targetFor', () => {
 
   it('returns null when the API sends no libraryCounts', () => {
     expect(targetFor({} as Pick<Language, 'libraryCounts'>)).toBeNull();
+  });
+});
+
+describe('MAIN_NAV (doc 50 §7.1)', () => {
+  it('is in the agreed order', () => {
+    expect(MAIN_NAV.map((e) => e.key)).toEqual(['home', 'about', 'library', 'governance', 'beneficiaries', 'contact']);
+  });
+
+  it('only fragment links go without an active state; Home matches exactly', () => {
+    const links = MAIN_NAV.filter((e) => e.kind === 'link');
+    expect(links.filter((e) => e.active === null).map((e) => e.key)).toEqual(['about']);
+    expect(links.find((e) => e.key === 'home')?.active).toBe('exact');
   });
 });

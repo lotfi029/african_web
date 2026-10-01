@@ -107,6 +107,11 @@ export const routes: Routes = [
         loadComponent: () => import('./features/donate/donate.component').then((m) => m.DonateComponent),
       },
       {
+        // Doc 50 §7.3.
+        path: 'store',
+        loadComponent: () => import('./features/store/store.component').then((m) => m.StoreComponent),
+      },
+      {
         path: 'governance/:sub/:id',
         loadComponent: () => import('./features/governance/governance.component').then((m) => m.GovernanceComponent),
       },

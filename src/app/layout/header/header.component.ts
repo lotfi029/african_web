@@ -1,18 +1,25 @@
 import { CommonModule, DOCUMENT, isPlatformBrowser } from '@angular/common';
 import { ChangeDetectionStrategy, Component, ElementRef, HostListener, PLATFORM_ID, effect, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { NavigationEnd, Router, RouterLink } from '@angular/router';
+import { NavigationEnd, Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { filter } from 'rxjs';
 import { LocaleService, dirFor } from '../../core/locale.service';
-import { LIBRARY_TYPES, GOVERNANCE_PAGES } from '../../core/nav-data';
+import { LIBRARY_TYPES, GOVERNANCE_PAGES, MAIN_NAV, STORE_PATH, type MainNavEntry } from '../../core/nav-data';
+import { IconComponent } from '../../shared/ui/icon/icon.component';
 import { LogoComponent } from '../../shared/ui/logo/logo.component';
 import { ThemeToggleComponent } from '../../shared/ui/theme-toggle/theme-toggle.component';
 
 type DropdownName = 'library' | 'governance';
 
+/** `/ar/library/audios?x` → `library`; anything outside the two dropdown sections → null. */
+export function sectionOf(url: string): DropdownName | null {
+  const seg = url.split(/[?#]/)[0].split('/')[2];
+  return seg === 'library' || seg === 'governance' ? seg : null;
+}
+
 @Component({
   selector: 'app-header',
-  imports: [CommonModule, RouterLink, LogoComponent, ThemeToggleComponent],
+  imports: [CommonModule, RouterLink, RouterLinkActive, LogoComponent, ThemeToggleComponent, IconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <header class="hdr" [class.scrolled]="scrolled()">
@@ -21,61 +28,73 @@ type DropdownName = 'library' | 'governance';
           <app-logo />
         </a>
         <nav class="nav" aria-label="Main">
-          <a [routerLink]="['/', locale()]">{{ dict().nav.home }}</a>
-          <div class="dd" [class.open]="openDropdown() === 'library'">
-            <button
-              type="button"
-              [attr.aria-expanded]="openDropdown() === 'library'"
-              aria-haspopup="true"
-              aria-controls="dd-library-menu"
-              (click)="toggleDropdown('library', $event)"
-              (keydown)="onTriggerKeydown('library', $event)"
-            >
-              {{ dict().nav.library }}<i class="car"></i>
-            </button>
-            <div class="menu" id="dd-library-menu" (keydown)="onMenuKeydown($event)" (click)="closeDropdown()">
-              @for (type of libraryTypes; track type) {
-                <a [routerLink]="['/', locale(), 'library', type]">{{ dict().lib[type] }}</a>
+          <!-- Doc 50 §7.1: one array (MAIN_NAV) drives this and the phone panel. -->
+          @for (item of mainNav; track item.key) {
+            @if (asLink(item); as l) {
+              @if (l.active) {
+                <a [routerLink]="linkFor(l)" routerLinkActive="on" [routerLinkActiveOptions]="{ exact: l.active === 'exact' }">{{ dict().nav[l.key] }}</a>
+              } @else {
+                <a [routerLink]="linkFor(l)" [fragment]="l.fragment">{{ dict().nav[l.key] }}</a>
               }
-            </div>
-          </div>
-          <div class="dd" [class.open]="openDropdown() === 'governance'">
-            <button
-              type="button"
-              [attr.aria-expanded]="openDropdown() === 'governance'"
-              aria-haspopup="true"
-              aria-controls="dd-governance-menu"
-              (click)="toggleDropdown('governance', $event)"
-              (keydown)="onTriggerKeydown('governance', $event)"
-            >
-              {{ dict().nav.governance }}<i class="car"></i>
-            </button>
-            <div class="menu" id="dd-governance-menu" (keydown)="onMenuKeydown($event)" (click)="closeDropdown()">
-              <div class="grp">{{ dict().govGroups.members }}</div>
-              <a [routerLink]="['/', locale(), 'governance', 'assembly-members']">{{ dict().gov['assembly-members'] }}</a>
-              <a [routerLink]="['/', locale(), 'governance', 'board-members']">{{ dict().gov['board-members'] }}</a>
-              <div class="grp">{{ dict().govGroups.meetings }}</div>
-              <a [routerLink]="['/', locale(), 'governance', 'assembly-meetings']">{{ dict().gov['assembly-meetings'] }}</a>
-              <a [routerLink]="['/', locale(), 'governance', 'board-meetings']">{{ dict().gov['board-meetings'] }}</a>
-              <div class="grp">{{ dict().govGroups.docs }}</div>
-              <a [routerLink]="['/', locale(), 'governance', 'plans']">{{ dict().gov.plans }}</a>
-              <a [routerLink]="['/', locale(), 'governance', 'reports']">{{ dict().gov.reports }}</a>
-              <a [routerLink]="['/', locale(), 'governance', 'policies']">{{ dict().gov.policies }}</a>
-              <a [routerLink]="['/', locale(), 'governance', 'governance']">{{ dict().gov.governance }}</a>
-              <!-- Doc 46 F1. -->
-              <a [routerLink]="['/', locale(), 'governance', 'licensing']">{{ dict().gov.licensing }}</a>
-            </div>
-          </div>
-          <!-- docs/42 §5.4: after Governance. -->
-          <a [routerLink]="['/', locale(), 'beneficiaries']">{{ dict().nav.beneficiaries }}</a>
-          <a [routerLink]="['/', locale()]" fragment="about">{{ dict().nav.about }}</a>
-          <!-- Doc 46 F2: a real page, not the home page's #contact anchor. -->
-          <a [routerLink]="['/', locale(), 'contact']">{{ dict().nav.contact }}</a>
+            } @else if (item.key === 'library') {
+              <div class="dd" [class.open]="openDropdown() === 'library'">
+                <button
+                  [class.on]="section() === 'library'"
+                  type="button"
+                  [attr.aria-expanded]="openDropdown() === 'library'"
+                  aria-haspopup="true"
+                  aria-controls="dd-library-menu"
+                  (click)="toggleDropdown('library', $event)"
+                  (keydown)="onTriggerKeydown('library', $event)"
+                >
+                  {{ dict().nav.library }}<i class="car"></i>
+                </button>
+                <div class="menu" id="dd-library-menu" (keydown)="onMenuKeydown($event)" (click)="closeDropdown()">
+                  @for (type of libraryTypes; track type) {
+                    <a [routerLink]="['/', locale(), 'library', type]">{{ dict().lib[type] }}</a>
+                  }
+                </div>
+              </div>
+            } @else {
+              <div class="dd" [class.open]="openDropdown() === 'governance'">
+                <button
+                  [class.on]="section() === 'governance'"
+                  type="button"
+                  [attr.aria-expanded]="openDropdown() === 'governance'"
+                  aria-haspopup="true"
+                  aria-controls="dd-governance-menu"
+                  (click)="toggleDropdown('governance', $event)"
+                  (keydown)="onTriggerKeydown('governance', $event)"
+                >
+                  {{ dict().nav.governance }}<i class="car"></i>
+                </button>
+                <div class="menu" id="dd-governance-menu" (keydown)="onMenuKeydown($event)" (click)="closeDropdown()">
+                  <div class="grp">{{ dict().govGroups.members }}</div>
+                  <a [routerLink]="['/', locale(), 'governance', 'assembly-members']">{{ dict().gov['assembly-members'] }}</a>
+                  <a [routerLink]="['/', locale(), 'governance', 'board-members']">{{ dict().gov['board-members'] }}</a>
+                  <div class="grp">{{ dict().govGroups.meetings }}</div>
+                  <a [routerLink]="['/', locale(), 'governance', 'assembly-meetings']">{{ dict().gov['assembly-meetings'] }}</a>
+                  <a [routerLink]="['/', locale(), 'governance', 'board-meetings']">{{ dict().gov['board-meetings'] }}</a>
+                  <div class="grp">{{ dict().govGroups.docs }}</div>
+                  <a [routerLink]="['/', locale(), 'governance', 'plans']">{{ dict().gov.plans }}</a>
+                  <a [routerLink]="['/', locale(), 'governance', 'reports']">{{ dict().gov.reports }}</a>
+                  <a [routerLink]="['/', locale(), 'governance', 'policies']">{{ dict().gov.policies }}</a>
+                  <a [routerLink]="['/', locale(), 'governance', 'governance']">{{ dict().gov.governance }}</a>
+                  <!-- Doc 46 F1. -->
+                  <a [routerLink]="['/', locale(), 'governance', 'licensing']">{{ dict().gov.licensing }}</a>
+                </div>
+              </div>
+            }
+          }
         </nav>
         <div class="acts">
           <!-- docs/42 §4.4: the theme toggle, next to EN/عربي. -->
           <app-theme-toggle />
           <button class="lang" type="button" (click)="switchLocale()">{{ locale() === 'ar' ? 'EN' : 'عربي' }}</button>
+          <!-- Doc 50 §7.2: next to the language button; text from 1280, icon-only (with aria-label) below. -->
+          <a class="btn btn-ghost sm store-btn" [routerLink]="['/', locale(), storePath]" routerLinkActive="on" [attr.aria-label]="dict().nav.store">
+            <app-icon name="bag" aria-hidden="true" /><span class="lbl">{{ dict().nav.store }}</span>
+          </a>
           <button
             #burger
             class="burger"
@@ -102,36 +121,40 @@ type DropdownName = 'library' | 'governance';
     -->
     <div class="mnav" id="mobile-nav" [class.open]="mobileOpen()" [attr.aria-hidden]="!mobileOpen()" (click)="onMobileNavClick($event)">
       <nav [attr.aria-label]="dict().nav.menu">
-        <a [routerLink]="['/', locale()]">{{ dict().nav.home }}</a>
-        <details class="mgrp">
-          <summary>{{ dict().nav.library }}<i class="car" aria-hidden="true"></i></summary>
-          <div class="inner">
-            @for (type of libraryTypes; track type) {
-              <a [routerLink]="['/', locale(), 'library', type]">{{ dict().lib[type] }}</a>
-            }
-          </div>
-        </details>
-        <details class="mgrp">
-          <summary>{{ dict().nav.governance }}<i class="car" aria-hidden="true"></i></summary>
-          <div class="inner">
-            <div class="sub">{{ dict().govGroups.members }}</div>
-            <a [routerLink]="['/', locale(), 'governance', 'assembly-members']">{{ dict().gov['assembly-members'] }}</a>
-            <a [routerLink]="['/', locale(), 'governance', 'board-members']">{{ dict().gov['board-members'] }}</a>
-            <div class="sub">{{ dict().govGroups.meetings }}</div>
-            <a [routerLink]="['/', locale(), 'governance', 'assembly-meetings']">{{ dict().gov['assembly-meetings'] }}</a>
-            <a [routerLink]="['/', locale(), 'governance', 'board-meetings']">{{ dict().gov['board-meetings'] }}</a>
-            <div class="sub">{{ dict().govGroups.docs }}</div>
-            <a [routerLink]="['/', locale(), 'governance', 'plans']">{{ dict().gov.plans }}</a>
-            <a [routerLink]="['/', locale(), 'governance', 'reports']">{{ dict().gov.reports }}</a>
-            <a [routerLink]="['/', locale(), 'governance', 'policies']">{{ dict().gov.policies }}</a>
-            <a [routerLink]="['/', locale(), 'governance', 'governance']">{{ dict().gov.governance }}</a>
-            <a [routerLink]="['/', locale(), 'governance', 'licensing']">{{ dict().gov.licensing }}</a>
-          </div>
-        </details>
-        <a [routerLink]="['/', locale(), 'beneficiaries']">{{ dict().nav.beneficiaries }}</a>
-        <a [routerLink]="['/', locale()]" fragment="about">{{ dict().nav.about }}</a>
-        <a [routerLink]="['/', locale(), 'contact']">{{ dict().nav.contact }}</a>
+        @for (item of mainNav; track item.key) {
+          @if (asLink(item); as l) {
+            <a [routerLink]="linkFor(l)" [fragment]="l.fragment">{{ dict().nav[l.key] }}</a>
+          } @else if (item.key === 'library') {
+            <details class="mgrp">
+              <summary>{{ dict().nav.library }}<i class="car" aria-hidden="true"></i></summary>
+              <div class="inner">
+                @for (type of libraryTypes; track type) {
+                  <a [routerLink]="['/', locale(), 'library', type]">{{ dict().lib[type] }}</a>
+                }
+              </div>
+            </details>
+          } @else {
+            <details class="mgrp">
+              <summary>{{ dict().nav.governance }}<i class="car" aria-hidden="true"></i></summary>
+              <div class="inner">
+                <div class="sub">{{ dict().govGroups.members }}</div>
+                <a [routerLink]="['/', locale(), 'governance', 'assembly-members']">{{ dict().gov['assembly-members'] }}</a>
+                <a [routerLink]="['/', locale(), 'governance', 'board-members']">{{ dict().gov['board-members'] }}</a>
+                <div class="sub">{{ dict().govGroups.meetings }}</div>
+                <a [routerLink]="['/', locale(), 'governance', 'assembly-meetings']">{{ dict().gov['assembly-meetings'] }}</a>
+                <a [routerLink]="['/', locale(), 'governance', 'board-meetings']">{{ dict().gov['board-meetings'] }}</a>
+                <div class="sub">{{ dict().govGroups.docs }}</div>
+                <a [routerLink]="['/', locale(), 'governance', 'plans']">{{ dict().gov.plans }}</a>
+                <a [routerLink]="['/', locale(), 'governance', 'reports']">{{ dict().gov.reports }}</a>
+                <a [routerLink]="['/', locale(), 'governance', 'policies']">{{ dict().gov.policies }}</a>
+                <a [routerLink]="['/', locale(), 'governance', 'governance']">{{ dict().gov.governance }}</a>
+                <a [routerLink]="['/', locale(), 'governance', 'licensing']">{{ dict().gov.licensing }}</a>
+              </div>
+            </details>
+          }
+        }
         <a [routerLink]="['/', locale(), 'donate']">{{ dict().nav.donate }}</a>
+        <a class="mnav-store" [routerLink]="['/', locale(), storePath]">{{ dict().nav.store }}<app-icon name="bag" aria-hidden="true" /></a>
         <a class="mnav-cta" [routerLink]="['/', locale(), 'gate']">{{ dict().nav.gate }}</a>
         <app-theme-toggle class="mnav-thm" variant="row" />
       </nav>
@@ -143,12 +166,25 @@ export class HeaderComponent {
   private readonly document = inject(DOCUMENT);
 
   readonly libraryTypes = LIBRARY_TYPES;
+  readonly mainNav = MAIN_NAV;
+  readonly storePath = STORE_PATH;
   readonly governancePages = GOVERNANCE_PAGES;
   readonly locale = this.localeSvc.locale;
   readonly dict = this.localeSvc.dict;
   readonly mobileOpen = signal(false);
   readonly scrolled = signal(false);
   private readonly burger = viewChild<ElementRef<HTMLButtonElement>>('burger');
+  // The dropdown section the current URL is in, for its trigger's active
+  // state — a <button> can't carry routerLinkActive.
+  readonly section = signal<DropdownName | null>(null);
+
+  asLink(item: MainNavEntry): Extract<MainNavEntry, { kind: 'link' }> | null {
+    return item.kind === 'link' ? item : null;
+  }
+
+  linkFor(item: Extract<MainNavEntry, { kind: 'link' }>): string[] {
+    return ['/', this.locale(), ...item.path];
+  }
 
   constructor() {
     const isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
@@ -161,7 +197,10 @@ export class HeaderComponent {
         filter((e) => e instanceof NavigationEnd),
         takeUntilDestroyed(),
       )
-      .subscribe(() => this.mobileOpen.set(false));
+      .subscribe((e) => {
+        this.mobileOpen.set(false);
+        this.section.set(sectionOf(e.urlAfterRedirects));
+      });
 
     // Scroll-lock the page behind the open menu. The CSS side
     // (components.css, `body.nav-open`) only applies below 1000px, so a

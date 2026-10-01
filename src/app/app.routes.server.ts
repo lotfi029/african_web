@@ -8,5 +8,7 @@ export const serverRoutes: ServerRoute[] = [
   // too, which is wrong for an authenticated, session-cookie-gated route
   // tree with nothing to prerender.
   { path: 'admin/**', renderMode: RenderMode.Client },
+  // Doc 50: dynamic pages, rendered per request (never prerendered).
+  { path: ':lang/store', renderMode: RenderMode.Server },
   { path: '**', renderMode: RenderMode.Server },
 ];
