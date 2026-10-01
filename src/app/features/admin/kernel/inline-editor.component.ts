@@ -6,7 +6,8 @@ import { AdminApiService } from '../../../core/admin-api.service';
 import { ToastService } from '../../../shared/ui/toast/toast.service';
 import { messageFor } from '../../../core/error-messages';
 import type { ApiError } from '../../../core/interceptors/error.interceptor';
-import { buildBody, type FieldDef } from './collection-config';
+import { buildBody, type FieldDef, type ValidationResult } from './collection-config';
+import { fieldErrorsFrom } from '../../../core/api-field-errors';
 import { MdFieldComponent } from './md-field.component';
 import { AssetLookupService } from './asset-lookup.service';
 import { AssetPickerComponent } from './asset-picker.component';
@@ -40,6 +41,20 @@ import { stableStringify } from '../../../core/dirty-check';
   selector: 'app-inline-editor',
   imports: [FormsModule, AssetPickerComponent, ImgComponent, DialogComponent, MdFieldComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  // Doc 50: the field counter. Component-scoped, not admin.css (budget).
+  styles: `
+    .count {
+      display: block;
+      text-align: end;
+      font-family: var(--fm);
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+    .count.over {
+      color: var(--danger-fg);
+      font-weight: 600;
+    }
+  `,
   template: `
     <app-dialog [open]="draftInput() !== null" [wide]="true" [heading]="isNew() ? dict().admin.newT : dict().admin.editT" (close)="requestClose()">
       <form class="edgrid" (ngSubmit)="submit()">
@@ -48,7 +63,7 @@ import { stableStringify } from '../../../core/dirty-check';
             @switch (field.kind) {
               @case ('textarea') {
                 <label [for]="'f_' + field.name">{{ field.label }}{{ field.required ? ' *' : '' }}</label>
-                <textarea [id]="'f_' + field.name" [attr.dir]="field.dir ?? null" [ngModel]="draft()[field.name]" (ngModelChange)="set(field.name, $event)" [name]="field.name"></textarea>
+                <textarea [id]="'f_' + field.name" [attr.dir]="field.dir ?? null" [attr.maxlength]="field.enforceMax ? field.maxLength : null" [attr.aria-describedby]="field.maxLength ? 'c_' + field.name : null" [ngModel]="draft()[field.name]" (ngModelChange)="set(field.name, $event)" [name]="field.name"></textarea>
               }
               @case ('markdown') {
                 <app-md-field
@@ -111,8 +126,16 @@ import { stableStringify } from '../../../core/dirty-check';
                 />
               }
             }
+            @if (field.maxLength) {
+              <!-- Doc 50 §2.6/§3.4: a live counter; over the limit it turns red. -->
+              <span class="count" [id]="'c_' + field.name" [class.over]="lengthOf(field.name) > field.maxLength">{{ lengthOf(field.name) }} / {{ field.maxLength }}</span>
+            }
             @if (field.hint) {
               <span class="hint">{{ field.hint }}</span>
+            }
+            @if (fieldErrors().has(field.name) && errorMessage()) {
+              <!-- An API (or validate) error that names this field, shown under it. -->
+              <span class="field-error" role="alert">{{ errorMessage() }}</span>
             }
           </div>
         }
@@ -176,7 +199,7 @@ export class InlineEditorComponent {
   /** Returns an error message (already localized) if the draft fails a
    * collection-specific rule the generic allow-list can't express (e.g. a
    * required select, or "at least one of X/Y"); null means valid. */
-  readonly validate = input<(d: Record<string, unknown>) => string | null>();
+  readonly validate = input<(d: Record<string, unknown>) => ValidationResult>();
   /** Post-processes the allow-listed body before it's sent — e.g.
    * extracting a bare YouTube id from a pasted URL. Identity if omitted. */
   readonly transform = input<(d: Record<string, unknown>) => Record<string, unknown>>();
@@ -194,10 +217,14 @@ export class InlineEditorComponent {
   readonly saved = output<Record<string, unknown>>();
   readonly cancelled = output<void>();
   readonly previewClick = output<void>();
+  /** Every edit, for a screen that previews the draft live (doc 50 §2.6's news card). */
+  readonly draftChange = output<Record<string, unknown>>();
 
   readonly draft = signal<Record<string, unknown>>({});
   readonly submitting = signal(false);
   readonly errorMessage = signal<string | null>(null);
+  /** Fields the last error named — the API's `field` / `issues[].path`, or a field-pinned `validate` result. */
+  readonly fieldErrors = signal<ReadonlySet<string>>(new Set());
 
   // B3: `null` means "nothing open to compare against" (also true right
   // after a discard or a successful save) -- `dirty()` is deliberately
@@ -228,6 +255,9 @@ export class InlineEditorComponent {
       const d = this.draftInput();
       if (d) {
         this.draft.set({ ...d });
+        this.errorMessage.set(null);
+        this.fieldErrors.set(new Set());
+        this.draftChange.emit({ ...d });
         this.snapshot.set(stableStringify(d));
       }
     });
@@ -270,6 +300,12 @@ export class InlineEditorComponent {
 
   set(name: string, value: unknown): void {
     this.draft.update((d) => ({ ...d, [name]: value }));
+    this.draftChange.emit(this.draft());
+  }
+
+  lengthOf(name: string): number {
+    const v = this.draft()[name];
+    return typeof v === 'string' ? [...v].length : 0;
   }
 
   assetFor(fieldName: string) {
@@ -290,6 +326,7 @@ export class InlineEditorComponent {
   submit(): void {
     if (this.submitting() || this.draftInput() === null) return;
     this.errorMessage.set(null);
+    this.fieldErrors.set(new Set());
 
     for (const field of this.fields()) {
       if (field.required && !String(this.draft()[field.name] ?? '').trim()) {
@@ -299,7 +336,12 @@ export class InlineEditorComponent {
     }
     const customError = this.validate()?.(this.draft());
     if (customError) {
-      this.errorMessage.set(customError);
+      if (typeof customError === 'string') {
+        this.errorMessage.set(customError);
+      } else {
+        this.errorMessage.set(customError.message);
+        this.fieldErrors.set(new Set([customError.field]));
+      }
       return;
     }
 
@@ -322,6 +364,7 @@ export class InlineEditorComponent {
         this.submitting.set(false);
         const msg = err.uiMessage ?? messageFor(err.code, this.localeSvc.locale());
         this.errorMessage.set(msg);
+        this.fieldErrors.set(fieldErrorsFrom(err.error));
         this.toast.show(msg, true);
       },
     });

@@ -119,6 +119,10 @@ const PUBLIC_ROUTES = [
   // Doc 50 §7.3.
   '/ar/store',
   '/en/store',
+  // Doc 50 §2.4 (a post page is looked up at run time, below).
+  '/ar/news',
+  '/en/news',
+  '/ar/news?page=999',
   '/ar/__no-such-page__',
 ];
 
@@ -136,6 +140,19 @@ async function beneficiaryPostRoutes() {
     if (!cards.length) return [];
     const best = [...cards].sort((a, b) => b.attachmentCounts.image + b.attachmentCounts.pdf - (a.attachmentCounts.image + a.attachmentCounts.pdf))[0];
     return [`/ar/beneficiaries/${best.slug}`, `/en/beneficiaries/${best.slug}`];
+  } catch {
+    return [];
+  }
+}
+
+// Doc 50 §2.5: the newest post (it has an older neighbour when there are
+// two or more), in both languages, plus an unknown slug (the 404 page).
+async function newsPostRoutes() {
+  try {
+    const res = await fetch(new URL('/api/v1/news?limit=1', BASE_URL), { signal: AbortSignal.timeout(5000) });
+    if (!res.ok) return [];
+    const slug = (await res.json())?.data?.[0]?.slug;
+    return slug ? [`/ar/news/${slug}`, `/en/news/${slug}`, '/ar/news/__no-such-post__'] : [];
   } catch {
     return [];
   }
@@ -638,6 +655,15 @@ function collectHeaderFit() {
   return out;
 }
 
+// Doc 50 §1.5: every <img> carries an alt attribute (empty is fine for a
+// decorative image whose title sits next to it; missing is not).
+function collectImgNoAlt() {
+  return Array.from(document.querySelectorAll('img:not([alt])')).map((img) => {
+    const src = img.getAttribute('src') || '';
+    return `img without alt: ${src.slice(0, 80)}`;
+  });
+}
+
 // Doc 50 §7.4: the store button stays a full tap target at touch sizes.
 function collectSmallStoreBtn() {
   const el = document.querySelector('.hdr .store-btn');
@@ -811,6 +837,9 @@ async function checkRoute(context, area, route, viewport, theme) {
     const lowContrast = await page.evaluate(collectLowContrast);
     if (lowContrast.length) failures.push({ type: 'contrast', items: lowContrast });
 
+    const noAlt = await page.evaluate(collectImgNoAlt);
+    if (noAlt.length) failures.push({ type: 'img-alt', items: noAlt });
+
     const broken = await page.evaluate(collectBrokenImages);
     if (broken.length) failures.push({ type: 'broken-img', items: broken });
 
@@ -939,6 +968,9 @@ function logResult(result) {
     } else if (f.type === 'hdr-fit') {
       console.log(`         header doesn't fit (${f.items.length}):`);
       for (const t of f.items) console.log(`           - ${t}`);
+    } else if (f.type === 'img-alt') {
+      console.log(`         ${f.items.length} image(s) without alt:`);
+      for (const t of f.items) console.log(`           - ${t}`);
     } else if (f.type === 'store-btn') {
       for (const t of f.items) console.log(`         store button: ${t}`);
     } else if (f.type === 'no-nav') {
@@ -1054,6 +1086,9 @@ async function main() {
     const posts = await beneficiaryPostRoutes();
     if (posts.length) publicRoutes.splice(publicRoutes.indexOf('/ar/__no-such-page__'), 0, ...posts);
     else console.warn('⚠ no published Beneficiaries post found through the API — post page skipped');
+    const news = await newsPostRoutes();
+    if (news.length) publicRoutes.splice(publicRoutes.indexOf('/ar/__no-such-page__'), 0, ...news);
+    else console.warn('⚠ no published news post found through the API — post page skipped');
   }
 
   // `reducedMotion: 'reduce'` (review item 8): otherwise scroll-reveal
@@ -1116,6 +1151,7 @@ async function main() {
     noNavFailures: countByType(results, 'no-nav'),
     headerFitFailures: countByType(results, 'hdr-fit'),
     storeBtnFailures: countByType(results, 'store-btn'),
+    imgAltFailures: countByType(results, 'img-alt'),
     contrastFailures: countByType(results, 'contrast'),
     brokenImageFailures: countByType(results, 'broken-img'),
     themeInitFailures,
@@ -1141,6 +1177,7 @@ async function main() {
   console.log(`Store button under 40x40 (touch sizes): ${summary.storeBtnFailures}`);
   console.log(`Pages with text under WCAG AA contrast: ${summary.contrastFailures}`);
   console.log(`Pages with a broken image: ${summary.brokenImageFailures}`);
+  console.log(`Pages with an img without alt (doc 50 §1.5): ${summary.imgAltFailures}`);
   if (summary.ranPublic) console.log(`Wrong theme on first paint: ${themeInitFailures.length}`);
   if (summary.ranAdmin) console.log(`Covered side-nav controls (admin 1280px, scrolled): ${summary.hitTestFailures}`);
   if (summary.ranAdmin) console.log(`Admin nav rows outside the nav (desktop): ${summary.navRowFailures}`);

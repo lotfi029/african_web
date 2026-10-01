@@ -51,6 +51,8 @@ export function dedupeChannels(channels: Channel[]): Channel[] {
             @for (type of libraryTypes; track type) {
               <a [routerLink]="['/', locale(), 'library', type]">{{ dict().lib[type] }}</a>
             }
+            <!-- Doc 50 §2.7: News isn't in the top nav, so it lives here. -->
+            <a [routerLink]="['/', locale(), 'news']">{{ dict().nav.news }}</a>
             <a [routerLink]="['/', locale(), 'beneficiaries']">{{ dict().nav.beneficiaries }}</a>
             <a [routerLink]="['/', locale(), 'gate']">{{ dict().nav.gate }}</a>
             <!-- Doc 46 F2/F3. -->

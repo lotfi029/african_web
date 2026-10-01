@@ -5,6 +5,8 @@
  * collection-specific callbacks, not a hand-rolled table+form.
  */
 
+import type { ImgKind } from '../../../shared/ui/img/img.component';
+
 export interface KernelRow {
   id: string;
   isPublished?: boolean;
@@ -49,6 +51,8 @@ export interface RowActionDef<T> {
 export interface ThumbnailDef<T> {
   publicId: (row: T) => string | null | undefined;
   alt: (row: T) => string;
+  /** The fallback tile's glyph when there is no image (doc 50 §1.3). */
+  kind?: (row: T) => ImgKind;
 }
 
 export type FieldKind = 'text' | 'textarea' | 'markdown' | 'select' | 'checkbox' | 'number' | 'date' | 'asset' | 'readonly';
@@ -64,6 +68,9 @@ export interface FieldOption {
  * *definitions* here don't change when that happens, only
  * `inline-editor.component.ts`'s rendering of that one `kind`.
  */
+/** A `validate` result: a message, optionally pinned under one field. */
+export type ValidationResult = string | { field: string; message: string } | null;
+
 export interface FieldDef {
   name: string;
   label: string;
@@ -77,6 +84,10 @@ export interface FieldDef {
   /** `kind:'asset'` only — restricts the picker to one file kind (plan
    * B5). Undefined shows both images and PDFs. */
   assetKind?: 'image' | 'pdf';
+  /** `text`/`textarea`: show a live `n / max` counter (doc 50 §2.6, §3.4).
+   * Advisory unless `enforceMax` — then the browser stops typing at `max`. */
+  maxLength?: number;
+  enforceMax?: boolean;
 }
 
 /**

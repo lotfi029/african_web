@@ -5,7 +5,8 @@ import { AdminApiService } from '../../../core/admin-api.service';
 import type { AdminBodyMember, AdminGovernanceBody, PagedResult } from '../../../core/api-types.admin';
 import { CollectionTableComponent } from '../kernel/collection-table.component';
 import { InlineEditorComponent } from '../kernel/inline-editor.component';
-import type { ColumnDef, FieldDef } from '../kernel/collection-config';
+import type { ColumnDef, FieldDef, ThumbnailDef } from '../kernel/collection-config';
+import { AssetLookupService } from '../kernel/asset-lookup.service';
 
 /** `admin/members?bodyId=` — one panel per governance body (assembly,
  * board), each fetched with a real `?bodyId=` filter (never a
@@ -30,7 +31,7 @@ import type { ColumnDef, FieldDef } from '../kernel/collection-config';
     @for (body of bodies(); track body.id) {
       <div class="panel">
         <h3>{{ body.nameAr }} <span class="pill ok">{{ rows()[body.id]?.length ?? 0 }}</span></h3>
-        <app-collection-table collection="members" [rows]="rows()[body.id] ?? []" [total]="totals()[body.id]" [columns]="columns()" [publishable]="true" [sortable]="true" (edit)="onEdit($event)" (changed)="load(body.id)" />
+        <app-collection-table collection="members" [rows]="rows()[body.id] ?? []" [total]="totals()[body.id]" [columns]="columns()" [thumbnail]="thumbnail" [publishable]="true" [sortable]="true" (edit)="onEdit($event)" (changed)="load(body.id)" />
       </div>
     }
   `,
@@ -50,6 +51,13 @@ export class AdminMembersComponent {
   readonly totals = signal<Record<string, number>>({});
   readonly editing = signal<Record<string, unknown> | null>(null);
   readonly isNew = signal(false);
+  private readonly assetLookup = inject(AssetLookupService);
+  /** Doc 50 §1.3: the photo, or the person tile. */
+  readonly thumbnail: ThumbnailDef<AdminBodyMember> = {
+    publicId: (r) => this.assetLookup.byId(r.photoAssetId)?.publicId,
+    alt: () => '',
+    kind: () => 'person',
+  };
 
   readonly columns = computed<ColumnDef<AdminBodyMember>[]>(() => {
     const a = this.dict().admin;

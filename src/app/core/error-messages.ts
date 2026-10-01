@@ -47,6 +47,8 @@ export const FIELD_ERROR_MESSAGES: Record<string, Record<string, Record<Locale, 
     attachments: { ar: 'ألغِ نشر المنشور أو أضف نصًا قبل حذف آخر مرفق.', en: 'Unpublish the post or add text before removing its last attachment.' },
     // Doc 45 §E2: a licence is published only with its document.
     assetId: { ar: 'أرفق وثيقة الترخيص قبل النشر.', en: 'Attach the licence document before publishing.' },
+    // Doc 49 §2 / doc 50 §2.6: a news post (and a library item) needs a cover to publish.
+    coverAssetId: { ar: 'أضف صورة غلاف قبل النشر.', en: 'Add a cover image before publishing.' },
   },
 };
 
