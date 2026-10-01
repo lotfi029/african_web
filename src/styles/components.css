@@ -37,6 +37,29 @@
 .burger.open span:nth-child(2){opacity:0}
 .burger.open span:nth-child(3){transform:translateY(-7px) rotate(-45deg)}
 @media(min-width:1000px){.burger{display:none}}
+/* Doc 50 §7.2: the store button, between the language button and the
+   burger. Icon-only (44x44, aria-label) below 1280 so the six-item nav still
+   fits on one line at 1000-1279; icon + text from 1280. */
+.store-btn{width:44px;height:44px;padding:0;gap:8px;flex:none;color:var(--text)}
+.store-btn:hover{transform:none;border-color:var(--accent);color:var(--accent)}
+.store-btn.on{border-color:var(--accent);color:var(--accent)}
+.store-btn app-icon{display:block;flex:none;width:20px;height:20px}
+.btn.sm.store-btn svg{display:block;width:20px;height:20px;max-width:none}
+.store-btn .lbl{display:none}
+@media(min-width:1280px){.store-btn{width:auto;padding:0 14px}.store-btn .lbl{display:inline}}
+/* Doc 50 §7.4: six nav items plus theme, language and store must fit on one
+   row from the 1000px burger breakpoint up (English is the widest). */
+@media(min-width:1000px) and (max-width:1279.98px){
+  .hdr .wrap{gap:10px}
+  .nav{gap:0}
+  .nav>a,.nav>.dd>button{padding-inline:9px}
+  .nav>a::after,.nav>.dd>button::after{inset-inline:9px}
+  .acts{gap:6px}
+  .lang{padding-inline:10px}
+}
+/* Phones: the header row is logo + language + store + burger; the theme
+   toggle stays one tap away as the row inside the open menu panel. */
+@media(max-width:479.98px){.hdr .acts>app-theme-toggle{display:none}}
 /* Phone/tablet menu: a fixed panel directly under the sticky header
    (--hdr-h + its 1px border), scrolling on its own, the page behind it
    scroll-locked via body.nav-open (header.component.ts). display:none while
@@ -59,6 +82,7 @@
 .mnav .inner a:hover,.mnav .inner a:active{background:var(--surface-2);color:var(--accent)}
 .mnav .sub{font-size:.78rem;color:var(--muted);padding:12px 16px 2px}
 .mnav .mnav-thm{margin-top:12px}
+.mnav .mnav-store app-icon{display:block;width:20px;height:20px;color:var(--muted)}
 .mnav .mnav-cta{margin-top:18px;justify-content:center;border:0;border-radius:var(--r);background:var(--teal);color:#fff;font-weight:600}
 
 /* ===== buttons ===== */

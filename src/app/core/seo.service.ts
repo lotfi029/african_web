@@ -11,6 +11,27 @@ export interface SeoInput {
   path: string;
   locale: Locale;
   image?: string;
+  /** `noindex` for previews and unlaunched pages; omitted means indexable. */
+  robots?: 'noindex';
+  /** Defaults to `website`. */
+  ogType?: 'website' | 'article';
+  /** ISO date, emitted as `article:published_time` (with `ogType: 'article'`). */
+  publishedTime?: string;
+  /** One JSON-LD object, written to a single `<script id="seo-ld">`. */
+  jsonLd?: Record<string, unknown>;
+  /** Paths (same shape as `path`, query string allowed) of the neighbouring pages of a paginated list. */
+  prev?: string | null;
+  next?: string | null;
+}
+
+const JSON_LD_ID = 'seo-ld';
+
+/**
+ * JSON for a `<script>` body: `<` is escaped so a value containing
+ * `</script>` (a title, an excerpt) can never close the element early.
+ */
+export function jsonLdText(data: unknown): string {
+  return JSON.stringify(data).replace(/</g, '\\u003c');
 }
 
 // The default locale a locale-agnostic visitor (or crawler ignoring
@@ -34,7 +55,7 @@ export class SeoService {
     this.setTag('name', 'description', input.description);
     this.setTag('property', 'og:title', input.title);
     this.setTag('property', 'og:description', input.description);
-    this.setTag('property', 'og:type', 'website');
+    this.setTag('property', 'og:type', input.ogType ?? 'website');
     this.setTag('property', 'og:url', canonical);
     // Explicitly removed, not just conditionally set (plan L6): no
     // caller passes `image` today (verified — every seo.set() call site
@@ -50,6 +71,23 @@ export class SeoService {
       this.meta.removeTag('property="og:image"');
     }
 
+    // Doc 50: every optional field is cleared when a call doesn't set it,
+    // so a preview's noindex or an article's JSON-LD never leaks onto the
+    // next page of the same SPA session (same reasoning as og:image above).
+    if (input.publishedTime && input.ogType === 'article') {
+      this.setTag('property', 'article:published_time', input.publishedTime);
+    } else {
+      this.meta.removeTag('property="article:published_time"');
+    }
+    if (input.robots) {
+      this.setTag('name', 'robots', input.robots);
+    } else {
+      this.meta.removeTag('name="robots"');
+    }
+    this.setJsonLd(input.jsonLd ?? null);
+    this.setOptionalLink('prev', input.prev ? `${environment.siteOrigin}/${input.locale}${input.prev}` : null);
+    this.setOptionalLink('next', input.next ? `${environment.siteOrigin}/${input.locale}${input.next}` : null);
+
     this.setLink('canonical', canonical);
     this.setAlternate(input.locale, canonical);
     this.setAlternate(altLocale, altHref);
@@ -59,6 +97,31 @@ export class SeoService {
     // (app.routes.ts redirects both '' and an unrecognised top-level path
     // to it), not a third distinct page.
     this.setAlternate('x-default', defaultHref);
+  }
+
+  /** For a page that has already called `set()` and only learns later that it shouldn't be indexed. */
+  setRobots(robots: 'noindex' | null): void {
+    if (robots) this.setTag('name', 'robots', robots);
+    else this.meta.removeTag('name="robots"');
+  }
+
+  private setJsonLd(data: Record<string, unknown> | null): void {
+    const existing = this.document.getElementById(JSON_LD_ID);
+    if (!data) {
+      existing?.remove();
+      return;
+    }
+    const el = existing ?? this.document.createElement('script');
+    el.id = JSON_LD_ID;
+    el.setAttribute('type', 'application/ld+json');
+    el.textContent = jsonLdText(data);
+    if (!existing) this.document.head.appendChild(el);
+  }
+
+  private setOptionalLink(rel: 'prev' | 'next', href: string | null): void {
+    const el = this.document.head.querySelector<HTMLLinkElement>(`link[rel="${rel}"]`);
+    if (href) this.setLink(rel, href);
+    else el?.remove();
   }
 
   private setTag(attr: 'name' | 'property', value: string, content: string): void {

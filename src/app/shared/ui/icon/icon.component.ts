@@ -28,6 +28,8 @@ const STROKE_ICONS = {
   msg: '<path d="M4 5h16v11H8l-4 4z"/>',
   grid: '<rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/>',
   tag: '<path d="M3 12V4h8l9 9-8 8z"/><circle cx="7.5" cy="7.5" r="1.3"/>',
+  // Doc 50 §7.2: the store button.
+  bag: '<path d="M5 8h14l-1.2 13H6.2z"/><path d="M9 10V6.5a3 3 0 0 1 6 0V10"/>',
   // docs/42 §2: added in one go for Phases 1, 4 and 5 (logout, the theme
   // toggle, the Beneficiaries PDF/share rows). Same 24-grid stroke style.
   logout: '<path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4"/><path d="M10 16l-4-4 4-4M6 12h10"/>',

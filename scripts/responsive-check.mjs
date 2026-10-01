@@ -105,6 +105,9 @@ const PUBLIC_ROUTES = [
   '/en/contact',
   '/ar/donate',
   '/en/donate',
+  // Doc 50 §7.3.
+  '/ar/store',
+  '/en/store',
   '/ar/__no-such-page__',
 ];
 
@@ -199,7 +202,11 @@ const VIEWPORTS = [
   { name: '768', touch: true, context: { viewport: { width: 768, height: 1024 }, hasTouch: true } },
   { name: '820', touch: true, context: { viewport: { width: 820, height: 1180 }, hasTouch: true } },
   { name: '960', touch: false, context: { viewport: { width: 960, height: 800 } } },
+  // Doc 50 §7.4: the header now carries six nav items plus the store and
+  // language buttons; 1000 (the burger breakpoint) and 1100 are the tightest.
+  { name: '1000', touch: false, context: { viewport: { width: 1000, height: 800 } } },
   { name: '1024', touch: false, context: { viewport: { width: 1024, height: 768 } } },
+  { name: '1100', touch: false, context: { viewport: { width: 1100, height: 800 } } },
   // docs/42 §5.4: the header gains a nav item (Beneficiaries); 1000–1120px is
   // where it is tightest.
   { name: '1120', touch: false, context: { viewport: { width: 1120, height: 800 } } },
@@ -490,6 +497,42 @@ function collectHeaderCovered() {
 // composited from the page up. Background *images* are not sampled (text
 // over photos here always sits on its own solid badge). Disabled controls
 // are exempt, as WCAG exempts them; hidden and aria-hidden text is skipped.
+// Doc 50 §7.4 ("hdrFit"): the public header's row fits its width — no
+// horizontal overflow, the desktop nav on one line with no item wrapping,
+// and the logo and every action (theme, language, store, burger) inside the
+// row. Self-contained: runs inside page.evaluate.
+function collectHeaderFit() {
+  const out = [];
+  const wrap = document.querySelector('.hdr .wrap');
+  if (!wrap) return out;
+  if (wrap.scrollWidth > wrap.clientWidth + 1) out.push(`.hdr .wrap scrollWidth ${wrap.scrollWidth} > clientWidth ${wrap.clientWidth}`);
+  const nav = wrap.querySelector('.nav');
+  if (nav && getComputedStyle(nav).display !== 'none') {
+    const items = Array.from(nav.querySelectorAll(':scope > a, :scope > .dd > button'));
+    const tops = new Set(items.map((el) => Math.round(el.getBoundingClientRect().top)));
+    if (tops.size > 1) out.push(`nav items sit on ${tops.size} lines`);
+    for (const el of items) {
+      const lh = parseFloat(getComputedStyle(el).lineHeight) || 24;
+      if (el.getBoundingClientRect().height > lh * 1.6 + 24) out.push(`nav item wraps: "${el.textContent.trim()}"`);
+    }
+  }
+  const box = wrap.getBoundingClientRect();
+  for (const el of wrap.querySelectorAll(':scope > .logo-link, .acts > *')) {
+    const r = el.getBoundingClientRect();
+    if (!r.width) continue;
+    if (r.left < box.left - 1 || r.right > box.right + 1) out.push(`outside the header row: ${el.tagName.toLowerCase()}.${String(el.className).trim().replace(/\s+/g, '.')}`);
+  }
+  return out;
+}
+
+// Doc 50 §7.4: the store button stays a full tap target at touch sizes.
+function collectSmallStoreBtn() {
+  const el = document.querySelector('.hdr .store-btn');
+  if (!el) return ['no .store-btn in the header'];
+  const r = el.getBoundingClientRect();
+  return r.width < 40 || r.height < 40 ? [`.store-btn is ${Math.round(r.width)}x${Math.round(r.height)}`] : [];
+}
+
 function collectLowContrast() {
   const parse = (c) => {
     const m = c.match(/rgba?\(([^)]+)\)/);
@@ -628,6 +671,15 @@ async function checkRoute(context, area, route, viewport, theme) {
       failures.push({ type: 'overflow', offenders: overflow.offenders });
     }
 
+    if (area === 'public') {
+      const unfit = await page.evaluate(collectHeaderFit);
+      if (unfit.length) failures.push({ type: 'hdr-fit', items: unfit });
+      if (viewport.touch) {
+        const smallStore = await page.evaluate(collectSmallStoreBtn);
+        if (smallStore.length) failures.push({ type: 'store-btn', items: smallStore });
+      }
+    }
+
     if (viewport.touch) {
       const undersized = await page.evaluate(collectUndersizedTargets);
       if (undersized.length) {
@@ -753,6 +805,11 @@ function logResult(result) {
     } else if (f.type === 'broken-img') {
       console.log(`         ${f.items.length} broken image(s) (loaded nothing):`);
       for (const t of f.items) console.log(`           - ${t}`);
+    } else if (f.type === 'hdr-fit') {
+      console.log(`         header doesn't fit (${f.items.length}):`);
+      for (const t of f.items) console.log(`           - ${t}`);
+    } else if (f.type === 'store-btn') {
+      for (const t of f.items) console.log(`         store button: ${t}`);
     } else if (f.type === 'no-nav') {
       console.log(`         no navigation on screen: ${f.message}`);
     } else if (f.type === 'hit-test') {
@@ -880,6 +937,8 @@ async function main() {
     inputFontFailures: countByType(results, 'input-font'),
     headerHitFailures: countByType(results, 'header-hit'),
     noNavFailures: countByType(results, 'no-nav'),
+    headerFitFailures: countByType(results, 'hdr-fit'),
+    storeBtnFailures: countByType(results, 'store-btn'),
     contrastFailures: countByType(results, 'contrast'),
     brokenImageFailures: countByType(results, 'broken-img'),
     themeInitFailures,
@@ -898,6 +957,8 @@ async function main() {
   console.log(`Text fields under ${MIN_INPUT_FONT}px (touch sizes): ${summary.inputFontFailures}`);
   console.log(`Elements under the sticky header/bar: ${summary.headerHitFailures}`);
   console.log(`Pages with no navigation on screen: ${summary.noNavFailures}`);
+  console.log(`Pages whose header row does not fit (doc 50 hdrFit): ${summary.headerFitFailures}`);
+  console.log(`Store button under 40x40 (touch sizes): ${summary.storeBtnFailures}`);
   console.log(`Pages with text under WCAG AA contrast: ${summary.contrastFailures}`);
   console.log(`Pages with a broken image: ${summary.brokenImageFailures}`);
   if (summary.ranPublic) console.log(`Wrong theme on first paint: ${themeInitFailures.length}`);
