@@ -758,7 +758,11 @@ async function checkThemeInit(browser) {
     if (c.stored) await context.addInitScript((v) => localStorage.setItem('theme', v), c.stored);
     const page = await context.newPage();
     await page.route('**/*.js', (route) => (route.request().url().endsWith('/theme-init.js') ? route.continue() : route.abort()));
-    await page.goto(new URL('/ar', BASE_URL).toString(), { waitUntil: 'domcontentloaded' });
+    // `load`, not `domcontentloaded`: the stylesheet can still be in flight
+    // at DOMContentLoaded, and the body then reads as the browser's white
+    // whatever data-theme says (a race seen once in doc 50's E run). The app
+    // bundle stays blocked above, so this is still the pre-boot first paint.
+    await page.goto(new URL('/ar', BASE_URL).toString(), { waitUntil: 'load' });
     const got = await page.evaluate(() => {
       const [r, g, b] = getComputedStyle(document.body).backgroundColor.match(/\d+/g).map(Number);
       return { dark: 0.2126 * r + 0.7152 * g + 0.0722 * b < 128, attr: document.documentElement.getAttribute('data-theme') };
