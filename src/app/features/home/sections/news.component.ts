@@ -1,14 +1,21 @@
-import { ChangeDetectionStrategy, Component, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { LocaleService } from '../../../core/locale.service';
-import { formatDate as formatDateFor } from '../../../core/format';
 import { RevealOnScrollDirective } from '../../../shared/directives/reveal-on-scroll.directive';
 import { EmptyStateComponent } from '../../../shared/ui/empty-state/empty-state.component';
-import { DialogComponent } from '../../../shared/ui/dialog/dialog.component';
+import { NewsCardComponent } from '../../../shared/ui/news-card/news-card.component';
 import type { NewsItem } from '../../../core/api-types.public';
 
+/** Doc 50 §2.3: how many posts the home page shows. */
+export const HOME_NEWS_COUNT = 3;
+
+/**
+ * Doc 50 §2.3: the latest three posts as cards, each opening its own page
+ * (`/:lang/news/:slug`; the old dialog is gone), plus "All news".
+ */
 @Component({
   selector: 'app-home-news',
-  imports: [RevealOnScrollDirective, EmptyStateComponent, DialogComponent],
+  imports: [RouterLink, RevealOnScrollDirective, EmptyStateComponent, NewsCardComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section id="news">
@@ -17,17 +24,14 @@ import type { NewsItem } from '../../../core/api-types.public';
           <div>
             <h2 class="h2">{{ dict().home.newsT }}</h2>
           </div>
+          @if (latest().length) {
+            <a class="btn btn-ghost sm" [routerLink]="['/', locale(), 'news']">{{ dict().news.all }} <span class="arr">→</span></a>
+          }
         </div>
-        @if (news().length) {
-          <div class="list rv stagger" appRevealOnScroll>
-            @for (item of news(); track item.id) {
-              <button type="button" (click)="opened.set(item)">
-                <span class="t">{{ item.title }}</span>
-                <span class="meta">{{ formatDate(item.publishedOn) }}</span>
-                @if (item.excerpt) {
-                  <span class="d">{{ item.excerpt }}</span>
-                }
-              </button>
+        @if (latest().length) {
+          <div class="news-grid rv stagger" appRevealOnScroll>
+            @for (item of latest(); track item.id) {
+              <app-news-card [item]="item" />
             }
           </div>
         } @else {
@@ -35,26 +39,12 @@ import type { NewsItem } from '../../../core/api-types.public';
         }
       </div>
     </section>
-
-    <app-dialog [open]="!!opened()" [heading]="opened()?.title ?? ''" (close)="opened.set(null)">
-      @if (opened(); as item) {
-        <p class="meta-sm">{{ formatDate(item.publishedOn) }}</p>
-        @if (item.body) {
-          <div class="prose" [innerHTML]="item.body"></div>
-        } @else if (item.excerpt) {
-          <p>{{ item.excerpt }}</p>
-        }
-      }
-    </app-dialog>
   `,
 })
 export class NewsComponent {
   private readonly localeSvc = inject(LocaleService);
   readonly news = input.required<NewsItem[]>();
   readonly dict = this.localeSvc.dict;
-  readonly opened = signal<NewsItem | null>(null);
-  // A1: bound to the current locale so the template's plain `formatDate(...)`
-  // calls read Arabic month names (Latin digits, `ar-u-nu-latn`) on `/ar`
-  // instead of always English.
-  readonly formatDate = (iso: string | null | undefined) => formatDateFor(iso, this.localeSvc.locale());
+  readonly locale = this.localeSvc.locale;
+  readonly latest = computed(() => this.news().slice(0, HOME_NEWS_COUNT));
 }

@@ -9,6 +9,8 @@ export const serverRoutes: ServerRoute[] = [
   // tree with nothing to prerender.
   { path: 'admin/**', renderMode: RenderMode.Client },
   // Doc 50: dynamic pages, rendered per request (never prerendered).
+  { path: ':lang/news', renderMode: RenderMode.Server },
+  { path: ':lang/news/:slug', renderMode: RenderMode.Server },
   { path: ':lang/store', renderMode: RenderMode.Server },
   { path: '**', renderMode: RenderMode.Server },
 ];

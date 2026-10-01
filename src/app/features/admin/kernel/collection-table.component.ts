@@ -85,7 +85,7 @@ import { swapSortOrder, type ColumnDef, type KernelRow, type RowActionDef, type 
               @if (thumbnail(); as thumb) {
                 <td>
                   <span class="th">
-                    <app-img [publicId]="thumb.publicId(row)" [alt]="thumb.alt(row)" />
+                    <app-img [publicId]="thumb.publicId(row)" [alt]="thumb.alt(row)" sizes="40px" [kind]="thumb.kind?.(row) ?? 'generic'" />
                   </span>
                 </td>
               }

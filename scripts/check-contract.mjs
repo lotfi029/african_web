@@ -83,6 +83,9 @@ const BENEFICIARY_ATTACHMENT_KEYS = ['id', 'caption', 'asset'];
 // Doc 45 §B1: `previewReady` (true for images; for a PDF, once a preview exists).
 const MEDIA_ASSET_KEYS = ['id', 'publicId', 'kind', 'mimeType', 'sizeBytes', 'widthPx', 'heightPx', 'alt', 'previewReady'];
 const BENEFICIARY_NEIGHBOUR_KEYS = ['slug', 'title'];
+// Doc 50 §2 (API A, doc 49 §2): GET /news/:slug adds the neighbours.
+const NEWS_DETAIL_KEYS = [...NEWS_ITEM_KEYS, 'prev', 'next'];
+const NEWS_NEIGHBOUR_KEYS = ['slug', 'title'];
 const HOME_GOVERNANCE_KEYS = ['documents', 'members', 'meetings'];
 const HOME_GOVERNANCE_DOCUMENTS_KEYS = ['total', 'byCategory'];
 const HOME_FEATURES_KEYS = ['donations'];
@@ -334,6 +337,43 @@ async function main() {
   // is empty, like the meeting detail above), and the slugs feed the
   // sitemap reads.
   let firstBeneficiarySlug = null;
+  // Doc 50 §2: the news list and a post page (api-types.public.ts NewsItem /
+  // NewsDetail). An API without doc 49 A's prev/next is a skip, not a
+  // failure, so this stays green against an older backend.
+  let firstNewsSlug = null;
+  await group('GET /news', async () => {
+    const list = await getJson('/news?page=1&limit=12');
+    assertKeys(list, PAGINATED_KEYS, 'GET /news (Paginated<NewsItem>)');
+    assertType(list, 'data', 'array', 'GET /news');
+    if (list.data?.[0]) {
+      assertKeys(list.data[0], NEWS_ITEM_KEYS, '...data[0] (NewsItem)');
+      warnExtraKeys(list.data[0], NEWS_ITEM_KEYS, '...data[0] (NewsItem)');
+      if (list.data[0].coverAsset) assertKeys(list.data[0].coverAsset, MEDIA_ASSET_KEYS, '...data[0].coverAsset (MediaAsset)');
+      firstNewsSlug = list.data[0].slug ?? null;
+    }
+  });
+  await group('GET /news/:slug (NewsDetail)', async () => {
+    if (!firstNewsSlug) {
+      console.warn('⚠ GET /news/:slug: skipped — no published post in the list above');
+      skipped++;
+      return;
+    }
+    const post = await getJson(`/news/${encodeURIComponent(firstNewsSlug)}`);
+    if (!('prev' in post) || !('next' in post)) {
+      console.warn('⚠ GET /news/:slug: no prev/next — this API predates doc 49 A');
+      skipped++;
+      assertKeys(post, NEWS_ITEM_KEYS, 'GET /news/:slug (NewsItem)');
+      return;
+    }
+    assertKeys(post, NEWS_DETAIL_KEYS, 'GET /news/:slug (NewsDetail)');
+    warnExtraKeys(post, NEWS_DETAIL_KEYS, 'GET /news/:slug (NewsDetail)');
+    for (const side of ['prev', 'next']) {
+      if (post[side]) assertKeys(post[side], NEWS_NEIGHBOUR_KEYS, `...${side} (NewsNeighbour)`);
+    }
+    const missing = await getJsonAllowingStatus('/news/__no-such-post__', [404]);
+    assertEquals(missing.status, 404, 'GET /news/:unknown status');
+  });
+
   await group('GET /beneficiaries', async () => {
     const list = await getJson('/beneficiaries?limit=12');
     assertKeys(list, PAGINATED_KEYS, 'GET /beneficiaries (Paginated<BeneficiaryCard>)');

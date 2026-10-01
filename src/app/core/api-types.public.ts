@@ -305,6 +305,25 @@ export interface NewsItem {
   publishedOn: string;
 }
 
+/** Doc 49 §2: a neighbouring published post, by `published_on, id`. */
+export interface NewsNeighbour {
+  slug: string;
+  title: string;
+}
+
+/**
+ * `GET /news/:slug` (doc 49 §2). `body` is the API's rendered, sanitised
+ * HTML here — on the list (`GET /news`, `Paginated<NewsItem>`) it is the
+ * raw Markdown and is never rendered. `excerpt` falls back to the body's
+ * first ~180 characters when the editor left it empty.
+ */
+export interface NewsDetail extends NewsItem {
+  /** The next older post, or null at the end of the feed. */
+  prev: NewsNeighbour | null;
+  /** The next newer post, or null at the start. */
+  next: NewsNeighbour | null;
+}
+
 // The four governance document category slugs (matches
 // nav-data.ts's DOCUMENT_CATEGORY_SLUGS) — kept local to this file rather
 // than imported from nav-data.ts, which is app-routing vocabulary, not a

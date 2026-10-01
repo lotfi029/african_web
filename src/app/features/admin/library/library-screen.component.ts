@@ -103,6 +103,7 @@ export class AdminLibraryScreenComponent {
   readonly thumbnail: ThumbnailDef<AdminLibraryItem> = {
     publicId: (r) => this.assetLookup.byId(r.coverAssetId)?.publicId,
     alt: (r) => r.titleAr,
+    kind: (r) => r.type,
   };
 
   readonly columns = computed<ColumnDef<AdminLibraryItem>[]>(() => {

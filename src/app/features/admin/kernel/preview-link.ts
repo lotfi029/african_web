@@ -3,6 +3,11 @@ import type { Observable } from 'rxjs';
 
 export type PreviewCollection = 'posts' | 'library_items' | 'meetings' | 'beneficiary_posts';
 
+/** Doc 50 §2.5: where a news post's preview token opens — its own page. */
+export function newsPreviewHref(locale: string, slug: string, token: string): string {
+  return `/${locale}/news/${encodeURIComponent(slug)}?preview=${encodeURIComponent(token)}`;
+}
+
 export interface PreviewTokenResponse {
   token: string;
   expiresInSeconds: number;
@@ -17,9 +22,9 @@ export interface PreviewTokenResponse {
  * docs/42 §5.3, `beneficiary_posts` — `/:lang/beneficiaries/:slug` is the
  * first public page whose resolver forwards `?preview=` to the API, so a
  * draft post opens exactly as it will look once published (the editor's
- * session cookie also lets `/files` serve its unpublished images). Posts
- * and library items still have no per-item public route, only a
- * client-side dialog fed from an already-fetched list, so their token has
+ * session cookie also lets `/files` serve its unpublished images). Since
+ * doc 50 §2.5 `posts` too: `/:lang/news/:slug?preview=` (newsPreviewHref).
+ * Library items still have no per-item public route, so their token has
  * nowhere to go yet.
  */
 export function mintPreviewToken(api: AdminApiService, collection: PreviewCollection, id: string): Observable<PreviewTokenResponse> {

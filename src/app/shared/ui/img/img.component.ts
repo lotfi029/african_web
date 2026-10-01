@@ -10,19 +10,10 @@ import {
   viewChild,
 } from '@angular/core';
 import { ApiService } from '../../../core/api.service';
+import { ThumbFallbackComponent, type FallbackKind } from '../thumb-fallback/thumb-fallback.component';
 
-/** Which glyph the placeholder draws over the Kufic squares (doc 46 C1). */
-export type ImgKind = 'generic' | 'video' | 'audio' | 'podcast' | 'pdf' | 'person' | 'logo';
-
-// 24-unit stroke paths, drawn centred in the 100×100 placeholder.
-const GLYPHS: Record<Exclude<ImgKind, 'generic'>, string> = {
-  video: 'M9.5 7.5v9l7-4.5z',
-  audio: 'M5 15v-3a7 7 0 0 1 14 0v3M5 14h3v6H5zM16 14h3v6h-3z',
-  podcast: 'M12 3.5a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0v-5a3 3 0 0 1 3-3zM6 11a6 6 0 0 0 12 0M12 17v3.5',
-  pdf: 'M7 3h7l4 4v14H7zM14 3v4h4M9.5 12.5h6M9.5 16h6',
-  person: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM5 20.5a7 7 0 0 1 14 0',
-  logo: 'M4 20h16M6 20V9.5l6-4 6 4V20M10 20v-5h4v5',
-};
+/** Which glyph the placeholder draws (doc 46 C1; the tile itself is ThumbFallbackComponent, doc 50 §1). */
+export type ImgKind = FallbackKind;
 
 /**
  * Images are served from /files/:publicId/:variant (outside /api/v1 — plan
@@ -35,6 +26,7 @@ const GLYPHS: Record<Exclude<ImgKind, 'generic'>, string> = {
  */
 @Component({
   selector: 'app-img',
+  imports: [ThumbFallbackComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (publicId() && !failed()) {
@@ -46,29 +38,14 @@ const GLYPHS: Record<Exclude<ImgKind, 'generic'>, string> = {
         [alt]="alt() ?? ''"
         [attr.width]="width()"
         [attr.height]="height()"
-        loading="lazy"
+        [attr.loading]="priority() ? 'eager' : 'lazy'"
+        [attr.fetchpriority]="priority() ? 'high' : null"
         decoding="async"
         (error)="failed.set(true)"
       />
     } @else {
-      <svg viewBox="0 0 100 100" role="img" [attr.aria-label]="alt() ?? ''" class="ph-art">
-        <rect width="100" height="100" fill="var(--tint)" />
-        @for (i of placeholderSquares; track i) {
-          <rect [attr.x]="i.x" [attr.y]="i.y" [attr.width]="i.s" [attr.height]="i.s" fill="var(--tint-2)" />
-        }
-        @if (glyph(); as g) {
-          <circle cx="50" cy="50" r="19" fill="var(--tint-2)" />
-          <path
-            [attr.d]="g"
-            transform="translate(38 38)"
-            fill="none"
-            stroke="var(--tint)"
-            stroke-width="1.8"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-          />
-        }
-      </svg>
+      <!-- Doc 50 §1: the same tile everywhere; decorative unless the image is the content (label). -->
+      <app-thumb-fallback [kind]="kind()" [label]="placeholderLabel() ? alt() : null" />
     }
   `,
 })
@@ -100,6 +77,10 @@ export class ImgComponent {
   readonly version = input<string | number | null>(null);
   /** Placeholder glyph; the box and the squares are the same for every kind. */
   readonly kind = input<ImgKind>('generic');
+  /** Above-the-fold hero/cover (doc 50 §2.5): eager, `fetchpriority=high`. Everything else stays lazy. */
+  readonly priority = input(false);
+  /** Name the placeholder with `alt` (role=img) — only where the picture is the content; elsewhere it is aria-hidden. */
+  readonly placeholderLabel = input(false);
 
   /**
    * True once the file failed to load. A linkedSignal on `publicId`, so a
@@ -109,18 +90,6 @@ export class ImgComponent {
   readonly failed = linkedSignal({ source: this.publicId, computation: () => false });
 
   private readonly imgRef = viewChild<ElementRef<HTMLImageElement>>('im');
-
-  readonly placeholderSquares = [
-    { x: 14, y: 14, s: 22 },
-    { x: 40, y: 40, s: 26 },
-    { x: 70, y: 20, s: 16 },
-    { x: 20, y: 62, s: 18 },
-  ];
-
-  readonly glyph = computed(() => {
-    const k = this.kind();
-    return k === 'generic' ? null : GLYPHS[k];
-  });
 
   private url(id: string, variant: 'thumb' | 'card' | 'full'): string {
     const v = this.version();

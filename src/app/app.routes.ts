@@ -3,6 +3,7 @@ import { ShellComponent } from './layout/shell/shell.component';
 import { langGuard } from './core/lang.guard';
 import { homeResolver } from './features/home/home.resolver';
 import { beneficiaryPostResolver } from './features/beneficiaries/beneficiary-post.resolver';
+import { newsPostResolver } from './features/news/news-post.resolver';
 
 /**
  * A custom matcher, not `path: ':lang'` (plan L4/D9), because a plain
@@ -105,6 +106,17 @@ export const routes: Routes = [
       {
         path: 'donate',
         loadComponent: () => import('./features/donate/donate.component').then((m) => m.DonateComponent),
+      },
+      // Doc 50 §2: news as posts.
+      {
+        path: 'news',
+        loadComponent: () => import('./features/news/news-list.component').then((m) => m.NewsListComponent),
+      },
+      {
+        path: 'news/:slug',
+        runGuardsAndResolvers: 'paramsOrQueryParamsChange',
+        resolve: { result: newsPostResolver },
+        loadComponent: () => import('./features/news/news-detail.component').then((m) => m.NewsDetailComponent),
       },
       {
         // Doc 50 §7.3.
