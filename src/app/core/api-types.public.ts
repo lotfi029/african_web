@@ -145,6 +145,10 @@ export interface Channel {
   // field today, but the type was wrong.
   iconAssetId: string | null;
   sortOrder: number;
+  /** Doc 49 §4: one of the API's CHANNEL_ICONS keys (the type's default when none was picked). Absent from an older API. */
+  icon?: string;
+  /** Doc 49 §4.3: the public link, built by the API (null = not a link). Absent from an older API. */
+  href?: string | null;
 }
 
 export interface LibraryItem {

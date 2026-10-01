@@ -279,6 +279,10 @@ html[dir=rtl] .card.link:hover .go-i{transform:scaleX(-1) translateX(4px)}
 .soc a{transition:all .28s var(--ease)}
 .soc a:hover{background:var(--teal);color:#fff;border-color:var(--accent);transform:translateY(-3px);box-shadow:var(--sh-1)}
 .soc a svg{width:20px;height:20px}
+/* Doc 50 §5: <app-channel-icon> holds the svg. */
+app-channel-icon{display:inline-flex;flex:none}
+.soc app-channel-icon{width:20px;height:20px}
+.soc app-channel-icon svg{width:100%;height:100%}
 .soc a img{width:100%;height:100%;object-fit:cover}
 .soc.dark a{border-color:rgba(255,255,255,.2);color:#fff}
 .soc.dark a:hover{background:var(--sand);color:var(--teal-900);border-color:var(--sand)}
@@ -801,6 +805,11 @@ footer p{font-size:.94rem;max-width:38ch}
 .empty b,
 .prose li,.prose blockquote,.prose code,
 footer a{overflow-wrap:anywhere}
+/* Doc 50 §5.3: footer channels — icon then text. */
+footer .foot-ch{display:flex;align-items:center;gap:10px}
+footer .foot-ch app-channel-icon{width:18px;height:18px;opacity:.85}
+footer .foot-ch app-channel-icon svg,.home-ch app-channel-icon svg,.ct-ic svg{width:100%;height:100%}
+.home-ch dt app-channel-icon{width:16px;height:16px;vertical-align:-3px;color:var(--muted)}
 
 /* ===== news (doc 50 §2) ===== */
 .news-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:20px}

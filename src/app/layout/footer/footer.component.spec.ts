@@ -1,49 +1,57 @@
 import { describe, expect, it } from 'vitest';
-import { dedupeChannels, socialIconFor } from './footer.component';
-import type { Channel } from '../../core/api-types.public';
+import { TestBed } from '@angular/core/testing';
+import { ActivatedRoute, provideRouter } from '@angular/router';
+import { of } from 'rxjs';
+import { FooterComponent, dedupeChannels } from './footer.component';
+import type { Channel, HomePayload } from '../../core/api-types.public';
 
-// A2 (docs/39 §3 item 15): the live channel labels are Arabic ("فيسبوك",
-// "يوتيوب"...), so matching on the URL's host is what actually gets the
-// right icon once the association fills in its social URLs — the label
-// match is only the fallback for a channel with no URL yet.
-describe('socialIconFor', () => {
-  it.each([
-    ['https://facebook.com/homeafrican', 'facebook'],
-    ['https://www.facebook.com/homeafrican', 'facebook'],
-    ['https://fb.com/homeafrican', 'facebook'],
-    ['https://youtube.com/@homeafrican', 'youtube'],
-    ['https://youtu.be/abc123', 'youtube'],
-    ['https://instagram.com/homeafrican', 'instagram'],
-    ['https://tiktok.com/@homeafrican', 'tiktok'],
-    ['https://x.com/homeafrican', 'twitter'],
-    ['https://twitter.com/homeafrican', 'twitter'],
-    ['https://t.me/homeafrican', 'telegram'],
-    ['https://wa.me/966561680733', 'whatsapp'],
-    ['https://whatsapp.com/channel/abc', 'whatsapp'],
-    ['https://linkedin.com/company/homeafrican', 'linkedin'],
-    ['https://snapchat.com/add/homeafrican', 'snapchat'],
-  ])('matches %s -> %s from the URL host, regardless of label language', (url, expected) => {
-    expect(socialIconFor('فيسبوك', url)).toBe(expected);
+// Doc 50 §5.3: the footer draws each channel from its own `icon` and
+// `href` (the API's) — socialIconFor's URL/label guessing is gone.
+describe('FooterComponent channels', () => {
+  const channels: Channel[] = [
+    { id: '1', type: 'phone', label: 'الهاتف', value: '0561680733', url: null, iconAssetId: null, sortOrder: 1, icon: 'phone', href: 'tel:+966561680733' },
+    { id: '2', type: 'whatsapp', label: 'واتساب', value: '+966561680733', url: null, iconAssetId: null, sortOrder: 2, icon: 'whatsapp', href: 'https://wa.me/966561680733' },
+    { id: '3', type: 'address', label: 'العنوان', value: 'الرياض', url: null, iconAssetId: null, sortOrder: 3, icon: 'address', href: null },
+    { id: '4', type: 'social', label: 'إنستغرام', value: '@homeafrican', url: 'https://instagram.com/homeafrican', iconAssetId: null, sortOrder: 4, icon: 'instagram', href: 'https://instagram.com/homeafrican' },
+    { id: '5', type: 'social', label: 'حساب بلا رابط', value: null, url: null, iconAssetId: null, sortOrder: 5, icon: 'x', href: null },
+  ];
+
+  function render(): HTMLElement {
+    TestBed.configureTestingModule({
+      providers: [provideRouter([]), { provide: ActivatedRoute, useValue: { data: of({ home: { channels, settings: {} } as unknown as HomePayload }) } }],
+    });
+    const fixture = TestBed.createComponent(FooterComponent);
+    fixture.detectChanges();
+    return fixture.nativeElement;
+  }
+
+  it('links phone and WhatsApp by the API href, icon + ltr text; external links open safely', () => {
+    const el = render();
+    const [tel, wa] = Array.from(el.querySelectorAll('a.foot-ch')) as HTMLAnchorElement[];
+    expect(tel.getAttribute('href')).toBe('tel:+966561680733');
+    expect(tel.getAttribute('dir')).toBe('ltr');
+    expect(tel.getAttribute('target')).toBeNull();
+    expect(tel.querySelector('app-channel-icon svg')).not.toBeNull();
+    expect(wa.getAttribute('target')).toBe('_blank');
+    expect(wa.getAttribute('rel')).toBe('noopener noreferrer');
   });
 
-  it('falls back to the label pattern when the URL is missing', () => {
-    expect(socialIconFor('Instagram', null)).toBe('instagram');
+  it('shows an address as text, not a link', () => {
+    const el = render();
+    expect(el.querySelector('span.foot-ch')?.textContent).toContain('الرياض');
+    expect(el.querySelector('span.foot-ch')?.getAttribute('dir')).toBeNull();
   });
 
-  it('falls back to the generic link icon for an Arabic label with no URL and no keyword match', () => {
-    expect(socialIconFor('قناة أخرى', null)).toBe('link');
-  });
-
-  it('falls back to the generic link icon for an unparsable URL and an unmatched label', () => {
-    expect(socialIconFor('قناة أخرى', 'not-a-real-url')).toBe('link');
-  });
-
-  it('ignores a host this list does not recognise and falls back to the label', () => {
-    expect(socialIconFor('Facebook', 'https://example.com/homeafrican')).toBe('facebook');
+  it('renders social channels as icon-only links named by their label, skipping ones without href', () => {
+    const links = Array.from(render().querySelectorAll('.soc a'));
+    expect(links.length).toBe(1);
+    expect(links[0].getAttribute('aria-label')).toBe('إنستغرام');
+    expect(links[0].getAttribute('href')).toBe('https://instagram.com/homeafrican');
+    expect(links[0].getAttribute('rel')).toBe('noopener noreferrer');
+    expect(links[0].textContent?.trim()).toBe('');
   });
 });
 
-// Doc 46 C4-4: the phone number showed twice in the footer.
 describe('dedupeChannels', () => {
   const ch = (id: string, type: Channel['type'], value: string): Channel =>
     ({ id, type, label: type, value, url: null, iconAssetId: null, sortOrder: Number(id) });

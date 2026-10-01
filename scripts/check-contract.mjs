@@ -26,6 +26,8 @@
 // this is plain Node ESM and cannot import the TypeScript environment.
 // `||`, not `??`: CI passes this through as an empty string when the
 // repository variable is unset, and an empty origin is never meaningful.
+import { readFile } from 'node:fs/promises';
+
 const API_ORIGIN = process.env.API_ORIGIN || 'https://api.darafrica.org';
 const BASE = `${API_ORIGIN}/api/v1`;
 
@@ -61,6 +63,8 @@ const NEWS_ITEM_KEYS = ['id', 'slug', 'title', 'excerpt', 'body', 'coverAsset', 
 const PRODUCT_KEYS = ['id', 'slug', 'title', 'summary', 'priceSar', 'imageAsset', 'sortOrder'];
 const PARTNER_KEYS = ['id', 'name', 'brief', 'logoAsset', 'url', 'sortOrder'];
 const CHANNEL_KEYS = ['id', 'type', 'label', 'value', 'url', 'iconAssetId', 'sortOrder'];
+// Doc 50 §5 (API C, doc 49 §4): what the footer now draws and links from.
+const CHANNEL_ICON_FIELDS = ['icon', 'href'];
 // libraryCounts (docs/42 §5): drives where a language chip links.
 const LANGUAGE_KEYS = ['id', 'code', 'name', 'nativeName', 'direction', 'url', 'sortOrder', 'libraryCounts'];
 const LIBRARY_ITEM_KEYS = [
@@ -247,6 +251,55 @@ async function main() {
       console.error(`✗ settings.donateNote: expected string or null, got ${typeof note}`);
       failures++;
     } else console.log(`✓ settings.donateNote is ${note === null ? 'null' : 'a string'}`);
+  });
+
+  // Doc 50 §5.1: the web's icon set (CHANNEL_ICON_KEYS in icon.data.ts,
+  // read as text — this script can't import TypeScript) must be exactly the
+  // API's CHANNEL_ICONS, as published in its OpenAPI document's `icon` enum.
+  await group('channel icons: web CHANNEL_ICON_KEYS = API icon enum', async () => {
+    const src = await readFile(new URL('../src/app/shared/ui/icon/icon.data.ts', import.meta.url), 'utf8');
+    const block = src.match(/export const CHANNEL_ICON_KEYS = \[([\s\S]*?)\] as const;/);
+    const web = block ? [...block[1].matchAll(/'([^']+)'/g)].map((m) => m[1]) : [];
+    let doc = null;
+    try {
+      const res = await fetch(`${API_ORIGIN}/api/docs-json`, { signal: AbortSignal.timeout(10000) });
+      if (res.ok) doc = await res.json();
+    } catch {
+      doc = null;
+    }
+    if (!doc && process.env.OPENAPI_PATH) doc = JSON.parse(await readFile(process.env.OPENAPI_PATH, 'utf8'));
+    // The enum lists `null` too (the field is nullable) — not an icon.
+    const rawEnum = doc?.components?.schemas?.admin_channelsCreateDto?.properties?.icon?.enum;
+    const api = Array.isArray(rawEnum) ? rawEnum.filter((k) => typeof k === 'string') : null;
+    if (!api) {
+      console.warn('⚠ channel icons: no `icon` enum in the API document (an API before doc 49 C, or /api/docs-json not served — set OPENAPI_PATH)');
+      skipped++;
+      return;
+    }
+    const missing = api.filter((k) => !web.includes(k));
+    const extra = web.filter((k) => !api.includes(k));
+    if (missing.length || extra.length || web.length !== api.length) {
+      console.error(`✗ channel icons differ — web lacks [${missing.join(', ')}], API lacks [${extra.join(', ')}]`);
+      failures++;
+    } else {
+      console.log(`✓ channel icons: ${web.length} keys, same set as the API`);
+    }
+  });
+  await group('HomePayload.channels icon/href (doc 49 C)', async () => {
+    const home = await getJson('/home');
+    const c = home.channels?.[0];
+    if (!c) {
+      console.warn('⚠ HomePayload.channels: skipped — no published channel');
+      skipped++;
+      return;
+    }
+    if (!('icon' in c)) {
+      console.warn('⚠ HomePayload.channels: no icon/href — this API predates doc 49 C');
+      skipped++;
+      return;
+    }
+    assertKeys(c, [...CHANNEL_KEYS, ...CHANNEL_ICON_FIELDS], 'HomePayload.channels[0] (Channel, doc 49 §4)');
+    assertType(c, 'icon', 'string', 'HomePayload.channels[0]');
   });
 
   await group('GET /licences', async () => {

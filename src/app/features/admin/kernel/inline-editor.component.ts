@@ -73,7 +73,7 @@ import { stableStringify } from '../../../core/dirty-check';
           @if (field.group && field.group !== fields()[i - 1]?.group) {
             <h3 class="fgrp full">{{ field.group }}</h3>
           }
-          <div class="field" [class.full]="field.full">
+          <div class="field" [class.full]="field.full" [hidden]="field.kind === 'hidden'">
             @switch (field.kind) {
               @case ('textarea') {
                 <label [for]="'f_' + field.name">{{ field.label }}{{ field.required ? ' *' : '' }}</label>
@@ -127,6 +127,7 @@ import { stableStringify } from '../../../core/dirty-check';
                   </div>
                 </div>
               }
+              @case ('hidden') {}
               @default {
                 <label [for]="'f_' + field.name">{{ field.label }}{{ field.required ? ' *' : '' }}</label>
                 <input

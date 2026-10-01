@@ -3,6 +3,8 @@ import { RouterLink } from '@angular/router';
 import { LocaleService } from '../../../core/locale.service';
 import { RevealOnScrollDirective } from '../../../shared/directives/reveal-on-scroll.directive';
 import type { Channel } from '../../../core/api-types.public';
+import { ChannelIconComponent } from '../../../shared/ui/channel-icon/channel-icon.component';
+import { channelIcon, channelLink, isExternalLink, isLatinChannel } from '../../../core/channel';
 
 /**
  * The home page's contact section. Doc 46 F2: the form moved to its own page
@@ -12,7 +14,7 @@ import type { Channel } from '../../../core/api-types.public';
  */
 @Component({
   selector: 'app-home-contact',
-  imports: [RouterLink, RevealOnScrollDirective],
+  imports: [RouterLink, RevealOnScrollDirective, ChannelIconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="paper rule-top" id="contact">
@@ -30,10 +32,10 @@ import type { Channel } from '../../../core/api-types.public';
             <dl class="dl-spaced home-ch">
               @for (c of nonSocialChannels(); track c.id) {
                 <div>
-                  <dt>{{ c.label }}</dt>
-                  <dd dir="ltr">
-                    @if (c.url) {
-                      <a [href]="c.url">{{ c.value }}</a>
+                  <dt><app-channel-icon [name]="icon(c)" /> {{ c.label }}</dt>
+                  <dd [attr.dir]="latin(c) ? 'ltr' : null">
+                    @if (link(c); as href) {
+                      <a [href]="href" [attr.target]="external(href) ? '_blank' : null" [attr.rel]="external(href) ? 'noopener noreferrer' : null">{{ c.value }}</a>
                     } @else {
                       <span>{{ c.value }}</span>
                     }
@@ -54,5 +56,9 @@ export class ContactComponent {
   readonly dict = this.localeSvc.dict;
   readonly locale = this.localeSvc.locale;
 
+  readonly icon = channelIcon;
+  readonly link = channelLink;
+  readonly external = isExternalLink;
+  readonly latin = isLatinChannel;
   readonly nonSocialChannels = computed(() => this.channels().filter((c) => c.type !== 'social'));
 }

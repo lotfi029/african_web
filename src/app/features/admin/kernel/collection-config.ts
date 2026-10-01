@@ -16,6 +16,8 @@ export interface KernelRow {
 /** One table/card column. `value` reads straight off the row; `mono` mirrors
  * the prototype's `.mono` styling for codes/dates/counts. */
 export interface ColumnDef<T> {
+  /** Doc 50 §5.2: draw this channel icon key before the value. */
+  channelIcon?: (row: T) => string;
   label: string;
   value: (row: T) => string;
   mono?: boolean;
@@ -55,7 +57,8 @@ export interface ThumbnailDef<T> {
   kind?: (row: T) => ImgKind;
 }
 
-export type FieldKind = 'text' | 'textarea' | 'markdown' | 'select' | 'checkbox' | 'number' | 'date' | 'asset' | 'readonly';
+/** `hidden`: no control in the form, but its value is sent — a screen sets it itself (doc 50 §5.2's icon picker). */
+export type FieldKind = 'text' | 'textarea' | 'markdown' | 'select' | 'checkbox' | 'number' | 'date' | 'asset' | 'readonly' | 'hidden';
 
 export interface FieldOption {
   value: string;

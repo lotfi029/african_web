@@ -12,6 +12,7 @@ import { DialogComponent } from '../../../shared/ui/dialog/dialog.component';
 import { ImgComponent } from '../../../shared/ui/img/img.component';
 import { NgTemplateOutlet } from '@angular/common';
 import { swapSortOrder, type ColumnDef, type KernelRow, type RowActionDef, type ThumbnailDef } from './collection-config';
+import { ChannelIconComponent } from '../../../shared/ui/channel-icon/channel-icon.component';
 
 /**
  * The generic list view every B4 screen's config drives (plan B3): a real
@@ -30,7 +31,7 @@ import { swapSortOrder, type ColumnDef, type KernelRow, type RowActionDef, type 
  */
 @Component({
   selector: 'app-collection-table',
-  imports: [DialogComponent, ImgComponent, NgTemplateOutlet],
+  imports: [DialogComponent, ImgComponent, NgTemplateOutlet, ChannelIconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './collection-table.component.css',
   template: `
@@ -91,6 +92,9 @@ import { swapSortOrder, type ColumnDef, type KernelRow, type RowActionDef, type 
               }
               @for (col of columns(); track col.label) {
                 <td [class.mono]="col.mono">
+                  @if (col.channelIcon?.(row); as ic) {
+                    <app-channel-icon class="col-ic" [name]="ic" />
+                  }
                   {{ col.value(row) }}
                   @if (col.badge?.(row); as badge) {
                     <span class="adm-badge">{{ badge }}</span>
@@ -166,7 +170,12 @@ import { swapSortOrder, type ColumnDef, type KernelRow, type RowActionDef, type 
           @for (col of secondaryColumns(); track col.label) {
             <div class="rc-field">
               <span class="rc-label">{{ col.label }}:</span>
-              <span class="rc-value" [class.mono]="col.mono">{{ col.value(row) }}</span>
+              <span class="rc-value" [class.mono]="col.mono">
+                @if (col.channelIcon?.(row); as ic) {
+                  <app-channel-icon class="col-ic" [name]="ic" />
+                }
+                {{ col.value(row) }}
+              </span>
               @if (col.badge?.(row); as badge) {
                 <span class="adm-badge">{{ badge }}</span>
               }

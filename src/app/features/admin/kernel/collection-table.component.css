@@ -160,3 +160,13 @@
   width: 40px;
   height: 40px;
 }
+
+/* Doc 50 §5.2: a channel's icon in its column. */
+.col-ic {
+  display: inline-flex;
+  width: 18px;
+  height: 18px;
+  vertical-align: -4px;
+  margin-inline-end: 6px;
+  color: var(--accent);
+}
