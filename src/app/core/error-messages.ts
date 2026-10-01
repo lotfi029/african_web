@@ -42,6 +42,11 @@ export const ERROR_MESSAGES: Record<string, Record<Locale, string>> = {
  * "this would leave it with nothing to show" (`attachments`).
  */
 export const FIELD_ERROR_MESSAGES: Record<string, Record<string, Record<Locale, string>>> = {
+  // Doc 49 §4.3 / doc 50 §5.2: a contact channel's value or link breaks its type's rule.
+  VALIDATION_FAILED: {
+    value: { ar: 'القيمة لا تناسب نوع القناة — راجع الرقم أو البريد.', en: "The value doesn't fit the channel type — check the number or email." },
+    url: { ar: 'الرابط غير مقبول — https:// فقط لحسابات التواصل، ولا رابط للعنوان أو ساعات العمل.', en: 'Link not accepted — https:// only for social accounts, and none for an address or opening hours.' },
+  },
   PUBLISH_BLOCKED: {
     bodyAr: { ar: 'أضف نصًا أو مرفقًا واحدًا على الأقل قبل النشر.', en: 'Add text or at least one attachment before publishing.' },
     attachments: { ar: 'ألغِ نشر المنشور أو أضف نصًا قبل حذف آخر مرفق.', en: 'Unpublish the post or add text before removing its last attachment.' },

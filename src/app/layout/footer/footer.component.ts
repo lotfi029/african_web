@@ -5,10 +5,8 @@ import { map } from 'rxjs';
 import { LocaleService } from '../../core/locale.service';
 import { LIBRARY_TYPES, GOVERNANCE_PAGES } from '../../core/nav-data';
 import { LogoComponent } from '../../shared/ui/logo/logo.component';
-import { SocialLinksComponent } from '../../shared/ui/social-links/social-links.component';
+import { FooterChannelsComponent } from './footer-channels.component';
 import type { Channel, HomePayload } from '../../core/api-types.public';
-
-export { socialIconFor } from '../../shared/ui/social-links/social-links.component';
 
 /**
  * Doc 46 C4-4: two channel rows holding the same number printed it twice.
@@ -27,7 +25,7 @@ export function dedupeChannels(channels: Channel[]): Channel[] {
 
 @Component({
   selector: 'app-footer',
-  imports: [RouterLink, LogoComponent, SocialLinksComponent],
+  imports: [RouterLink, LogoComponent, FooterChannelsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <footer>
@@ -36,14 +34,11 @@ export function dedupeChannels(channels: Channel[]): Channel[] {
           <div>
             <div class="foot-logo"><app-logo variant="mono" /></div>
             <p>{{ dict().footer.about }}</p>
-            @for (c of nonSocialChannels(); track c.id) {
-              @if (c.url) {
-                <a [href]="c.url" dir="ltr">{{ c.value ?? c.label }}</a>
-              } @else {
-                <span dir="ltr">{{ c.value ?? c.label }}</span>
-              }
+            <!-- Doc 50 §5: server-rendered as usual; its code (with the icon
+                 set) hydrates from a lazy chunk once the browser is idle. -->
+            @defer (on idle; hydrate on idle) {
+              <app-footer-channels [contacts]="nonSocialChannels()" [social]="socialChannels()" />
             }
-            <app-social-links [channels]="socialChannels()" [dark]="true" />
           </div>
           <div>
             <h4>{{ dict().footer.quick }}</h4>

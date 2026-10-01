@@ -125,6 +125,9 @@ export interface AdminChannel {
   labelEn: string | null;
   value: string | null;
   url: string | null;
+  /** Doc 49 §4: one of CHANNEL_ICONS, or null for the type's default. */
+  icon: string | null;
+  /** Deprecated (doc 49 §4.2), no longer edited. */
   iconAssetId: string | null;
   isPublished: boolean;
   sortOrder: number;

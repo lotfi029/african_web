@@ -9,27 +9,18 @@ import { ApiService } from '../../core/api.service';
 import { SeoService } from '../../core/seo.service';
 import { buildMapEmbed } from '../../core/map-embed';
 import type { ApiError } from '../../core/interceptors/error.interceptor';
-import type { Channel, ChannelType, ContactMessageType, ContactRequest, HomePayload } from '../../core/api-types.public';
-import { IconComponent, type IconName } from '../../shared/ui/icon/icon.component';
+import type { Channel, ContactMessageType, ContactRequest, HomePayload } from '../../core/api-types.public';
+
+import { ChannelIconComponent } from '../../shared/ui/channel-icon/channel-icon.component';
+import { channelIcon, channelLink, isExternalLink, isLatinChannel } from '../../core/channel';
 import { SocialLinksComponent } from '../../shared/ui/social-links/social-links.component';
 
 /** Digits (Latin or Arabic-Indic), spaces and a leading +; the API cleans it further. */
 export const PHONE_PATTERN = /^\+?[\d٠-٩۰-۹][\d٠-٩۰-۹ ]{6,18}$/;
 const MESSAGE_MAX = 5000;
 
-const CHANNEL_ICONS: Partial<Record<ChannelType, IconName>> = { phone: 'msg', whatsapp: 'msg', email: 'mail', address: 'home', hours: 'cal' };
-
-/** Where a phone/WhatsApp/email channel links when the row has no URL of its own. */
-export function channelHref(c: Channel): string | null {
-  if (c.url) return c.url;
-  const v = (c.value ?? '').trim();
-  if (!v) return null;
-  const digits = v.replace(/[^\d+]/g, '');
-  if (c.type === 'phone') return `tel:${digits}`;
-  if (c.type === 'whatsapp') return `https://wa.me/${digits.replace(/^\+/, '').replace(/^0/, '966')}`;
-  if (c.type === 'email') return `mailto:${v}`;
-  return null;
-}
+/** Kept for callers of the doc 46 name; doc 50 §5.3 moved the builder to core/channel.ts. */
+export { legacyChannelHref as channelHref } from '../../core/channel';
 
 type Field = 'fullName' | 'email' | 'phone' | 'message';
 
@@ -41,7 +32,7 @@ type Field = 'fullName' | 'email' | 'phone' | 'message';
  */
 @Component({
   selector: 'app-contact-page',
-  imports: [FormsModule, RouterLink, IconComponent, SocialLinksComponent],
+  imports: [FormsModule, RouterLink, SocialLinksComponent, ChannelIconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './contact-page.component.css',
   template: `
@@ -186,14 +177,12 @@ type Field = 'fullName' | 'email' | 'phone' | 'message';
             @for (ch of channels(); track ch.id) {
               <div>
                 <dt>
-                  @if (icon(ch); as ic) {
-                    <app-icon class="ct-ic" [name]="ic" />
-                  }
+                  <app-channel-icon class="ct-ic" [name]="icon(ch)" />
                   {{ ch.label }}
                 </dt>
                 <dd>
                   @if (href(ch); as h) {
-                    <a [href]="h" [attr.dir]="isLatin(ch) ? 'ltr' : null" [attr.target]="ch.type === 'whatsapp' ? '_blank' : null" [attr.rel]="ch.type === 'whatsapp' ? 'noopener' : null">{{ ch.value ?? ch.label }}</a>
+                    <a [href]="h" [attr.dir]="isLatin(ch) ? 'ltr' : null" [attr.target]="external(h) ? '_blank' : null" [attr.rel]="external(h) ? 'noopener noreferrer' : null">{{ ch.value ?? ch.label }}</a>
                   } @else {
                     <span [attr.dir]="isLatin(ch) ? 'ltr' : null">{{ ch.value }}</span>
                   }
@@ -319,17 +308,10 @@ export class ContactPageComponent {
     document.getElementById(`ct-${field}`)?.focus();
   }
 
-  icon(ch: Channel): IconName | null {
-    return CHANNEL_ICONS[ch.type] ?? null;
-  }
-
-  href(ch: Channel): string | null {
-    return ch.type === 'address' || ch.type === 'hours' ? null : channelHref(ch);
-  }
-
-  isLatin(ch: Channel): boolean {
-    return ch.type === 'phone' || ch.type === 'whatsapp' || ch.type === 'email';
-  }
+  readonly icon = channelIcon;
+  readonly href = channelLink;
+  readonly external = isExternalLink;
+  readonly isLatin = isLatinChannel;
 
   submit(form: NgForm): void {
     this.revision.update((n) => n + 1);
