@@ -5,8 +5,27 @@ import { AdminApiService } from '../../../core/admin-api.service';
 import type { AdminBodyMember, AdminGovernanceBody, PagedResult } from '../../../core/api-types.admin';
 import { CollectionTableComponent } from '../kernel/collection-table.component';
 import { InlineEditorComponent } from '../kernel/inline-editor.component';
-import type { ColumnDef, FieldDef, ThumbnailDef } from '../kernel/collection-config';
+import type { ColumnDef, FieldDef, RowActionDef, ThumbnailDef, ValidationResult } from '../kernel/collection-config';
+import { mintPreviewToken, memberPreviewHref } from '../kernel/preview-link';
+import { publicPageHref } from '../kernel/public-page-link';
+import { ToastService } from '../../../shared/ui/toast/toast.service';
+import { messageFor } from '../../../core/error-messages';
+import type { ApiError } from '../../../core/interceptors/error.interceptor';
 import { AssetLookupService } from '../kernel/asset-lookup.service';
+
+/** Doc 49 §3.2: the API's limits and formats, checked before saving. */
+export const BRIEF_MAX = 600;
+export const MEMBER_PHONE_RE = /^\+?[0-9 ()\-]{6,30}$/;
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+export function validateMember(d: Record<string, unknown>, a: { fBody: string; req: string; badPhone: string; badEmail: string }): ValidationResult {
+  if (!d['bodyId']) return { field: 'bodyId', message: `${a.fBody} — ${a.req}` };
+  const phone = String(d['phone'] ?? '').trim();
+  if (phone && !MEMBER_PHONE_RE.test(phone)) return { field: 'phone', message: a.badPhone };
+  const email = String(d['email'] ?? '').trim();
+  if (email && !EMAIL_RE.test(email)) return { field: 'email', message: a.badEmail };
+  return null;
+}
 
 /** `admin/members?bodyId=` — one panel per governance body (assembly,
  * board), each fetched with a real `?bodyId=` filter (never a
@@ -27,11 +46,21 @@ import { AssetLookupService } from '../kernel/asset-lookup.service';
       <button type="button" class="btn btn-primary sm" [disabled]="!bodies().length" (click)="add()">+ {{ dict().admin.add }}</button>
     </div>
     <div class="adm-note warn">{{ dict().admin.pdplWarn }}</div>
-    <app-inline-editor collection="members" [fields]="fields()" [draftInput]="editing()" [isNew]="isNew()" [validate]="validate" (saved)="onSaved()" (cancelled)="editing.set(null)" />
+    <app-inline-editor
+      collection="members"
+      [fields]="fields()"
+      [draftInput]="editing()"
+      [isNew]="isNew()"
+      [validate]="validate"
+      [previewLabel]="!isNew() ? dict().admin.preview : null"
+      (previewClick)="preview(editing() ?? {})"
+      (saved)="onSaved()"
+      (cancelled)="editing.set(null)"
+    />
     @for (body of bodies(); track body.id) {
       <div class="panel">
         <h3>{{ body.nameAr }} <span class="pill ok">{{ rows()[body.id]?.length ?? 0 }}</span></h3>
-        <app-collection-table collection="members" [rows]="rows()[body.id] ?? []" [total]="totals()[body.id]" [columns]="columns()" [thumbnail]="thumbnail" [publishable]="true" [sortable]="true" (edit)="onEdit($event)" (changed)="load(body.id)" />
+        <app-collection-table collection="members" [rows]="rows()[body.id] ?? []" [total]="totals()[body.id]" [columns]="columns()" [thumbnail]="thumbnail" [rowActions]="rowActions()" [publishable]="true" [sortable]="true" (edit)="onEdit($event)" (changed)="load(body.id)" />
       </div>
     }
   `,
@@ -40,6 +69,7 @@ export class AdminMembersComponent {
   private readonly localeSvc = inject(LocaleService);
   private readonly api = inject(AdminApiService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly toast = inject(ToastService);
 
   readonly dict = this.localeSvc.dict;
   readonly bodies = signal<AdminGovernanceBody[]>([]);
@@ -63,25 +93,71 @@ export class AdminMembersComponent {
     const a = this.dict().admin;
     return [
       { label: a.fName, value: (r) => r.nameAr, isPrimary: true },
-      { label: a.fRoleAr, value: (r) => r.roleAr },
+      { label: a.fJob, value: (r) => r.roleAr },
+      { label: a.fBody, value: (r) => this.bodies().find((b) => b.id === r.bodyId)?.nameAr ?? '—' },
     ];
   });
+
+  /** Doc 50 §3.4: "View page" opens the public profile (published members only). */
+  readonly rowActions = computed<RowActionDef<AdminBodyMember>[]>(() => [
+    {
+      label: this.dict().admin.viewPage,
+      hidden: (r) => !r.isPublished,
+      run: (r) => window.open(publicPageHref(this.localeSvc.locale(), `governance/${this.subOf(r.bodyId)}/${r.id}`), '_blank', 'noopener'),
+    },
+  ]);
 
   readonly fields = computed<FieldDef[]>(() => {
     const a = this.dict().admin;
+    const basic = a.mGrpBasic;
     return [
-      { name: 'bodyId', label: a.fBody, kind: 'select', required: true, options: this.bodies().map((b) => ({ value: b.id, label: b.nameAr })) },
-      { name: 'nameAr', label: a.fNameAr, kind: 'text', required: true },
-      { name: 'nameEn', label: a.fNameEn, kind: 'text', dir: 'ltr' },
-      { name: 'roleAr', label: a.fRoleAr, kind: 'text', required: true },
-      { name: 'roleEn', label: a.fRoleEn, kind: 'text', dir: 'ltr' },
-      { name: 'termFromYear', label: a.fTerm, kind: 'text', dir: 'ltr' },
-      { name: 'photoAssetId', label: a.fPhoto, kind: 'asset', assetKind: 'image' },
-      { name: 'isPublished', label: a.pub, kind: 'checkbox' },
+      { group: basic, name: 'bodyId', label: a.fBody, kind: 'select', required: true, options: this.bodies().map((b) => ({ value: b.id, label: b.nameAr })) },
+      { group: basic, name: 'nameAr', label: a.fNameAr, kind: 'text', required: true },
+      { group: basic, name: 'nameEn', label: a.fNameEn, kind: 'text', dir: 'ltr' },
+      { group: basic, name: 'roleAr', label: a.fJobAr, kind: 'text', required: true },
+      { group: basic, name: 'roleEn', label: a.fJobEn, kind: 'text', dir: 'ltr' },
+      { group: basic, name: 'termFromYear', label: a.fTerm, kind: 'text', dir: 'ltr' },
+      { group: basic, name: 'photoAssetId', label: a.fPhoto, kind: 'asset', assetKind: 'image' },
+      { group: basic, name: 'isPublished', label: a.pub, kind: 'checkbox' },
+      { group: a.mGrpBrief, name: 'briefAr', label: a.fBriefAr, kind: 'textarea', maxLength: BRIEF_MAX, enforceMax: true, hint: a.briefHint },
+      { group: a.mGrpBrief, name: 'briefEn', label: a.fBriefEn, kind: 'textarea', dir: 'ltr', maxLength: BRIEF_MAX, enforceMax: true, hint: a.briefHint },
+      { group: a.mGrpProfile, name: 'bodyAr', label: a.fProfileAr, kind: 'markdown', full: true },
+      { group: a.mGrpProfile, name: 'bodyEn', label: a.fProfileEn, kind: 'markdown', dir: 'ltr', full: true },
+      { group: a.mGrpContact, name: 'phone', label: a.fPhone, kind: 'text', dir: 'ltr', placeholder: '+966 5X XXX XXXX', hint: a.contactWarn },
+      { group: a.mGrpContact, name: 'email', label: a.fEmail, kind: 'text', dir: 'ltr', placeholder: 'name@example.org', hint: a.contactWarn },
     ];
   });
 
-  readonly validate = (d: Record<string, unknown>): string | null => (d['bodyId'] ? null : `${this.dict().admin.fBody} — ${this.dict().admin.req}`);
+  readonly validate = (d: Record<string, unknown>): ValidationResult => validateMember(d, this.dict().admin);
+
+  private subOf(bodyId: string): string {
+    return this.bodies().find((b) => b.id === bodyId)?.slug === 'assembly' ? 'assembly-members' : 'board-members';
+  }
+
+  /** Doc 50 §3.3: mints a preview token and opens the member's profile with it (noindex there). */
+  preview(draft: Record<string, unknown>): void {
+    const id = draft['id'] as string | undefined;
+    if (!id) return;
+    const sub = this.subOf(String(draft['bodyId'] ?? ''));
+    const tab = window.open('', '_blank');
+    mintPreviewToken(this.api, 'body_members', id)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (res) => {
+          const url = memberPreviewHref(this.localeSvc.locale(), sub, id, res.token);
+          if (tab) {
+            tab.opener = null;
+            tab.location.href = url;
+          } else {
+            window.location.href = url;
+          }
+        },
+        error: (err: ApiError) => {
+          tab?.close();
+          this.toast.show(err.uiMessage ?? messageFor(err.code, this.localeSvc.locale()), true);
+        },
+      });
+  }
 
   constructor() {
     this.api
@@ -105,7 +181,7 @@ export class AdminMembersComponent {
 
   add(): void {
     this.isNew.set(true);
-    this.editing.set({ bodyId: this.bodies()[0]?.id ?? '', nameAr: '', nameEn: '', roleAr: '', roleEn: '', termFromYear: '', photoAssetId: null, isPublished: true });
+    this.editing.set({ bodyId: this.bodies()[0]?.id ?? '', nameAr: '', nameEn: '', roleAr: '', roleEn: '', termFromYear: '', photoAssetId: null, isPublished: true, briefAr: '', briefEn: '', bodyAr: '', bodyEn: '', phone: '', email: '' });
   }
 
   onEdit(row: AdminBodyMember): void {

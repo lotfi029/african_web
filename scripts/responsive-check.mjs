@@ -158,6 +158,20 @@ async function newsPostRoutes() {
   }
 }
 
+// Doc 50 §3.3: the first board member's profile in both languages, plus the
+// same id under the other body (a redirect) and an unknown id (a 404).
+async function memberProfileRoutes() {
+  try {
+    const res = await fetch(new URL('/api/v1/governance/bodies/board/members', BASE_URL), { signal: AbortSignal.timeout(5000) });
+    if (!res.ok) return [];
+    const members = (await res.json())?.members ?? [];
+    const m = members.find((x) => x.hasProfile) ?? members[0];
+    return m ? [`/ar/governance/board-members/${m.id}`, `/en/governance/board-members/${m.id}`, `/ar/governance/assembly-members/${m.id}`, '/ar/governance/board-members/999999999'] : [];
+  } catch {
+    return [];
+  }
+}
+
 async function meetingDetailRoute() {
   try {
     const res = await fetch(new URL('/api/v1/governance/bodies/board/meetings', BASE_URL), { signal: AbortSignal.timeout(5000) });
@@ -655,6 +669,37 @@ function collectHeaderFit() {
   return out;
 }
 
+// Doc 50 §3.2: a heading never clips — long Arabic names and titles wrap.
+// Line-clamped headings (news cards: -webkit-line-clamp) are clipped by
+// design and skipped.
+function collectClippedHeadings() {
+  const out = [];
+  for (const h of document.querySelectorAll('h1, h2, h3')) {
+    const cs = getComputedStyle(h);
+    if (cs.webkitLineClamp && cs.webkitLineClamp !== 'none') continue;
+    if (!h.getClientRects().length) continue;
+    // Text that doesn't wrap overflows sideways; Arabic glyphs routinely
+    // reach a few px past the line box vertically, which is ink, not
+    // clipping — so vertical overflow only counts where it is hidden.
+    const wide = h.scrollWidth > h.clientWidth + 1;
+    const cut = cs.overflowY !== 'visible' && h.scrollHeight > h.clientHeight + 4;
+    if (wide || cut) out.push(`${h.tagName.toLowerCase()} "${h.textContent.trim().slice(0, 40)}" ${h.scrollWidth}x${h.scrollHeight} in ${h.clientWidth}x${h.clientHeight}`);
+  }
+  return out;
+}
+
+// Doc 50 §3.3: below 760 the profile's aside (portrait) sits above the
+// biography; from 760 beside it.
+function collectProfileOrder() {
+  const aside = document.querySelector('.mem-profile .mem-aside');
+  const main = document.querySelector('.mem-profile .mem-main');
+  if (!aside || !main) return [];
+  const a = aside.getBoundingClientRect();
+  const m = main.getBoundingClientRect();
+  if (window.innerWidth < 760) return a.top < m.top ? [] : ['aside is not above the biography'];
+  return Math.abs(a.top - m.top) < 2 ? [] : ['aside is not beside the biography'];
+}
+
 // Doc 50 §1.5: every <img> carries an alt attribute (empty is fine for a
 // decorative image whose title sits next to it; missing is not).
 function collectImgNoAlt() {
@@ -837,6 +882,12 @@ async function checkRoute(context, area, route, viewport, theme) {
     const lowContrast = await page.evaluate(collectLowContrast);
     if (lowContrast.length) failures.push({ type: 'contrast', items: lowContrast });
 
+    const order = await page.evaluate(collectProfileOrder);
+    if (order.length) failures.push({ type: 'profile-order', items: order });
+
+    const clipped = await page.evaluate(collectClippedHeadings);
+    if (clipped.length) failures.push({ type: 'clip', items: clipped });
+
     const noAlt = await page.evaluate(collectImgNoAlt);
     if (noAlt.length) failures.push({ type: 'img-alt', items: noAlt });
 
@@ -968,6 +1019,11 @@ function logResult(result) {
     } else if (f.type === 'hdr-fit') {
       console.log(`         header doesn't fit (${f.items.length}):`);
       for (const t of f.items) console.log(`           - ${t}`);
+    } else if (f.type === 'profile-order') {
+      for (const t of f.items) console.log(`         member profile: ${t}`);
+    } else if (f.type === 'clip') {
+      console.log(`         ${f.items.length} clipped heading(s):`);
+      for (const t of f.items) console.log(`           - ${t}`);
     } else if (f.type === 'img-alt') {
       console.log(`         ${f.items.length} image(s) without alt:`);
       for (const t of f.items) console.log(`           - ${t}`);
@@ -1086,6 +1142,9 @@ async function main() {
     const posts = await beneficiaryPostRoutes();
     if (posts.length) publicRoutes.splice(publicRoutes.indexOf('/ar/__no-such-page__'), 0, ...posts);
     else console.warn('⚠ no published Beneficiaries post found through the API — post page skipped');
+    const profiles = await memberProfileRoutes();
+    if (profiles.length) publicRoutes.splice(publicRoutes.indexOf('/ar/__no-such-page__'), 0, ...profiles);
+    else console.warn('⚠ no published board member found through the API — profile page skipped');
     const news = await newsPostRoutes();
     if (news.length) publicRoutes.splice(publicRoutes.indexOf('/ar/__no-such-page__'), 0, ...news);
     else console.warn('⚠ no published news post found through the API — post page skipped');
@@ -1152,6 +1211,8 @@ async function main() {
     headerFitFailures: countByType(results, 'hdr-fit'),
     storeBtnFailures: countByType(results, 'store-btn'),
     imgAltFailures: countByType(results, 'img-alt'),
+    clipFailures: countByType(results, 'clip'),
+    profileOrderFailures: countByType(results, 'profile-order'),
     contrastFailures: countByType(results, 'contrast'),
     brokenImageFailures: countByType(results, 'broken-img'),
     themeInitFailures,
@@ -1178,6 +1239,8 @@ async function main() {
   console.log(`Pages with text under WCAG AA contrast: ${summary.contrastFailures}`);
   console.log(`Pages with a broken image: ${summary.brokenImageFailures}`);
   console.log(`Pages with an img without alt (doc 50 §1.5): ${summary.imgAltFailures}`);
+  console.log(`Pages with a clipped heading (doc 50 §3.2): ${summary.clipFailures}`);
+  console.log(`Member profiles with the aside out of place (doc 50 §3.3): ${summary.profileOrderFailures}`);
   if (summary.ranPublic) console.log(`Wrong theme on first paint: ${themeInitFailures.length}`);
   if (summary.ranAdmin) console.log(`Covered side-nav controls (admin 1280px, scrolled): ${summary.hitTestFailures}`);
   if (summary.ranAdmin) console.log(`Admin nav rows outside the nav (desktop): ${summary.navRowFailures}`);

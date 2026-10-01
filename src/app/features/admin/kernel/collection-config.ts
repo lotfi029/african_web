@@ -88,6 +88,8 @@ export interface FieldDef {
    * Advisory unless `enforceMax` — then the browser stops typing at `max`. */
   maxLength?: number;
   enforceMax?: boolean;
+  /** A heading the editor shows above the first field of each run of the same group (doc 50 §3.4). */
+  group?: string;
 }
 
 /**

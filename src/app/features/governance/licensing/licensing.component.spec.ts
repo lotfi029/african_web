@@ -88,3 +88,12 @@ describe('LicensingComponent', () => {
     expect(respond('error').querySelector('[role=alert]')?.textContent).toContain('تعذر تحميل التراخيص.');
   });
 });
+
+describe('licenceStatus (doc 50 §4)', () => {
+  it('is valid through the expiry day and expired after it', async () => {
+    const { licenceStatus } = await import('./licensing.component');
+    expect(licenceStatus('2027-02-09', '2027-02-09')).toBe('valid');
+    expect(licenceStatus('2027-02-09', '2027-02-10')).toBe('expired');
+    expect(licenceStatus(null, '2027-02-10')).toBeNull();
+  });
+});

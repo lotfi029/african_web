@@ -23,6 +23,12 @@ export function licenceDownloadUrl(licence: PublicLicence): string | null {
   return `/files/${licence.asset.publicId}?download=1&name=${encodeURIComponent(licence.title)}`;
 }
 
+/** Doc 50 §4: a licence with an expiry date is valid through that day, expired after it; no date = no status shown. */
+export function licenceStatus(expiresOn: string | null | undefined, today: string = new Date().toISOString().slice(0, 10)): 'valid' | 'expired' | null {
+  if (!expiresOn) return null;
+  return expiresOn.slice(0, 10) >= today ? 'valid' : 'expired';
+}
+
 /**
  * Doc 46 F1: `/:lang/governance/licensing`. ta3lom.sa's licensing page, in
  * darafrica's pieces: the `.ph` page head, the governance side nav, a band
@@ -63,6 +69,10 @@ export function licenceDownloadUrl(licence: PublicLicence): string | null {
                   <div class="lic-band-main">
                     <p class="lic-eyebrow">{{ l().primaryEyebrow }}</p>
                     <h2 id="lic-band-t">{{ p.title }}</h2>
+                    @if (status(p.expiresOn); as st) {
+                      <!-- Doc 50 §4: the licence's status, from its expiry date. -->
+                      <p class="lic-status" [class.expired]="st === 'expired'"><span class="sr">{{ l().statusSr }} </span>{{ l()[st] }}</p>
+                    }
                     <p class="lic-number"><span class="sr">{{ l().numberSr }} </span><span dir="ltr">{{ p.number }}</span></p>
                     <dl class="lic-meta">
                       @if (p.issuer) {
@@ -164,6 +174,7 @@ export function licenceDownloadUrl(licence: PublicLicence): string | null {
   `,
 })
 export class LicensingComponent {
+  readonly status = (expiresOn: string | null | undefined) => licenceStatus(expiresOn);
   private readonly localeSvc = inject(LocaleService);
   private readonly api = inject(ApiService);
   private readonly seo = inject(SeoService);

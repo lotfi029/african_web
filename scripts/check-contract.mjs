@@ -71,6 +71,9 @@ const LIBRARY_ITEM_KEYS = [
 const GOVERNANCE_BODY_KEYS = ['id', 'slug', 'name', 'description'];
 // termFromYear: see the header comment — verified live on /home (plan C0).
 const BODY_MEMBER_KEYS = ['id', 'bodyId', 'name', 'role', 'photoAsset', 'termFromYear'];
+// Doc 50 §3 (API B, doc 49 §3): the card fields and the profile page.
+const BODY_MEMBER_PROFILE_KEYS = [...BODY_MEMBER_KEYS, 'brief', 'phone', 'email', 'hasProfile'];
+const BODY_MEMBER_DETAIL_KEYS = [...BODY_MEMBER_PROFILE_KEYS, 'body', 'governanceBody'];
 const ABOUT_ITEM_KEYS = ['id', 'kind', 'title', 'body', 'sortOrder', 'icon'];
 const HOME_PAYLOAD_KEYS = ['settings', 'stats', 'aboutItems', 'news', 'products', 'partners', 'channels', 'languages', 'library', 'governance', 'features', 'beneficiaries'];
 // docs/42 §5.6 — api-types.public.ts's BeneficiaryCard/Post/Attachment.
@@ -289,6 +292,29 @@ async function main() {
     assertKeys(members, ['body', 'members', ...LIST_ENVELOPE_KEYS], 'GET /governance/bodies/assembly/members');
     if (members.body) assertKeys(members.body, GOVERNANCE_BODY_KEYS, '...body (GovernanceBody)');
     if (members.members?.[0]) assertKeys(members.members[0], BODY_MEMBER_KEYS, '...members[0] (BodyMember)');
+  });
+  await group('GET /governance/members/:id (BodyMemberDetail)', async () => {
+    const list = await getJson('/governance/bodies/board/members');
+    const first = list.members?.[0];
+    if (!first) {
+      console.warn('⚠ GET /governance/members/:id: skipped — no published board member');
+      skipped++;
+      return;
+    }
+    if (!('hasProfile' in first)) {
+      console.warn('⚠ GET /governance/members/:id: no profile fields — this API predates doc 49 B');
+      skipped++;
+      return;
+    }
+    assertKeys(first, BODY_MEMBER_PROFILE_KEYS, '...members[0] (BodyMember, doc 49 §3)');
+    assertType(first, 'hasProfile', 'boolean', '...members[0]');
+    const detail = await getJson(`/governance/members/${encodeURIComponent(first.id)}`);
+    assertKeys(detail, BODY_MEMBER_DETAIL_KEYS, 'GET /governance/members/:id (BodyMemberDetail)');
+    warnExtraKeys(detail, BODY_MEMBER_DETAIL_KEYS, 'GET /governance/members/:id (BodyMemberDetail)');
+    assertKeys(detail.governanceBody, ['slug', 'name'], '...governanceBody');
+    assertEquals(detail.governanceBody?.slug, 'board', '...governanceBody.slug');
+    const missing = await getJsonAllowingStatus('/governance/members/999999999', [404]);
+    assertEquals(missing.status, 404, 'GET /governance/members/:unknown status');
   });
 
   await group('GET /governance/bodies/board/meetings', async () => {

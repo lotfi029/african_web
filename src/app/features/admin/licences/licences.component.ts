@@ -8,6 +8,7 @@ import type { ApiError } from '../../../core/interceptors/error.interceptor';
 import type { AdminLicence, PagedResult } from '../../../core/api-types.admin';
 import { CollectionTableComponent } from '../kernel/collection-table.component';
 import { InlineEditorComponent } from '../kernel/inline-editor.component';
+import { DialogComponent } from '../../../shared/ui/dialog/dialog.component';
 import { AssetLookupService } from '../kernel/asset-lookup.service';
 import type { ColumnDef, FieldDef, RowActionDef } from '../kernel/collection-config';
 import { publicPageHref } from '../kernel/public-page-link';
@@ -22,7 +23,7 @@ import { publicPageHref } from '../kernel/public-page-link';
  */
 @Component({
   selector: 'app-admin-licences',
-  imports: [CollectionTableComponent, InlineEditorComponent],
+  imports: [CollectionTableComponent, InlineEditorComponent, DialogComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="adm-h">
@@ -31,16 +32,19 @@ import { publicPageHref } from '../kernel/public-page-link';
         <h1>{{ dict().admin.menu.licences }}</h1>
       </div>
       <div class="row">
-        <button type="button" class="btn btn-primary sm" (click)="add()">+ {{ dict().admin.add }}</button>
+        <button type="button" class="btn btn-primary sm" (click)="add()">+ {{ dict().admin.f46.addLicence }}</button>
         <a class="btn btn-ghost sm" [href]="publicHref()" target="_blank" rel="noopener">{{ dict().admin.open }} →</a>
       </div>
     </div>
+    <!-- Doc 50 §4 (ta3lom parity). -->
+    <p class="adm-note">{{ dict().admin.f46.firstPrimaryHint }}</p>
     <app-inline-editor
       collection="licences"
       [fields]="fields()"
       [draftInput]="editing()"
       [isNew]="isNew()"
       [previewLabel]="null"
+      [transform]="transform"
       (saved)="onSaved()"
       (cancelled)="editing.set(null)"
     />
@@ -58,6 +62,17 @@ import { publicPageHref } from '../kernel/public-page-link';
         (changed)="load()"
       />
     </div>
+    <!-- Doc 50 §4: changing the primary licence changes the footer and the page head, so it asks first. -->
+    <app-dialog [open]="primaryTarget() !== null" [heading]="dict().admin.f46.primaryConfirmT" (close)="primaryTarget.set(null)">
+      <p>{{ dict().admin.f46.primaryConfirmP }}</p>
+      @if (primaryTarget(); as t) {
+        <p class="mt-10 fw-600">{{ t.titleAr }} — <span dir="ltr">{{ t.number }}</span></p>
+      }
+      <div class="row mt-18">
+        <button type="button" class="btn btn-primary sm" (click)="confirmPrimary()">{{ dict().admin.f46.makePrimary }}</button>
+        <button type="button" class="btn btn-ghost sm" (click)="primaryTarget.set(null)">{{ dict().admin.cancel }}</button>
+      </div>
+    </app-dialog>
   `,
 })
 export class AdminLicencesComponent {
@@ -74,6 +89,10 @@ export class AdminLicencesComponent {
   readonly total = signal<number | undefined>(undefined);
   readonly editing = signal<Record<string, unknown> | null>(null);
   readonly isNew = signal(false);
+  /** Doc 50 §4 (ta3lom parity): the first licence added is the primary one — the API doesn't infer it, so the form says so. */
+  readonly transform = (body: Record<string, unknown>): Record<string, unknown> => (this.isNew() && !this.rows().length ? { ...body, isPrimary: true } : body);
+  /** The row waiting for "make primary" confirmation. */
+  readonly primaryTarget = signal<AdminLicence | null>(null);
 
   readonly columns = computed<ColumnDef<AdminLicence>[]>(() => {
     const a = this.dict().admin;
@@ -102,7 +121,7 @@ export class AdminLicencesComponent {
   });
 
   readonly rowActions = computed<RowActionDef<AdminLicence>[]>(() => [
-    { label: this.dict().admin.f46.makePrimary, hidden: (r) => r.isPrimary, run: (r) => this.makePrimary(r) },
+    { label: this.dict().admin.f46.makePrimary, hidden: (r) => r.isPrimary, run: (r) => this.primaryTarget.set(r) },
   ]);
 
   readonly deleteBlocked = (row: AdminLicence): string | null => (row.isPrimary ? this.dict().admin.f46.primaryLocked : null);
@@ -135,6 +154,12 @@ export class AdminLicencesComponent {
   onSaved(): void {
     this.editing.set(null);
     this.load();
+  }
+
+  confirmPrimary(): void {
+    const row = this.primaryTarget();
+    this.primaryTarget.set(null);
+    if (row) this.makePrimary(row);
   }
 
   makePrimary(row: AdminLicence): void {

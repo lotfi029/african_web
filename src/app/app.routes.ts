@@ -4,6 +4,7 @@ import { langGuard } from './core/lang.guard';
 import { homeResolver } from './features/home/home.resolver';
 import { beneficiaryPostResolver } from './features/beneficiaries/beneficiary-post.resolver';
 import { newsPostResolver } from './features/news/news-post.resolver';
+import { memberProfileResolver } from './features/governance/member-profile.resolver';
 
 /**
  * A custom matcher, not `path: ':lang'` (plan L4/D9), because a plain
@@ -122,6 +123,22 @@ export const routes: Routes = [
         // Doc 50 §7.3.
         path: 'store',
         loadComponent: () => import('./features/store/store.component').then((m) => m.StoreComponent),
+      },
+      // Doc 50 §3.3: member profiles, before governance/:sub/:id (which would
+      // otherwise read the id as a meeting id).
+      {
+        path: 'governance/board-members/:id',
+        data: { memberSub: 'board-members' },
+        runGuardsAndResolvers: 'paramsOrQueryParamsChange',
+        resolve: { result: memberProfileResolver },
+        loadComponent: () => import('./features/governance/member-profile.component').then((m) => m.MemberProfileComponent),
+      },
+      {
+        path: 'governance/assembly-members/:id',
+        data: { memberSub: 'assembly-members' },
+        runGuardsAndResolvers: 'paramsOrQueryParamsChange',
+        resolve: { result: memberProfileResolver },
+        loadComponent: () => import('./features/governance/member-profile.component').then((m) => m.MemberProfileComponent),
       },
       {
         path: 'governance/:sub/:id',

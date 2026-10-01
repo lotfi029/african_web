@@ -50,6 +50,17 @@ import { stableStringify } from '../../../core/dirty-check';
       font-size: 0.75rem;
       color: var(--muted);
     }
+    .fgrp {
+      grid-column: 1 / -1;
+      margin: 8px 0 0;
+      padding-bottom: 6px;
+      border-bottom: 1px solid var(--line);
+      font-size: 0.95rem;
+      color: var(--heading);
+    }
+    .fgrp:first-child {
+      margin-top: 0;
+    }
     .count.over {
       color: var(--danger-fg);
       font-weight: 600;
@@ -58,7 +69,10 @@ import { stableStringify } from '../../../core/dirty-check';
   template: `
     <app-dialog [open]="draftInput() !== null" [wide]="true" [heading]="isNew() ? dict().admin.newT : dict().admin.editT" (close)="requestClose()">
       <form class="edgrid" (ngSubmit)="submit()">
-        @for (field of fields(); track field.name) {
+        @for (field of fields(); track field.name; let i = $index) {
+          @if (field.group && field.group !== fields()[i - 1]?.group) {
+            <h3 class="fgrp full">{{ field.group }}</h3>
+          }
           <div class="field" [class.full]="field.full">
             @switch (field.kind) {
               @case ('textarea') {
@@ -144,7 +158,9 @@ import { stableStringify } from '../../../core/dirty-check';
              Every other screen projects nothing, so nothing renders. -->
         <ng-content select="[adm-editor-extra]" />
         @if (errorMessage(); as msg) {
-          <p class="field-error full">{{ msg }}</p>
+          @if (!errorOnField()) {
+            <p class="field-error full">{{ msg }}</p>
+          }
         }
         <div class="full ed-foot">
           @if (previewLabel(); as label) {
@@ -225,6 +241,8 @@ export class InlineEditorComponent {
   readonly errorMessage = signal<string | null>(null);
   /** Fields the last error named — the API's `field` / `issues[].path`, or a field-pinned `validate` result. */
   readonly fieldErrors = signal<ReadonlySet<string>>(new Set());
+  /** True when the error already shows under one of this form's fields — then not repeated at the foot. */
+  readonly errorOnField = computed(() => this.fields().some((f) => this.fieldErrors().has(f.name)));
 
   // B3: `null` means "nothing open to compare against" (also true right
   // after a discard or a successful save) -- `dirty()` is deliberately

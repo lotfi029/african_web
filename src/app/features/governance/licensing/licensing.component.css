@@ -183,3 +183,20 @@
   height: auto;
   margin: 0 auto;
 }
+
+/* Doc 50 §4: the primary licence's status. */
+.lic-status {
+  justify-self: start;
+  align-self: flex-start;
+  margin: 0;
+  padding: 2px 12px;
+  border-radius: 999px;
+  background: var(--ok-bg, var(--tint));
+  color: var(--ok-fg, var(--accent));
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+.lic-status.expired {
+  background: var(--danger-bg, var(--tint));
+  color: var(--danger-fg);
+}

@@ -201,6 +201,20 @@ export interface BodyMember {
   // check-contract.mjs's original header comment said it "doesn't exist";
   // that comment is now stale (removed there in the same change as this).
   termFromYear: string | null;
+  /** Doc 49 §3: the card's one-paragraph summary. */
+  brief: string | null;
+  /** Public because the admin entered them on the member's record. */
+  phone: string | null;
+  email: string | null;
+  /** True when there is a brief or a body: the card then links to the profile page. */
+  hasProfile: boolean;
+}
+
+/** `GET /governance/members/:id` (doc 49 §3.3) — the card plus the rendered body and its governance body. */
+export interface BodyMemberDetail extends BodyMember {
+  /** Sanitised HTML from the API's Markdown, or null. */
+  body: string | null;
+  governanceBody: { slug: 'assembly' | 'board'; name: string };
 }
 
 export interface Meeting {
