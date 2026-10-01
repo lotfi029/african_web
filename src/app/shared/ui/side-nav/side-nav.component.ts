@@ -1,5 +1,5 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, afterNextRender, computed, effect, inject, input, signal, untracked, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, Injector, afterNextRender, computed, effect, inject, input, signal, untracked, viewChild } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { filter, map } from 'rxjs';
@@ -141,7 +141,7 @@ export function sectionsFrom(entries: SideNavEntry[]): Section[] {
                     </span>
                     <span class="car" aria-hidden="true"></span>
                   </button>
-                  <div class="nv-items" [id]="listId(section.key)" [class.shut]="!isOpen(section.key)" [attr.inert]="isOpen(section.key) ? null : ''">
+                  <div class="nv-items" [id]="listId(section.key)" [class.shut]="!isOpen(section.key)">
                     <div class="nv-items-in">
                       @for (entry of section.entries; track entry.label) {
                         <ng-container *ngTemplateOutlet="link; context: { $implicit: entry }" />
@@ -169,6 +169,7 @@ export function sectionsFrom(entries: SideNavEntry[]): Section[] {
           routerLinkActive="on"
           ariaCurrentWhenActive="page"
           [routerLinkActiveOptions]="activeOptions(entry)"
+          [attr.aria-label]="linkLabel(entry)"
         >
           @if (entry.icon) {
             <app-icon class="ico" [name]="entry.icon" />
@@ -220,6 +221,7 @@ export class SideNavComponent {
   readonly dict = this.localeSvc.dict;
 
   private readonly destroyRef = inject(DestroyRef);
+  private readonly injector = inject(Injector);
   private readonly navId = `sn${nextNavId++}`;
   private readonly filterInput = viewChild<ElementRef<HTMLInputElement>>('filterInput');
   private readonly scroller = viewChild<ElementRef<HTMLElement>>('scroller');
@@ -283,12 +285,12 @@ export class SideNavComponent {
   });
 
   constructor() {
-    // Below 900px the public pages render this nav as one horizontally
-    // scrolling row of chips (components.css). Without this, landing on
-    // e.g. "Policies" — the 7th of 8 governance chips — shows the first
-    // few chips and hides the one you're on off-screen. Browser-only by
-    // construction: afterNextRender and router events never run on the
-    // server.
+    // Bring the current screen's row into view after every navigation:
+    // the public chip row (below 900px, components.css) horizontally, the
+    // admin list (doc 50 §8.1) vertically. Browser-only and after render:
+    // afterNextRender never runs on the server. The admin pass runs again
+    // once a group that just opened has finished growing (0.18s), since
+    // until then the list can't scroll far enough to reach its last rows.
     afterNextRender(() => {
       this.revealActive();
       this.watchScroll();
@@ -298,7 +300,15 @@ export class SideNavComponent {
         filter((e) => e instanceof NavigationEnd),
         takeUntilDestroyed(),
       )
-      .subscribe(() => setTimeout(() => this.revealActive()));
+      .subscribe(() =>
+        afterNextRender(
+          () => {
+            this.revealActive();
+            if (this.collapsible()) setTimeout(() => this.revealActive(), 220);
+          },
+          { injector: this.injector },
+        ),
+      );
 
     // C2: the persisted open/closed set can only be read once `collapsible`
     // and `storageKey` are actually bound — signal inputs aren't
@@ -334,6 +344,12 @@ export class SideNavComponent {
       if (!key || !this.collapsible()) return;
       untracked(() => this.openGroups.update((current) => (current.has(key) ? current : new Set(current).add(key))));
     });
+  }
+
+  /** Every admin link carries its label (and count) as aria-label: the
+   * rail (doc 50 §8.2) shows icons only, and the tooltip reads it. */
+  linkLabel(entry: SideNavEntry): string {
+    return entry.count === undefined ? entry.label : `${entry.label} (${entry.count})`;
   }
 
   activeOptions(entry: SideNavEntry): { exact: boolean } {
@@ -424,16 +440,41 @@ export class SideNavComponent {
     }
   }
 
-  /** Centres the active chip, horizontally only — never scrolls the page. */
-  private revealActive(): void {
+  /** Brings the active row into view without ever scrolling the page. The
+   * public chip row: centred horizontally. The admin list: `block:'nearest'`
+   * inside the nearest scroll box within the sidebar — `.nv-scroll` from
+   * 1000px, the drawer itself below. Not `scrollIntoView()`, which also
+   * scrolls the window whenever the row sits below the fold (the sticky
+   * sidebar is taller than what shows until the header has scrolled away).
+   * Public so the shell can call it when the drawer opens. */
+  revealActive(): void {
     const nav = this.host.nativeElement.querySelector<HTMLElement>('.sidenav');
-    if (!nav || getComputedStyle(nav).flexDirection !== 'row') return;
-    const active = nav.querySelector<HTMLElement>('a.on');
-    if (!active) return;
+    const active = nav?.querySelector<HTMLElement>('a.on');
+    if (!nav || !active) return;
+    if (getComputedStyle(nav).flexDirection !== 'row') {
+      if (nav.classList.contains('sidenav-adm')) this.revealInList(active);
+      return;
+    }
     const navBox = nav.getBoundingClientRect();
     const box = active.getBoundingClientRect();
     // scrollBy works in physical pixels, so this is correct in RTL and LTR
     // alike (scrollLeft's sign convention differs between the two).
     nav.scrollBy({ left: box.left + box.width / 2 - (navBox.left + navBox.width / 2), behavior: 'instant' as ScrollBehavior });
+  }
+
+  private revealInList(active: HTMLElement): void {
+    const stop = this.host.nativeElement.closest('aside') ?? this.host.nativeElement;
+    for (let box = active.parentElement; box; box = box.parentElement) {
+      const overflowY = getComputedStyle(box).overflowY;
+      if ((overflowY === 'auto' || overflowY === 'scroll') && box.scrollHeight > box.clientHeight) {
+        const top = box.getBoundingClientRect().top + box.clientTop;
+        const bottom = top + box.clientHeight;
+        const row = active.getBoundingClientRect();
+        if (row.top < top) box.scrollTop -= top - row.top;
+        else if (row.bottom > bottom) box.scrollTop += row.bottom - bottom;
+        return;
+      }
+      if (box === stop) return;
+    }
   }
 }
