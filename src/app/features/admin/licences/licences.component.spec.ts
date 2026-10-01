@@ -35,10 +35,31 @@ describe('AdminLicencesComponent', () => {
     const del2 = [...rows[1].querySelectorAll('button')].find((b) => b.textContent!.trim() === 'حذف')!;
     expect(del2.disabled).toBe(false);
 
+    // Doc 50 §4: it asks first — nothing is sent until the dialog's confirm.
     [...rows[1].querySelectorAll('button')].find((b) => b.textContent!.trim() === 'اجعله الأساسي')!.click();
+    fixture.detectChanges();
+    http.expectNone('/api/v1/admin/licences/2/primary');
+    const dialog = [...fixture.nativeElement.querySelectorAll('app-dialog')].find((d: HTMLElement) => d.textContent!.includes('تغيير الترخيص الأساسي؟')) as HTMLElement;
+    expect(dialog).toBeTruthy();
+    [...dialog.querySelectorAll('button')].find((b) => b.textContent!.trim() === 'اجعله الأساسي')!.click();
     const req = http.expectOne('/api/v1/admin/licences/2/primary');
     expect(req.request.method).toBe('PATCH');
     req.flush(licence('2', true));
     http.expectOne((r) => r.url === '/api/v1/admin/licences').flush({ data: [], total: 0, page: 1, limit: 100 });
+  });
+});
+
+describe('AdminLicencesComponent first licence (doc 50 §4)', () => {
+  it('marks the first licence primary, and only the first', async () => {
+    const { TestBed } = await import('@angular/core/testing');
+    const { provideRouter } = await import('@angular/router');
+    const { provideHttpClient } = await import('@angular/common/http');
+    const { provideHttpClientTesting } = await import('@angular/common/http/testing');
+    TestBed.configureTestingModule({ providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()] });
+    const c = TestBed.createComponent(AdminLicencesComponent).componentInstance;
+    c.isNew.set(true);
+    expect(c.transform({ number: '1' })).toEqual({ number: '1', isPrimary: true });
+    c.rows.set([{ id: '1' } as never]);
+    expect(c.transform({ number: '2' })).toEqual({ number: '2' });
   });
 });

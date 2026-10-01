@@ -11,6 +11,8 @@ export const serverRoutes: ServerRoute[] = [
   // Doc 50: dynamic pages, rendered per request (never prerendered).
   { path: ':lang/news', renderMode: RenderMode.Server },
   { path: ':lang/news/:slug', renderMode: RenderMode.Server },
+  { path: ':lang/governance/board-members/:id', renderMode: RenderMode.Server },
+  { path: ':lang/governance/assembly-members/:id', renderMode: RenderMode.Server },
   { path: ':lang/store', renderMode: RenderMode.Server },
   { path: '**', renderMode: RenderMode.Server },
 ];

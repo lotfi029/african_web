@@ -1,7 +1,13 @@
 import type { AdminApiService } from '../../../core/admin-api.service';
 import type { Observable } from 'rxjs';
 
-export type PreviewCollection = 'posts' | 'library_items' | 'meetings' | 'beneficiary_posts';
+// The API's own names (african_api preview-token.util.ts PreviewCollection).
+export type PreviewCollection = 'posts' | 'library_items' | 'meetings' | 'beneficiary_posts' | 'body_members';
+
+/** Doc 50 §3.3: a member's profile, `sub` being `assembly-members` / `board-members`. */
+export function memberPreviewHref(locale: string, sub: string, id: string, token: string): string {
+  return `/${locale}/governance/${sub}/${encodeURIComponent(id)}?preview=${encodeURIComponent(token)}`;
+}
 
 /** Doc 50 §2.5: where a news post's preview token opens — its own page. */
 export function newsPreviewHref(locale: string, slug: string, token: string): string {

@@ -12,6 +12,7 @@ import { SideNavComponent, type SideNavEntry } from '../../shared/ui/side-nav/si
 import { DocThumbComponent } from '../../shared/ui/doc-thumb/doc-thumb.component';
 import { ImgComponent } from '../../shared/ui/img/img.component';
 import { IconComponent } from '../../shared/ui/icon/icon.component';
+import { MemberCardComponent } from './member-card.component';
 import { formatBytes, formatDate as formatDateFor } from '../../core/format';
 import { messageFor } from '../../core/error-messages';
 import type { ApiError } from '../../core/interceptors/error.interceptor';
@@ -44,7 +45,7 @@ type Loaded =
 
 @Component({
   selector: 'app-governance',
-  imports: [EmptyStateComponent, SideNavComponent, ImgComponent, IconComponent, RouterLink, DocThumbComponent],
+  imports: [EmptyStateComponent, SideNavComponent, ImgComponent, IconComponent, RouterLink, DocThumbComponent, MemberCardComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="ph">
@@ -76,15 +77,10 @@ type Loaded =
               @if (!d.members.length) {
                 <app-empty-state [title]="dict().govPage.noMembers" />
               } @else {
-                <div class="people">
+                <!-- Doc 50 §3.2: member cards (photo or initial, brief, contact, profile link). -->
+                <div class="mem-grid">
                   @for (m of d.members; track m.id) {
-                    <div class="person">
-                      <span class="av"><app-img [publicId]="m.photoAsset?.publicId" [alt]="m.photoAsset?.alt ?? m.name" [width]="m.photoAsset?.widthPx ?? null" [height]="m.photoAsset?.heightPx ?? null" sizes="46px" kind="person" /></span>
-                      <span>
-                        <b>{{ m.name }}</b>
-                        <span>{{ m.role }}</span>
-                      </span>
-                    </div>
+                    <app-member-card [member]="m" [sub]="sub()" />
                   }
                 </div>
               }

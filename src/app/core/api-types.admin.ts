@@ -209,6 +209,13 @@ export interface AdminBodyMember {
   roleAr: string;
   roleEn: string | null;
   photoAssetId: string | null;
+  // Doc 49 §3: the member profile.
+  briefAr: string | null;
+  briefEn: string | null;
+  bodyAr: string | null;
+  bodyEn: string | null;
+  phone: string | null;
+  email: string | null;
   termFromYear: string | null;
   isPublished: boolean;
   sortOrder: number;
