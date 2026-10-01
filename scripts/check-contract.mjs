@@ -576,6 +576,22 @@ async function main() {
       const me = await meRes.json();
       assertKeys(me, [...ADMIN_USER_KEYS, 'csrfToken'], 'GET /admin/me (with session)');
 
+      // Doc 50 §6 (API D, doc 49 §5): the forced-change flag on /me, and
+      // `invitePending` on the users list (admins only).
+      if ('mustChangePassword' in me) {
+        assertType(me, 'mustChangePassword', 'boolean', 'GET /admin/me');
+        const usersRes = await fetch(`${BASE}/admin/users`, { headers: { cookie } });
+        if (usersRes.ok) {
+          const users = await usersRes.json();
+          if (Array.isArray(users) && users[0]) assertType(users[0], 'invitePending', 'boolean', 'GET /admin/users[0]');
+        } else {
+          console.warn(`⚠ GET /admin/users → HTTP ${usersRes.status} (not an admin account?) — invitePending not checked`);
+        }
+      } else {
+        console.warn('⚠ GET /admin/me: no mustChangePassword — this API predates doc 49 D');
+        skipped++;
+      }
+
       const logoutRes = await fetch(`${BASE}/admin/auth/logout`, {
         method: 'POST',
         headers: { cookie, 'x-csrf-token': login.csrfToken },

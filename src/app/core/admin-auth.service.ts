@@ -31,6 +31,8 @@ export class AdminAuthService {
   readonly checked = this._checked.asReadonly();
   readonly isAuthenticated = computed(() => this._user() !== null);
   readonly isAdmin = computed(() => this._user()?.role === 'admin');
+  /** Doc 50 §6.4: nothing but the change-password form until this is false. */
+  readonly mustChangePassword = computed(() => !!this._user()?.mustChangePassword);
 
   login(email: string, password: string): Observable<LoginResponse> {
     return this.api.raw<LoginResponse>('post', '/auth/login', { email, password }).pipe(
@@ -86,6 +88,12 @@ export class AdminAuthService {
    * admin revoking it, the 8h idle timeout) is only discoverable this
    * tab's own next request, and this is what lets that request's
    * response drive the same local-state teardown a normal logout does. */
+  /** Doc 50 §6.4: the API answered 403 PASSWORD_CHANGE_REQUIRED — remember it so the guard sends every admin route to the change form. */
+  markPasswordChangeRequired(): void {
+    const user = this._user();
+    if (user && !user.mustChangePassword) this._user.set({ ...user, mustChangePassword: true });
+  }
+
   clearLocalOn401(): void {
     this.clearLocal();
   }

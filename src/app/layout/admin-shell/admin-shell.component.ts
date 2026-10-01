@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, HostListener, PLATFORM_ID, ViewEncapsulation, computed, effect, inject, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, HostListener, PLATFORM_ID, ViewEncapsulation, computed, effect, inject, signal, viewChild, untracked } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { DOCUMENT, isPlatformBrowser } from '@angular/common';
 import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
@@ -157,7 +157,11 @@ export class AdminShellComponent {
     // default is ever applied to `<html>` for the admin tree, mirroring
     // what `ShellComponent` does for the public one.
     this.applyDir();
-    this.overview.ensureLoaded();
+    // Doc 50 §6.4: no overview/count fetches while a password change is
+    // owed (they would only 403) — they start once it's done.
+    effect(() => {
+      if (this.auth.isAuthenticated() && !this.auth.mustChangePassword()) untracked(() => this.overview.ensureLoaded());
+    });
 
     // Below 1000px the nav is an off-canvas drawer (admin.css) — close it
     // on every navigation so picking a screen doesn't leave the drawer

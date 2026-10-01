@@ -52,6 +52,10 @@ export interface AdminUser {
   lastLoginAt: string | null;
   createdAt: string;
   updatedAt: string;
+  /** Doc 49 §5: set when the account must change its password before anything else. */
+  mustChangePassword?: boolean;
+  /** Doc 49 §5.3: invited but not yet accepted (the users list only). */
+  invitePending?: boolean;
 }
 
 /** `POST admin/auth/login` / `GET admin/me` response. csrfToken is an HMAC of

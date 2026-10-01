@@ -1,5 +1,5 @@
 import { inject } from '@angular/core';
-import { CanActivateFn, Router } from '@angular/router';
+import { CanActivateChildFn, CanActivateFn, Router, UrlTree } from '@angular/router';
 import { catchError, map, of } from 'rxjs';
 import { AdminAuthService } from '../../core/admin-auth.service';
 
@@ -18,16 +18,31 @@ export const adminAuthGuard: CanActivateFn = (_route, state) => {
   const auth = inject(AdminAuthService);
   const router = inject(Router);
 
-  if (auth.isAuthenticated()) return true;
+  if (auth.isAuthenticated()) return passwordChangeRedirect(auth, router, state.url) ?? true;
   if (auth.checked()) {
     return router.createUrlTree(['/admin/login'], { queryParams: { redirect: state.url } });
   }
 
   return auth.refreshMe().pipe(
-    map(() => (auth.isAuthenticated() ? true : router.createUrlTree(['/admin/login'], { queryParams: { redirect: state.url } }))),
+    map(() => (auth.isAuthenticated() ? (passwordChangeRedirect(auth, router, state.url) ?? true) : router.createUrlTree(['/admin/login'], { queryParams: { redirect: state.url } }))),
     catchError(() => of(router.createUrlTree(['/admin/login'], { queryParams: { redirect: state.url } }))),
   );
 };
+
+/** Doc 50 §6.4: the form every admin route leads to while a password change is owed. */
+export const CHANGE_PASSWORD_PATH = '/admin/account/password';
+
+/**
+ * While `mustChangePassword` is set, every admin page but the change form
+ * leads there, carrying where the user was going. Null = let it through.
+ */
+export function passwordChangeRedirect(auth: AdminAuthService, router: Router, url: string): UrlTree | null {
+  if (!auth.mustChangePassword() || url.split(/[?#]/)[0] === CHANGE_PASSWORD_PATH) return null;
+  return router.createUrlTree([CHANGE_PASSWORD_PATH], { queryParams: { redirect: url } });
+}
+
+/** Doc 50 §6.4, on the admin shell's children: moving between admin pages re-checks, not only entering the shell. */
+export const adminPasswordChangeGuard: CanActivateChildFn = (_route, state) => passwordChangeRedirect(inject(AdminAuthService), inject(Router), state.url) ?? true;
 
 /** Inverse of the above — for /admin/login itself, so an already-signed-in
  * visitor is bounced straight to the dashboard rather than shown the form

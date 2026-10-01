@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { adminAuthGuard, adminGuestGuard } from './admin-auth.guard';
+import { adminAuthGuard, adminGuestGuard, adminPasswordChangeGuard } from './admin-auth.guard';
 
 /**
  * The admin dashboard's own route tree, lazy-loaded from `app.routes.ts`
@@ -57,6 +57,7 @@ export const ADMIN_ROUTES: Routes = [
   {
     path: '',
     canActivate: [adminAuthGuard],
+    canActivateChild: [adminPasswordChangeGuard],
     loadComponent: () => import('../../layout/admin-shell/admin-shell.component').then((m) => m.AdminShellComponent),
     children: [
       { path: '', loadComponent: () => import('./overview/overview.component').then((m) => m.AdminOverviewComponent) },

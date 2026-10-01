@@ -13,6 +13,11 @@ export const ERROR_MESSAGES: Record<string, Record<Locale, string>> = {
   ASSET_IN_USE: { ar: 'هذا الملف مستخدم في عناصر أخرى ولا يمكن حذفه.', en: 'This file is in use elsewhere and cannot be deleted.' },
   RESOURCE_IN_USE: { ar: 'هذا العنصر مرتبط بعناصر أخرى ولا يمكن حذفه.', en: 'This item is referenced by other records and cannot be deleted.' },
   ALT_TEXT_REQUIRED: { ar: 'أدخل نصاً بديلاً بالعربية قبل إرفاق هذه الصورة.', en: 'Add Arabic alt text before attaching this image.' },
+  // Doc 49 §5 / doc 50 §6.
+  EMAIL_TAKEN: { ar: 'البريد مستخدم مسبقًا.', en: 'This email is already in use.' },
+  ALREADY_ACTIVE: { ar: 'هذا الحساب مفعّل بالفعل — لا دعوة لإعادة إرسالها.', en: 'This account is already active — there is no invite to resend.' },
+  WEAK_PASSWORD: { ar: 'كلمة المرور ضعيفة — راجع الشروط.', en: 'The password is too weak — check the rules.' },
+  PASSWORD_CHANGE_REQUIRED: { ar: 'يجب تغيير كلمة المرور قبل المتابعة.', en: 'You must change your password before continuing.' },
   LAST_ADMIN: { ar: 'لا يمكن حذف أو تعديل آخر حساب مدير في النظام.', en: 'The last remaining admin account cannot be deleted or changed.' },
   SLUG_TAKEN: { ar: 'هذا المعرف مستخدم من قبل.', en: 'This slug is already in use.' },
   PUBLISH_BLOCKED: { ar: 'لا يمكن نشر هذا العنصر — راجع البيانات الناقصة.', en: 'This item cannot be published — check for missing data.' },

@@ -1,7 +1,7 @@
 import { HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { Router } from '@angular/router';
-import { catchError, throwError } from 'rxjs';
+import { EMPTY, catchError, throwError } from 'rxjs';
 import { AdminAuthService } from './admin-auth.service';
 
 /**
@@ -24,11 +24,17 @@ import { AdminAuthService } from './admin-auth.service';
  * `refreshMe()`'s own error path, before this interceptor would add
  * anything).
  */
-const EXEMPT_SUFFIXES = ['/auth/login', '/auth/forgot', '/auth/accept', '/auth/reset', '/me'];
+const EXEMPT_PARTS = ['/auth/login', '/auth/forgot', '/auth/accept', '/auth/reset', '/auth/password'];
+
+/** `/me` must be the whole last segment — a plain `includes('/me')` also matched `/admin/members`. */
+export function isExemptAdminUrl(url: string): boolean {
+  const path = url.split(/[?#]/)[0];
+  return path.endsWith('/me') || EXEMPT_PARTS.some((part) => path.includes(part));
+}
 
 export const adminSessionExpiredInterceptor: HttpInterceptorFn = (req, next) => {
   if (!req.url.startsWith('/api/v1/admin')) return next(req);
-  if (EXEMPT_SUFFIXES.some((suffix) => req.url.includes(suffix))) return next(req);
+  if (isExemptAdminUrl(req.url)) return next(req);
 
   const auth = inject(AdminAuthService);
   const router = inject(Router);
@@ -38,6 +44,15 @@ export const adminSessionExpiredInterceptor: HttpInterceptorFn = (req, next) => 
       if (err.status === 401) {
         auth.clearLocalOn401();
         void router.navigateByUrl(`/admin/login?redirect=${encodeURIComponent(router.url)}`);
+      }
+      // Doc 50 §6.4: a password change is owed — go to the form, and
+      // swallow the error so the screen that asked shows no toast.
+      if (err.status === 403 && (err.error as { code?: string } | null)?.code === 'PASSWORD_CHANGE_REQUIRED') {
+        auth.markPasswordChangeRequired();
+        if (!router.url.startsWith('/admin/account/password')) {
+          void router.navigate(['/admin/account/password'], { queryParams: { redirect: router.url } });
+        }
+        return EMPTY;
       }
       return throwError(() => err);
     }),
