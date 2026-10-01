@@ -25,7 +25,11 @@
  *   - at every width, a page with no way to navigate on screen (neither the
  *     header nav nor its burger, or in the admin, the admin bar);
  *   - admin at 1280px, a side-nav group toggle or filter box that something
- *     else covers after the page scrolls 600px (docs/42 §1).
+ *     else covers after the page scrolls 600px (docs/42 §1);
+ *   - admin below 1000px, a drawer that is open (or a page that is inert)
+ *     on arrival; at touch sizes, an admin nav row under 40px tall (measured
+ *     with the drawer opened); from 1000px, a sidebar that doesn't scroll
+ *     independently of the page (doc 50 §8.1).
  *
  * 960px is not on doc 42's list: it sits in the old 940–999px gap where the
  * admin showed no navigation bar at all, which the drawer switch moving to
@@ -46,13 +50,20 @@
  *   npm run check:responsive -- --themes=dark                 # one theme only
  *   npm run check:responsive -- --login        # open a headed browser, sign
  *                                               # in by hand, save ADMIN_STATE
+ *   ADMIN_TEST_EMAIL=… ADMIN_TEST_PASSWORD=… npm run check:responsive -- --admin
+ *                                               # sign in non-interactively
+ *                                               # first (CI / a local test API)
  *
  * Env:
  *   BASE_URL     default http://localhost:4200
  *   ADMIN_STATE  default .auth/admin-state.json — a Playwright storageState
  *                file. Never commit it (see .gitignore) and never put
- *                credentials in this file: `--login` is the only way it's
- *                produced, and it's a human clicking "sign in".
+ *                credentials in this file.
+ *   ADMIN_TEST_EMAIL / ADMIN_TEST_PASSWORD
+ *                optional, for `--admin`: sign in through the API (falling
+ *                back to the login form) and save ADMIN_STATE, instead of
+ *                the headed `--login`. Read from the environment only —
+ *                meant for a test account on a local/staging API.
  */
 import { chromium } from 'playwright';
 import { existsSync } from 'node:fs';
@@ -411,6 +422,97 @@ function collectNavRowsOutside() {
   return bad.slice(0, 15);
 }
 
+// In-page, admin below 1000px (doc 50 §8.2): on arrival the drawer is closed —
+// not shown, no scrim, nothing inert, the body not scroll-locked, and the
+// menu button says so.
+function collectDrawerOpenByDefault() {
+  const bad = [];
+  const side = document.querySelector('.adm-side');
+  if (!side) return ['no .adm-side'];
+  const r = side.getBoundingClientRect();
+  if (side.classList.contains('open') || (r.width > 0 && r.height > 0 && getComputedStyle(side).display !== 'none')) bad.push('.adm-side is showing');
+  if (document.querySelector('.adm-side-scrim.open')) bad.push('the scrim is showing');
+  for (const sel of ['.adm-main', '.adm-bar']) if (document.querySelector(sel)?.hasAttribute('inert')) bad.push(`${sel} is inert`);
+  if (document.body.classList.contains('adm-lock')) bad.push('the body is scroll-locked');
+  const btn = document.querySelector('.adm-bar-btn');
+  if (btn && btn.getAttribute('aria-expanded') !== 'false') bad.push(`.adm-bar-btn aria-expanded=${btn.getAttribute('aria-expanded')}`);
+  return bad;
+}
+
+// In-page, admin at touch sizes (doc 50 §8.3): every visible nav row — links,
+// group headings, the foot's account/logout rows — at least 40px tall. Below
+// 1000px the nav lives in the closed drawer, so this opens it (the menu
+// button), measures, and closes it again with Esc.
+async function collectShortNavItems() {
+  const MIN_TAP = 40;
+  const frame = () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+  const btn = document.querySelector('.adm-bar-btn');
+  const opened = !!btn && btn.getClientRects().length > 0 && getComputedStyle(btn).display !== 'none';
+  if (opened) {
+    btn.click();
+    await frame();
+  }
+  const bad = [];
+  const rows = document.querySelectorAll('.adm-side .nv-link, .adm-side .sidenav-grp-btn, .adm-side .adm-foot-row');
+  let seen = 0;
+  for (const el of rows) {
+    if (typeof el.checkVisibility === 'function' && !el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) continue;
+    const rect = el.getBoundingClientRect();
+    if (rect.width === 0 || rect.height === 0) continue;
+    seen++;
+    if (rect.height < MIN_TAP - 0.5) bad.push(`"${(el.getAttribute('aria-label') || el.textContent || '').trim().slice(0, 30)}" ${Math.round(rect.height * 10) / 10}px tall`);
+  }
+  if (!seen) bad.push('no visible nav rows to measure');
+  if (opened) {
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    await frame();
+  }
+  return bad.slice(0, 15);
+}
+
+// In-page, admin from 1000px (doc 50 §8.1): the sidebar scrolls on its own.
+// The screen gets room to scroll (a CSSOM min-height on `.adm-main`, as in
+// collectCoveredGroupToggles) and is scrolled past the header, so the sidebar
+// is stuck under the bar. Then (a) the nav list scrolled to its bottom must
+// leave window.scrollY where it was — and the list must be the one that
+// scrolled, and contain its overscroll so a wheel at its end can't chain to
+// the page; (b) scrolling the page must leave the sidebar's top where it was.
+async function collectScrollCoupling() {
+  const frame = () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+  const bad = [];
+  const side = document.querySelector('.adm-side');
+  const list = document.querySelector('.adm-side .nv-scroll');
+  const main = document.querySelector('.adm-main');
+  if (!side || !list || !main) return ['no .adm-side / .nv-scroll / .adm-main'];
+  main.style.minHeight = `${window.innerHeight + 1500}px`;
+  try {
+    window.scrollTo({ top: 400, behavior: 'instant' });
+    await frame();
+    const y0 = window.scrollY;
+    const listStyle = getComputedStyle(list);
+    if (listStyle.overflowY !== 'auto' && listStyle.overflowY !== 'scroll') bad.push(`nav list overflow-y is ${listStyle.overflowY}, not auto`);
+    if (listStyle.overscrollBehaviorY !== 'contain') bad.push(`nav list overscroll-behavior-y is ${listStyle.overscrollBehaviorY}, not contain`);
+    list.scrollTop = list.scrollHeight;
+    await frame();
+    if (list.scrollHeight > list.clientHeight + 1 && list.scrollTop === 0) bad.push('the nav list did not scroll');
+    if (Math.abs(window.scrollY - y0) > 1) bad.push(`scrolling the nav list moved the page: scrollY ${y0} → ${window.scrollY}`);
+    const bar = document.querySelector('.adm-bar')?.getBoundingClientRect();
+    const top0 = side.getBoundingClientRect().top;
+    if (bar && Math.abs(top0 - bar.bottom) > 1.5) bad.push(`sidebar top ${Math.round(top0)} is not under the bar (bottom ${Math.round(bar.bottom)})`);
+    window.scrollTo({ top: 1000, behavior: 'instant' });
+    await frame();
+    const top1 = side.getBoundingClientRect().top;
+    if (window.scrollY < 900) bad.push(`the page did not scroll (scrollY ${window.scrollY})`);
+    if (Math.abs(top1 - top0) > 1) bad.push(`scrolling the page moved the sidebar: top ${Math.round(top0)} → ${Math.round(top1)}`);
+    if (Math.abs(side.getBoundingClientRect().bottom - window.innerHeight) > 1.5) bad.push(`sidebar bottom ${Math.round(side.getBoundingClientRect().bottom)} ≠ viewport ${window.innerHeight}`);
+  } finally {
+    list.scrollTop = 0;
+    main.style.minHeight = '';
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }
+  return bad;
+}
+
 // In-page, every size: no visible <img> that the browser tried to load and
 // got nothing back from (doc 46 C1 — the broken-image icon or bare alt text
 // production showed for fixture rows whose files are gone). `currentSrc`
@@ -497,13 +599,24 @@ function collectHeaderCovered() {
     }
     return null;
   };
+  // A point its own scroll box clips away (a nav row scrolled out of the
+  // sidebar's list) isn't on screen at all, so nothing can cover it: the
+  // list scrolls, same as ordinary content scrolling under the header.
+  const clipped = (el, x, y) => {
+    for (let a = el.parentElement; a && a !== document.body; a = a.parentElement) {
+      if (getComputedStyle(a).overflowY === 'visible') continue;
+      const box = a.getBoundingClientRect();
+      if (y < box.top || y > box.bottom || x < box.left || x > box.right) return true;
+    }
+    return false;
+  };
   const probe = (el, pass) => {
     const r = el.getBoundingClientRect();
     if (r.width === 0 || r.height === 0) return;
     const x = r.left + r.width / 2;
     if (x < 0 || x > window.innerWidth) return;
     for (const y of [r.top + 3, r.top + r.height / 2]) {
-      if (y < 0 || y > window.innerHeight) continue;
+      if (y < 0 || y > window.innerHeight || clipped(el, x, y)) continue;
       const bar = document.elementFromPoint(x, y)?.closest('.hdr, .adm-bar');
       if (bar) {
         bad.push(`${pass}: ${describe(el)} at (${Math.round(x)},${Math.round(y)}) is under .${bar.classList[0]}`);
@@ -798,6 +911,20 @@ async function checkRoute(context, area, route, viewport, theme) {
       if (outside.length) failures.push({ type: 'nav-rows', items: outside });
     }
 
+    const adminWidth = viewport.context.viewport.width;
+    if (area === 'admin' && adminWidth < 1000 && !route.open) {
+      const drawer = await page.evaluate(collectDrawerOpenByDefault);
+      if (drawer.length) failures.push({ type: 'drawer', items: drawer });
+    }
+    if (area === 'admin' && viewport.touch && !route.open) {
+      const short = await page.evaluate(collectShortNavItems);
+      if (short.length) failures.push({ type: 'nav-height', items: short });
+    }
+    if (area === 'admin' && adminWidth >= 1000 && !route.open) {
+      const coupling = await page.evaluate(collectScrollCoupling);
+      if (coupling.length) failures.push({ type: 'scroll-coupling', items: coupling });
+    }
+
     if (area === 'admin' && viewport.name === '1280' && !route.open) {
       const toggles = await page.evaluate(collectCoveredGroupToggles);
       if (toggles.count === 0) {
@@ -907,6 +1034,15 @@ function logResult(result) {
     } else if (f.type === 'hit-test') {
       console.log(`         ${f.items.length} side-nav control(s) covered after scrolling:`);
       for (const t of f.items) console.log(`           - ${t}`);
+    } else if (f.type === 'drawer') {
+      console.log(`         admin drawer not closed on arrival:`);
+      for (const t of f.items) console.log(`           - ${t}`);
+    } else if (f.type === 'nav-height') {
+      console.log(`         ${f.items.length} admin nav row(s) under ${MIN_TAP}px tall:`);
+      for (const t of f.items) console.log(`           - ${t}`);
+    } else if (f.type === 'scroll-coupling') {
+      console.log(`         admin sidebar and page don't scroll independently:`);
+      for (const t of f.items) console.log(`           - ${t}`);
     } else if (f.type === 'auth') {
       console.log(`         ${f.message}`);
     } else {
@@ -936,6 +1072,41 @@ async function runLogin() {
   }
 }
 
+// Non-interactive sign-in for `--admin` when ADMIN_TEST_EMAIL and
+// ADMIN_TEST_PASSWORD are set: POST the API's login through BASE_URL (its
+// /api proxy, so the session cookie lands on BASE_URL's host), and if that
+// fails, fill in the login form. Either way the session is saved to
+// ADMIN_STATE; the credentials themselves are never written anywhere.
+async function runApiLogin(email, password) {
+  const browser = await chromium.launch();
+  try {
+    const context = await browser.newContext();
+    const res = await context.request.post(new URL('/api/v1/admin/auth/login', BASE_URL).toString(), {
+      data: { email, password },
+      failOnStatusCode: false,
+    });
+    let ok = res.ok();
+    if (!ok) {
+      console.warn(`⚠ API sign-in returned ${res.status()} — trying the login form`);
+      const page = await context.newPage();
+      await page.goto(new URL('/admin/login', BASE_URL).toString(), { waitUntil: 'domcontentloaded' });
+      await page.fill('input[type=email]', email);
+      await page.fill('input[type=password]', password);
+      await page.click('button[type=submit]');
+      ok = await page
+        .waitForFunction(() => !location.pathname.startsWith('/admin/login'), null, { timeout: 15000 })
+        .then(() => true)
+        .catch(() => false);
+    }
+    if (!ok) throw new Error('admin sign-in failed (check ADMIN_TEST_EMAIL / ADMIN_TEST_PASSWORD)');
+    await mkdir(path.dirname(ADMIN_STATE), { recursive: true });
+    await context.storageState({ path: ADMIN_STATE });
+    console.log(`Signed in as ${email}; session saved to ${ADMIN_STATE}.`);
+  } finally {
+    await browser.close();
+  }
+}
+
 async function main() {
   if (doLogin) {
     await runLogin();
@@ -943,11 +1114,13 @@ async function main() {
   }
 
   const runPublic = wantPublic || !wantAdmin;
+  const { ADMIN_TEST_EMAIL, ADMIN_TEST_PASSWORD } = process.env;
+  if (wantAdmin && ADMIN_TEST_EMAIL && ADMIN_TEST_PASSWORD) await runApiLogin(ADMIN_TEST_EMAIL, ADMIN_TEST_PASSWORD);
   const adminStateExists = existsSync(ADMIN_STATE);
   const runAdmin = wantAdmin || (!wantPublic && adminStateExists);
 
   if (wantAdmin && !adminStateExists) {
-    console.error(`ADMIN_STATE file not found at "${ADMIN_STATE}". Run "node scripts/responsive-check.mjs --login" first.`);
+    console.error(`ADMIN_STATE file not found at "${ADMIN_STATE}". Run "node scripts/responsive-check.mjs --login" first, or set ADMIN_TEST_EMAIL/ADMIN_TEST_PASSWORD.`);
     process.exitCode = 1;
     return;
   }
@@ -1045,6 +1218,9 @@ async function main() {
     themeInitFailures,
     hitTestFailures: countByType(results, 'hit-test'),
     navRowFailures: countByType(results, 'nav-rows'),
+    drawerFailures: countByType(results, 'drawer'),
+    navHeightFailures: countByType(results, 'nav-height'),
+    scrollCouplingFailures: countByType(results, 'scroll-coupling'),
     authFailures: countByType(results, 'auth'),
     errorFailures: countByType(results, 'error'),
     results,
@@ -1068,6 +1244,9 @@ async function main() {
   if (summary.ranPublic) console.log(`Wrong theme on first paint: ${themeInitFailures.length}`);
   if (summary.ranAdmin) console.log(`Covered side-nav controls (admin 1280px, scrolled): ${summary.hitTestFailures}`);
   if (summary.ranAdmin) console.log(`Admin nav rows outside the nav (desktop): ${summary.navRowFailures}`);
+  if (summary.ranAdmin) console.log(`Admin drawer open on arrival (<1000px): ${summary.drawerFailures}`);
+  if (summary.ranAdmin) console.log(`Admin nav rows under ${MIN_TAP}px tall (touch sizes): ${summary.navHeightFailures}`);
+  if (summary.ranAdmin) console.log(`Admin sidebar/page scroll coupling (≥1000px): ${summary.scrollCouplingFailures}`);
   if (summary.authFailures) console.log(`Auth failures (ADMIN_STATE expired?): ${summary.authFailures}`);
   if (summary.errorFailures) console.log(`Errors: ${summary.errorFailures}`);
   console.log(`Summary: ${summaryPath}`);
