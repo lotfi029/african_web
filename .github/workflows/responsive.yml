@@ -16,7 +16,7 @@ on:
       api_origin:
         description: 'Backend origin the SSR server proxies to (GET only)'
         required: false
-        default: 'https://api.darafrica.org'
+        default: 'https://api.africadawah.org'
       widths:
         description: 'Optional subset, e.g. 360,1280 (empty = all sizes)'
         required: false

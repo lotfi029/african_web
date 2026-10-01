@@ -38,7 +38,7 @@
  * import the TypeScript environment, so the hostname is repeated here on
  * purpose; there are only two places.
  */
-const API_TARGET = process.env.API_TARGET || 'https://api.darafrica.org';
+const API_TARGET = process.env.API_TARGET || 'https://api.africadawah.org';
 // Only production's hostname needs a real TLS handshake; a local API target
 // (http://localhost:3900) has no certificate to validate in the first place,
 // and http-proxy-middleware's `secure` option is meaningless for a plain-http
@@ -56,7 +56,7 @@ export default [
   {
     // `/files/*` sits outside the `/api/v1` prefix on the backend (its main.ts
     // excludes it from setGlobalPrefix), so it needs its own entry rather than
-    // riding the one above. Same origin: files.darafrica.org does not resolve.
+    // riding the one above. Same origin: files.africadawah.org does not resolve.
     context: ['/files'],
     target: API_TARGET,
     changeOrigin: true,

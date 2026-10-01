@@ -28,7 +28,7 @@
 // repository variable is unset, and an empty origin is never meaningful.
 import { readFile } from 'node:fs/promises';
 
-const API_ORIGIN = process.env.API_ORIGIN || 'https://api.darafrica.org';
+const API_ORIGIN = process.env.API_ORIGIN || 'https://api.africadawah.org';
 const BASE = `${API_ORIGIN}/api/v1`;
 
 // Plan B0: extends this script to the admin surface. Never hardcode real

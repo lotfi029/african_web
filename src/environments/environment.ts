@@ -33,7 +33,7 @@ export const environment = {
    * the Express proxy (production) are what give that relative path
    * somewhere to go — see `src/app/core/api.service.ts`.
    */
-  apiUrl: 'https://api.darafrica.org',
+  apiUrl: 'https://api.africadawah.org',
 
   /**
    * The canonical public origin, used by `core/seo.service.ts` for

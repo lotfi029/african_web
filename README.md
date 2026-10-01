@@ -24,7 +24,7 @@ not type-checked across the swap:
 - **`production`** — `src/server.ts` reads this as `IS_STANDALONE_SERVER`,
   to tell the real Node server apart from this same module loaded into the
   dev server.
-- **`apiUrl`** — `https://api.darafrica.org`. The backend that
+- **`apiUrl`** — `https://api.africadawah.org`. The backend that
   `src/server.ts` proxies `/api` and `/files` to.
 - **`siteOrigin`** — the canonical public origin, for `core/seo.service.ts`
   (canonical + hreflang tags) and for `sitemap.xml` / `robots.txt`.
@@ -46,7 +46,7 @@ staging box cannot publish production URLs to a crawler.
 
 ## Backend
 
-The app talks to the API at **https://api.darafrica.org** through one
+The app talks to the API at **https://api.africadawah.org** through one
 relative prefix, `/api/v1` (see `src/app/core/api.service.ts` for why it is
 relative and never absolute — the HTTP transfer cache only matches if the
 server and the browser ask for the same URL). Something has to give that
@@ -64,13 +64,13 @@ back in through it. `src/server.ts` only rewrites the Host to loopback in a
 production build.
 
 `/files/*` sits outside the `/api/v1` prefix on the backend and is proxied
-to the same origin (`files.darafrica.org` does not resolve).
+to the same origin (`files.africadawah.org` does not resolve).
 
 ### Testing admin write paths against a local API
 
 **`npm start` (`ng serve`) talks to production by default** — every publish,
 undo, save, delete or upload you try through it changes the live site at
-darafrica.org. To exercise a write path safely, point the dev-server proxy
+africadawah.org. To exercise a write path safely, point the dev-server proxy
 at a local `africa_api` instead:
 
 1. In `../africa_api` (its own README has the full detail):
@@ -91,7 +91,7 @@ at a local `africa_api` instead:
 
 **Scope of `API_TARGET`:** it only redirects `ng serve`'s own `/api` and
 `/files` proxy entries — i.e. the browser's requests. It does **not** change
-`environment.ts`'s `apiUrl`, which stays `https://api.darafrica.org`. That
+`environment.ts`'s `apiUrl`, which stays `https://api.africadawah.org`. That
 constant is shared with `src/server.ts` (its own `/api`/`/files` proxy for
 the built server, and the one SSR-side `fetch()` in `resolveFromApi` for
 redirect-map lookups) and with `scripts/check-contract.mjs`. In practice,

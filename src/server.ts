@@ -82,7 +82,7 @@ const app = express();
 // Hostinger's LiteSpeed proxy sets exactly these four on every request.
 // Without this option Angular strips them (logging a warning per header
 // per request) and builds the request URL from the proxy-to-Node hop
-// instead of the visitor's https://darafrica.org. Listed explicitly rather
+// instead of the visitor's https://africadawah.org. Listed explicitly rather
 // than `true` so a client-supplied `Forwarded` or `X-Forwarded-Prefix`,
 // which the proxy doesn't set, stays ignored. X-Forwarded-Host is still
 // checked against angular.json's allowedHosts.
