@@ -4,8 +4,8 @@ import { ThemeService } from '../../../core/theme.service';
 import { IconComponent } from '../icon/icon.component';
 
 /**
- * docs/42 §4.4 — the theme toggle: header `.acts` (icon only), and the phone
- * menu and admin side-panel foot (`variant="row"`, icon + the current mode).
+ * docs/42 §4.4 — the theme toggle: header `.acts` and the admin bar (icon
+ * only), and the phone menu (`variant="row"`, icon + the current mode).
  * One button cycling light → dark → system. `aria-pressed` says whether
  * dark is what's showing; the visible label/title names the actual choice,
  * including "Automatic (device)", which a two-state pressed/not-pressed
