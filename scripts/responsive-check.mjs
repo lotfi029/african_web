@@ -342,6 +342,37 @@ function collectCoveredGroupToggles() {
   return { count: controls.length, covered };
 }
 
+// In-page, admin at desktop widths (doc 46 D3): every admin nav row sits
+// inside the nav's content box, horizontally, within 1px — the old active
+// pill ran past the search box's edge and under the scrollbar. Rows in the
+// scroller are measured against the scroller's client box (excluding the
+// scrollbar gutter, on the left in RTL); the search box against the nav's.
+function collectNavRowsOutside() {
+  const bad = [];
+  const nav = document.querySelector('.adm-side .sidenav-adm');
+  if (!nav) return ['no .sidenav-adm in .adm-side'];
+  const box = (el) => {
+    const r = el.getBoundingClientRect();
+    const left = r.left + el.clientLeft;
+    return { left, right: left + el.clientWidth };
+  };
+  const check = (container, rows) => {
+    const c = box(container);
+    for (const row of rows) {
+      const r = row.getBoundingClientRect();
+      if (r.width === 0 || r.height === 0) continue;
+      if (r.left < c.left - 1 || r.right > c.right + 1) {
+        const label = (row.textContent || row.getAttribute('placeholder') || '').trim().slice(0, 30);
+        bad.push(`"${label}" [${Math.round(r.left)}–${Math.round(r.right)}] outside [${Math.round(c.left)}–${Math.round(c.right)}]`);
+      }
+    }
+  };
+  check(nav, nav.querySelectorAll('.sidenav-filter-input'));
+  const scroller = nav.querySelector('.nv-scroll');
+  if (scroller) check(scroller, scroller.querySelectorAll('.sidenav-grp-btn, .nv-link'));
+  return bad.slice(0, 15);
+}
+
 // In-page, every size: no visible <img> that the browser tried to load and
 // got nothing back from (doc 46 C1 — the broken-image icon or bare alt text
 // production showed for fixture rows whose files are gone). `currentSrc`
@@ -630,6 +661,11 @@ async function checkRoute(context, area, route, viewport, theme) {
       }
     }
 
+    if (area === 'admin' && viewport.context.viewport.width >= 1000 && !route.open) {
+      const outside = await page.evaluate(collectNavRowsOutside);
+      if (outside.length) failures.push({ type: 'nav-rows', items: outside });
+    }
+
     if (area === 'admin' && viewport.name === '1280' && !route.open) {
       const toggles = await page.evaluate(collectCoveredGroupToggles);
       if (toggles.count === 0) {
@@ -710,6 +746,9 @@ function logResult(result) {
       for (const t of f.items) console.log(`           - ${t}`);
     } else if (f.type === 'contrast') {
       console.log(`         ${f.items.length} text pair(s) under WCAG AA:`);
+      for (const t of f.items) console.log(`           - ${t}`);
+    } else if (f.type === 'nav-rows') {
+      console.log(`         ${f.items.length} admin nav row(s) outside the nav's content box:`);
       for (const t of f.items) console.log(`           - ${t}`);
     } else if (f.type === 'broken-img') {
       console.log(`         ${f.items.length} broken image(s) (loaded nothing):`);
@@ -845,6 +884,7 @@ async function main() {
     brokenImageFailures: countByType(results, 'broken-img'),
     themeInitFailures,
     hitTestFailures: countByType(results, 'hit-test'),
+    navRowFailures: countByType(results, 'nav-rows'),
     authFailures: countByType(results, 'auth'),
     errorFailures: countByType(results, 'error'),
     results,
@@ -862,6 +902,7 @@ async function main() {
   console.log(`Pages with a broken image: ${summary.brokenImageFailures}`);
   if (summary.ranPublic) console.log(`Wrong theme on first paint: ${themeInitFailures.length}`);
   if (summary.ranAdmin) console.log(`Covered side-nav controls (admin 1280px, scrolled): ${summary.hitTestFailures}`);
+  if (summary.ranAdmin) console.log(`Admin nav rows outside the nav (desktop): ${summary.navRowFailures}`);
   if (summary.authFailures) console.log(`Auth failures (ADMIN_STATE expired?): ${summary.authFailures}`);
   if (summary.errorFailures) console.log(`Errors: ${summary.errorFailures}`);
   console.log(`Summary: ${summaryPath}`);

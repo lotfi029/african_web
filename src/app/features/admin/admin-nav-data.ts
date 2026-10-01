@@ -63,6 +63,18 @@ const ADMIN_SCREENS: {
   { key: 'cache', group: 'ops', path: ['ops', 'cache'], icon: 'gear' },
 ];
 
+/** Doc 46 D2-8: every group row carries an icon, drawn from the same
+ * stroke set as the items. */
+const GROUP_ICONS: Record<keyof UiStrings['admin']['groups'], IconName> = {
+  home: 'home',
+  library: 'book',
+  gov: 'scale',
+  other: 'file',
+  site: 'globe',
+  system: 'users',
+  ops: 'gear',
+};
+
 /** Screens hidden from a non-admin role (plan B4: "an editor-role account
  * must not see hero/gate/settings at all — hide from nav, don't rely on
  * the 403"), extended to the rest of the Operations + Accounts screens,
@@ -95,6 +107,7 @@ export function buildAdminNav(dict: UiStrings, isAdmin: boolean, overview: Admin
       // (and localStorage key) doesn't reset when the visitor switches
       // between ar/en.
       groupKey: screen.group ?? undefined,
+      groupIcon: groupLabel && screen.group ? GROUP_ICONS[screen.group] : undefined,
       icon: screen.icon,
       count: countFor(screen.collection, overview),
     });

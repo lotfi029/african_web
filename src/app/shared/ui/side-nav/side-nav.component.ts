@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, ElementRef, afterNextRender, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, afterNextRender, computed, effect, inject, input, signal, untracked, viewChild } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { filter, map } from 'rxjs';
@@ -21,6 +22,9 @@ export interface SideNavEntry {
    * also render this component never set it, so `@if` below is a no-op
    * for them. */
   icon?: IconName;
+  /** Doc 46 D2-8: the group row's icon, set on the first entry of a group
+   * (next to `group`). Admin only. */
+  groupIcon?: IconName;
   /** docs/42 §5: the library passes 'preserve' so switching type keeps the
    * `?itemLang=` filter. Unset everywhere else — plain links, as before. */
   queryParamsHandling?: 'merge' | 'preserve';
@@ -29,8 +33,35 @@ export interface SideNavEntry {
 interface Section {
   key: string;
   label: string | null;
+  icon?: IconName;
   entries: SideNavEntry[];
 }
+
+/** A label split around the filter query, for `<mark>` highlighting
+ * without innerHTML. */
+export interface LabelPart {
+  text: string;
+  hit: boolean;
+}
+
+export function splitMatch(label: string, query: string): LabelPart[] {
+  const q = query.trim().toLowerCase();
+  if (!q) return [{ text: label, hit: false }];
+  const parts: LabelPart[] = [];
+  const lower = label.toLowerCase();
+  let from = 0;
+  for (let at = lower.indexOf(q); at !== -1; at = lower.indexOf(q, from)) {
+    if (at > from) parts.push({ text: label.slice(from, at), hit: false });
+    parts.push({ text: label.slice(at, at + q.length), hit: true });
+    from = at + q.length;
+  }
+  if (from < label.length) parts.push({ text: label.slice(from), hit: false });
+  return parts;
+}
+
+let nextNavId = 0;
+const EXACT = { exact: true } as const;
+const PREFIX = { exact: false } as const;
 
 /** Rebuilds full groups from the flat `entries` list, where `group` (a
  * label) marks only the first entry of each new group — the shape both
@@ -40,7 +71,7 @@ export function sectionsFrom(entries: SideNavEntry[]): Section[] {
   let current: Section | null = null;
   for (const entry of entries) {
     if (entry.group || !current) {
-      current = { key: entry.groupKey ?? entry.group ?? `_${sections.length}`, label: entry.group ?? null, entries: [] };
+      current = { key: entry.groupKey ?? entry.group ?? `_${sections.length}`, label: entry.group ?? null, icon: entry.groupIcon, entries: [] };
       sections.push(current);
     }
     current.entries.push(entry);
@@ -58,49 +89,100 @@ export function sectionsFrom(entries: SideNavEntry[]): Section[] {
  */
 @Component({
   selector: 'app-side-nav',
-  imports: [RouterLink, RouterLinkActive, IconComponent],
+  imports: [RouterLink, RouterLinkActive, IconComponent, NgTemplateOutlet],
+  host: { '(document:keydown)': 'onDocumentKey($event)' },
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './side-nav.component.css',
   template: `
     @if (collapsible() || filterable()) {
+      <!-- Doc 46 D: the admin drawer/column. Search pinned on top, then one
+           scroller (thin dark scrollbar, edge fades) holding group rows as
+           real buttons and their indented items. -->
       <nav class="sidenav sidenav-adm" [attr.aria-label]="ariaLabel()">
         @if (filterable()) {
           <div class="sidenav-filter">
+            <app-icon class="nv-search-ico" name="search" />
             <input
+              #filterInput
               type="search"
               class="sidenav-filter-input"
               [attr.aria-label]="dict().admin.navFilter"
               [placeholder]="dict().admin.navFilter"
               [value]="filterQuery()"
               (input)="filterQuery.set($any($event.target).value)"
-              (keydown.escape)="filterQuery.set('')"
+              (keydown.escape)="onFilterEscape($event)"
             />
+            @if (filterQuery()) {
+              <button type="button" class="nv-clear" [attr.aria-label]="dict().admin.navFilterClear" (click)="clearFilter()">
+                <app-icon name="x" />
+              </button>
+            }
           </div>
         }
-        @for (section of filteredSections(); track section.key) {
-          @if (section.label && collapsible()) {
-            <button type="button" class="sidenav-grp-btn" [attr.aria-expanded]="isOpen(section.key)" (click)="toggleGroup(section.key)">
-              {{ section.label }}
-              <span class="car" aria-hidden="true"></span>
-            </button>
-          } @else if (section.label) {
-            <div class="grp">{{ section.label }}</div>
-          }
-          @if (isOpen(section.key)) {
-            @for (entry of section.entries; track entry.label) {
-              <a [routerLink]="entry.routerLink" [queryParamsHandling]="entry.queryParamsHandling ?? null" routerLinkActive="on" [routerLinkActiveOptions]="{ exact: false }">
-                @if (entry.icon) {
-                  <app-icon class="ico" [name]="entry.icon" />
+        <div class="nv-scroll" #scroller [attr.data-scroll-top]="fadeTop() ? '' : null" [attr.data-scroll-bottom]="fadeBottom() ? '' : null">
+          <div class="nv-scroll-in" #scrollerIn>
+            @for (section of filteredSections(); track section.key) {
+              @if (section.label && collapsible()) {
+                <div class="nv-grp" [class.open]="isOpen(section.key)">
+                  <button
+                    type="button"
+                    class="sidenav-grp-btn"
+                    [attr.aria-expanded]="isOpen(section.key)"
+                    [attr.aria-controls]="listId(section.key)"
+                    (click)="toggleGroup(section.key)"
+                  >
+                    @if (section.icon) {
+                      <app-icon class="gico" [name]="section.icon" />
+                    }
+                    <span class="gl">
+                      @for (part of highlight(section.label); track $index) {
+                        @if (part.hit) {<mark>{{ part.text }}</mark>} @else {{{ part.text }}}
+                      }
+                    </span>
+                    <span class="car" aria-hidden="true"></span>
+                  </button>
+                  <div class="nv-items" [id]="listId(section.key)" [class.shut]="!isOpen(section.key)" [attr.inert]="isOpen(section.key) ? null : ''">
+                    <div class="nv-items-in">
+                      @for (entry of section.entries; track entry.label) {
+                        <ng-container *ngTemplateOutlet="link; context: { $implicit: entry }" />
+                      }
+                    </div>
+                  </div>
+                </div>
+              } @else {
+                @for (entry of section.entries; track entry.label) {
+                  <ng-container *ngTemplateOutlet="link; context: { $implicit: entry }" />
                 }
-                {{ entry.label }}
-                @if (entry.count !== undefined) {
-                  <span class="n">{{ entry.count }}</span>
-                }
-              </a>
+              }
             }
-          }
-        }
+            @if (filterQuery().trim() && !filteredSections().length) {
+              <p class="nv-empty" role="status">{{ dict().admin.navEmpty }}</p>
+            }
+          </div>
+        </div>
       </nav>
+      <ng-template #link let-entry>
+        <a
+          class="nv-link"
+          [routerLink]="entry.routerLink"
+          [queryParamsHandling]="entry.queryParamsHandling ?? null"
+          routerLinkActive="on"
+          ariaCurrentWhenActive="page"
+          [routerLinkActiveOptions]="activeOptions(entry)"
+        >
+          @if (entry.icon) {
+            <app-icon class="ico" [name]="entry.icon" />
+          }
+          <span class="nl">
+            @for (part of highlight(entry.label); track $index) {
+              @if (part.hit) {<mark>{{ part.text }}</mark>} @else {{{ part.text }}}
+            }
+          </span>
+          @if (entry.count !== undefined) {
+            <span class="n">{{ entry.count }}</span>
+          }
+        </a>
+      </ng-template>
     } @else {
       <nav class="sidenav" [attr.aria-label]="ariaLabel()">
         @for (entry of entries(); track entry.label) {
@@ -137,7 +219,16 @@ export class SideNavComponent {
   private readonly localeSvc = inject(LocaleService);
   readonly dict = this.localeSvc.dict;
 
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly navId = `sn${nextNavId++}`;
+  private readonly filterInput = viewChild<ElementRef<HTMLInputElement>>('filterInput');
+  private readonly scroller = viewChild<ElementRef<HTMLElement>>('scroller');
+  private readonly scrollerIn = viewChild<ElementRef<HTMLElement>>('scrollerIn');
+
   readonly filterQuery = signal('');
+  /** Doc 46 D2-2: whether the list can scroll up/down, for the edge fades. */
+  readonly fadeTop = signal(false);
+  readonly fadeBottom = signal(false);
   private readonly openGroups = signal<ReadonlySet<string>>(new Set());
   private storageLoaded = false;
 
@@ -150,6 +241,14 @@ export class SideNavComponent {
   );
 
   readonly sections = computed(() => sectionsFrom(this.entries()));
+
+  /** Links that prefix another entry's link (the admin's own "/admin"
+   * overview): they are active only on an exact match, or Overview would be
+   * highlighted on every screen. */
+  private readonly prefixLinks = computed(() => {
+    const links = this.entries().map((e) => (e.routerLink as string[]).join('/'));
+    return new Set(links.filter((l) => links.some((o) => o !== l && o.startsWith(l + '/'))));
+  });
 
   readonly filteredSections = computed(() => {
     const query = this.filterQuery().trim().toLowerCase();
@@ -190,7 +289,10 @@ export class SideNavComponent {
     // few chips and hides the one you're on off-screen. Browser-only by
     // construction: afterNextRender and router events never run on the
     // server.
-    afterNextRender(() => this.revealActive());
+    afterNextRender(() => {
+      this.revealActive();
+      this.watchScroll();
+    });
     this.router.events
       .pipe(
         filter((e) => e instanceof NavigationEnd),
@@ -231,6 +333,68 @@ export class SideNavComponent {
       const key = this.activeSectionKey();
       if (!key || !this.collapsible()) return;
       untracked(() => this.openGroups.update((current) => (current.has(key) ? current : new Set(current).add(key))));
+    });
+  }
+
+  activeOptions(entry: SideNavEntry): { exact: boolean } {
+    return this.prefixLinks().has((entry.routerLink as string[]).join('/')) ? EXACT : PREFIX;
+  }
+
+  listId(key: string): string {
+    return `${this.navId}-${key}`;
+  }
+
+  highlight(label: string): LabelPart[] {
+    return splitMatch(label, this.filterQuery());
+  }
+
+  clearFilter(): void {
+    this.filterQuery.set('');
+    this.filterInput()?.nativeElement.focus();
+  }
+
+  /** Esc clears the search. It only stops there when there was something
+   * to clear: an empty box lets Esc through, so the phone drawer (which
+   * listens on document) still closes on the next press. */
+  onFilterEscape(event: Event): void {
+    if (!this.filterQuery()) return;
+    event.stopPropagation();
+    this.filterQuery.set('');
+  }
+
+  /** Doc 46 D2-7: `/` jumps to the search, unless you're typing somewhere. */
+  onDocumentKey(event: KeyboardEvent): void {
+    if (event.key !== '/' || event.ctrlKey || event.metaKey || event.altKey || !this.filterable()) return;
+    const target = event.target as HTMLElement | null;
+    if (target && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName))) return;
+    const input = this.filterInput()?.nativeElement;
+    // Hidden with the closed phone drawer: nothing to focus.
+    if (!input || !input.getClientRects().length) return;
+    event.preventDefault();
+    input.focus();
+  }
+
+  /** Browser-only (afterNextRender): keeps the fade attributes in step with
+   * the scroll position and with groups opening or closing. */
+  private watchScroll(): void {
+    const el = this.scroller()?.nativeElement;
+    if (!el) return;
+    const update = () => {
+      this.fadeTop.set(el.scrollTop > 1);
+      this.fadeBottom.set(el.scrollTop + el.clientHeight < el.scrollHeight - 1);
+    };
+    el.addEventListener('scroll', update, { passive: true });
+    let ro: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== 'undefined') {
+      ro = new ResizeObserver(update);
+      ro.observe(el);
+      const inner = this.scrollerIn()?.nativeElement;
+      if (inner) ro.observe(inner);
+    }
+    update();
+    this.destroyRef.onDestroy(() => {
+      el.removeEventListener('scroll', update);
+      ro?.disconnect();
     });
   }
 

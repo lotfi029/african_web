@@ -1,90 +1,328 @@
 /*
- * C2 (docs/39 P2 item 9) — the filter box and collapsible group headers.
- * Own stylesheet (default encapsulation, rule 7's CSS budget), rendered
- * only when `collapsible`/`filterable` are set — today that's only the
- * admin drawer/desktop column (admin-shell.component.ts passes both
- * `true`); the library/governance pages that also use this component
- * leave both false and never see any of this.
+ * Doc 46 D — the admin side nav (drawer below 1000px, column from 1000px).
+ * Everything here is under `.sidenav-adm`, which only renders when
+ * `collapsible`/`filterable` are set (admin-shell.component.ts). The public
+ * library/governance side navs use the @else branch and the global
+ * components.css `.sidenav` rules, untouched.
  *
- * Colours and spacing match admin.css's own `.adm-side .grp` (this markup
- * only ever renders inside that same dark sidebar) rather than inventing
- * a second palette — `.grp` itself, in admin.css, is untouched and still
- * serves the public pages' own light side nav.
+ * The panel stays --teal-900 in both themes (docs/42 Phase 4), so these are
+ * fixed colours, not theme tokens.
  */
-.sidenav-filter {
-  padding: 4px 12px 10px;
+.sidenav-adm {
+  --nav-fg: #e4ecea;
+  --nav-fg-2: #a9bab7; /* ≥4.5:1 on --teal-900 */
+  --nav-hover: rgba(255, 255, 255, 0.06);
+  --nav-open: rgba(255, 255, 255, 0.04);
+  --nav-active-bg: rgba(186, 168, 126, 0.16);
+  /* A lighter sand than --sand (#baa87e), which is 4.06:1 on the active row's
+     tint; this is 5.4:1 there. The 3px bar keeps the brand sand. */
+  --nav-active-fg: #d2c39c;
+  --nav-rail: rgba(255, 255, 255, 0.12);
+
+  /* Undo the public `.sidenav` (sticky, align-self:start shrink-wraps the
+     width, and a chip row below 900px). */
+  position: static;
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  flex: 1;
+  min-height: 0;
+  overflow: visible;
+  padding: 0;
+  -webkit-mask-image: none;
+  mask-image: none;
 }
-.sidenav-filter-input {
+
+/* ---- search ---- */
+.sidenav-adm .sidenav-filter {
+  position: relative;
+  flex: none;
+  padding: 0 0 10px;
+}
+.sidenav-adm .nv-search-ico {
+  position: absolute;
+  inset-inline-start: 11px;
+  top: 11px;
+  width: 18px;
+  height: 18px;
+  color: var(--nav-fg-2);
+  pointer-events: none;
+}
+.sidenav-adm .sidenav-filter-input {
+  display: block;
   width: 100%;
   box-sizing: border-box;
   font: inherit;
-  font-size: 0.86rem;
+  font-size: 0.88rem;
   background: rgba(255, 255, 255, 0.07);
   border: 1px solid rgba(255, 255, 255, 0.14);
   border-radius: var(--r);
   color: #fff;
-  padding: 8px 10px;
   min-height: 40px;
+  padding-block: 8px;
+  padding-inline: 36px 40px;
 }
-.sidenav-filter-input::placeholder {
-  color: #8fa3a0;
+/* The native search clear button duplicates ours. */
+.sidenav-adm .sidenav-filter-input::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
 }
-/* docs/42 Phase 3: iOS Safari zooms the page into any focused field whose
-   font is under 16px, and stays zoomed. Phones, tablets and any touch screen
-   (a landscape phone is 844px wide) get 16px; the
-   desktop column keeps the denser size. */
+.sidenav-adm .sidenav-filter-input::placeholder {
+  color: var(--nav-fg-2);
+}
+/* docs/42 Phase 3: iOS Safari zooms into any focused field under 16px. */
 @media (max-width: 820px), (pointer: coarse) {
-  .sidenav-filter-input {
+  .sidenav-adm .sidenav-filter-input {
     font-size: 16px;
   }
 }
-.sidenav-filter-input:focus {
+.sidenav-adm .sidenav-filter-input:focus-visible {
   outline: 2px solid var(--sand);
-  outline-offset: 1px;
+  outline-offset: -2px;
+}
+.sidenav-adm .nv-clear {
+  position: absolute;
+  inset-inline-end: 0;
+  top: 0;
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: var(--r);
+  background: none;
+  color: var(--nav-fg-2);
+  cursor: pointer;
+}
+.sidenav-adm .nv-clear:hover {
+  color: #fff;
+}
+.sidenav-adm .nv-clear app-icon {
+  display: block;
+  width: 16px;
+  height: 16px;
 }
 
-.sidenav-grp-btn {
+/* ---- scroller: thin dark scrollbar, edge fades ---- */
+.sidenav-adm .nv-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.22) transparent;
+  scrollbar-gutter: stable;
+  --fade-top: #000;
+  --fade-bottom: #000;
+  -webkit-mask-image: linear-gradient(to bottom, var(--fade-top), #000 16px, #000 calc(100% - 16px), var(--fade-bottom));
+  mask-image: linear-gradient(to bottom, var(--fade-top), #000 16px, #000 calc(100% - 16px), var(--fade-bottom));
+}
+.sidenav-adm .nv-scroll[data-scroll-top] {
+  --fade-top: transparent;
+}
+.sidenav-adm .nv-scroll[data-scroll-bottom] {
+  --fade-bottom: transparent;
+}
+.sidenav-adm .nv-scroll::-webkit-scrollbar {
+  width: 8px;
+}
+.sidenav-adm .nv-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.sidenav-adm .nv-scroll::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.22);
+  border-radius: 8px;
+}
+.sidenav-adm .nv-scroll-in {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-block: 2px 8px;
+}
+
+/* ---- rows: one gutter, every row full width ---- */
+.sidenav-adm .sidenav-grp-btn,
+.sidenav-adm .nv-link {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   width: 100%;
-  background: none;
+  box-sizing: border-box;
+  margin: 0;
   border: 0;
-  cursor: pointer;
+  border-radius: var(--r);
+  text-align: start;
+  text-decoration: none;
+  white-space: normal;
   font: inherit;
-  font-size: 0.68rem;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  /* #8fa3a0, not #6c817e: 3.44:1 on --teal-900 failed the contrast gate. */
-  color: #8fa3a0;
-  font-family: var(--fe);
-  padding: 14px 12px 6px;
-  min-height: 40px;
+  cursor: pointer;
+  transition: background 0.18s var(--ease), color 0.18s var(--ease);
 }
-/* `:host-context`, not `html[dir=rtl] .sidenav-grp-btn`: under emulated
-   encapsulation Angular appends this component's content-attribute to
-   every compound selector in a rule, including an ancestor one — `html`
-   is never part of this (or any) component's own rendered template, so it
-   never carries that attribute, and a plain `html[dir=rtl] ...` selector
-   here would silently never match anything. `:host-context` is the
-   mechanism built for exactly this: styling based on an ancestor outside
-   the component's own tree, all the way up to <html>. */
-:host-context([dir='rtl']) .sidenav-grp-btn {
-  letter-spacing: 0;
-  text-transform: none;
-  font-family: var(--fa);
-  font-size: 0.78rem;
+.sidenav-adm .sidenav-grp-btn:focus-visible,
+.sidenav-adm .nv-link:focus-visible {
+  outline: 2px solid var(--sand);
+  outline-offset: -2px;
 }
-.sidenav-grp-btn .car {
-  width: 6px;
-  height: 6px;
-  border-right: 2px solid currentColor;
-  border-bottom: 2px solid currentColor;
-  transform: rotate(45deg);
-  margin-inline-start: auto;
-  transition: transform 0.2s var(--ease);
+
+/* Group rows are buttons, not captions. */
+.sidenav-adm .sidenav-grp-btn {
+  min-height: 44px;
+  padding: 0 10px;
+  background: none;
+  color: var(--nav-fg);
+  font-size: 0.92rem;
+  font-weight: 600;
+}
+.sidenav-adm .sidenav-grp-btn:hover {
+  background: var(--nav-hover);
+}
+.sidenav-adm .gico {
+  display: block;
+  width: 20px;
+  height: 20px;
   flex: none;
+  color: var(--nav-fg-2);
 }
-.sidenav-grp-btn[aria-expanded='true'] .car {
-  transform: rotate(225deg);
+.sidenav-adm .gl,
+.sidenav-adm .nl {
+  flex: 1;
+  min-width: 0;
+}
+.sidenav-adm .car {
+  width: 8px;
+  height: 8px;
+  flex: none;
+  margin-inline: 4px 6px;
+  border-right: 2px solid var(--nav-fg-2);
+  border-bottom: 2px solid var(--nav-fg-2);
+  transform: translateY(-2px) rotate(45deg);
+  transition: transform 0.18s var(--ease);
+}
+.sidenav-adm .sidenav-grp-btn[aria-expanded='true'] .car {
+  transform: translateY(2px) rotate(225deg);
+}
+
+/* An open group is one tinted block: header and items. */
+.sidenav-adm .nv-grp {
+  border-radius: var(--r);
+  transition: background 0.18s var(--ease);
+}
+.sidenav-adm .nv-grp.open {
+  background: var(--nav-open);
+}
+
+/* Items: indented, tied to their header by a rail on the inline-start side. */
+.sidenav-adm .nv-items {
+  display: grid;
+  grid-template-rows: 1fr;
+  transition: grid-template-rows 0.18s var(--ease), visibility 0s;
+}
+.sidenav-adm .nv-items.shut {
+  grid-template-rows: 0fr;
+  visibility: hidden;
+  transition: grid-template-rows 0.18s var(--ease), visibility 0s 0.18s;
+}
+.sidenav-adm .nv-items-in {
+  min-height: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-inline-start: 19px;
+  padding: 2px 0 6px;
+}
+.sidenav-adm .nv-items-in .nv-link {
+  position: relative;
+  padding-inline-start: 14px;
+  border-start-start-radius: 0;
+  border-end-start-radius: 0;
+}
+.sidenav-adm .nv-items-in .nv-link::before {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  width: 2px;
+  background: var(--nav-rail);
+}
+
+.sidenav-adm .nv-link {
+  min-height: 40px;
+  padding: 0 10px;
+  background: none;
+  color: var(--nav-fg);
+  font-size: 0.9rem;
+  justify-content: flex-start;
+}
+@media (max-width: 999.98px), (pointer: coarse) {
+  .sidenav-adm .nv-link {
+    min-height: 44px;
+  }
+}
+/* The public `.sidenav a:hover` nudges links sideways; not here (D2-1). */
+.sidenav-adm .nv-link:hover {
+  background: var(--nav-hover);
+  color: #fff;
+  transform: none;
+}
+.sidenav-adm .nv-link .ico {
+  display: block;
+  width: 18px;
+  height: 18px;
+  flex: none;
+  color: var(--nav-fg-2);
+}
+.sidenav-adm .nv-link .n {
+  flex: none;
+  margin-inline-start: auto;
+  font-family: var(--fm);
+  font-size: 0.76rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--nav-fg-2);
+  opacity: 1;
+}
+
+/* Active: tinted row, sand text, and a 3px sand bar in place of the rail. */
+.sidenav-adm .nv-link.on {
+  position: relative;
+  background: var(--nav-active-bg);
+  color: var(--nav-active-fg);
+  font-weight: 600;
+  box-shadow: none;
+}
+.sidenav-adm .nv-link.on .ico {
+  color: var(--nav-active-fg);
+}
+.sidenav-adm .nv-link.on::before {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  width: 3px;
+  background: var(--sand);
+}
+
+/* ---- search results ---- */
+.sidenav-adm mark {
+  background: none;
+  color: var(--nav-active-fg);
+  font-weight: 700;
+}
+.sidenav-adm .nv-empty {
+  margin: 0;
+  padding: 14px 10px;
+  color: var(--nav-fg-2);
+  font-size: 0.9rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sidenav-adm .nv-items,
+  .sidenav-adm .nv-items.shut,
+  .sidenav-adm .car,
+  .sidenav-adm .nv-grp,
+  .sidenav-adm .sidenav-grp-btn,
+  .sidenav-adm .nv-link {
+    transition: none;
+  }
 }

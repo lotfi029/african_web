@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
-import { SideNavComponent, sectionsFrom, type SideNavEntry } from './side-nav.component';
+import { SideNavComponent, sectionsFrom, splitMatch, type SideNavEntry } from './side-nav.component';
 
 // C2 (docs/39 P2 item 9): collapsible groups + a filter box, opt-in so the
 // public library/governance pages (both flags false) render the untouched
@@ -10,7 +10,7 @@ import { SideNavComponent, sectionsFrom, type SideNavEntry } from './side-nav.co
 
 function entries(): SideNavEntry[] {
   return [
-    { routerLink: ['/admin', 'hero'], label: 'Hero', group: 'Home', groupKey: 'home' },
+    { routerLink: ['/admin', 'hero'], label: 'Hero', group: 'Home', groupKey: 'home', groupIcon: 'home' },
     { routerLink: ['/admin', 'stats'], label: 'Stats' },
     { routerLink: ['/admin', 'library', 'audios'], label: 'Audio', group: 'Library', groupKey: 'library' },
     { routerLink: ['/admin', 'library', 'videos'], label: 'Video' },
@@ -190,5 +190,106 @@ describe('SideNavComponent', () => {
     fixture.componentInstance.filterQuery.set('');
 
     expect(fixture.componentInstance.isOpen('home')).toBe(false);
+  });
+
+  // Doc 46 D3: the redesign's markup and search behaviour.
+  describe('doc 46 redesign', () => {
+    it('group rows are buttons with an icon, aria-expanded and aria-controls pointing at their item list', async () => {
+      await TestBed.inject(Router).navigateByUrl('/admin/library/audios');
+      const fixture = setup();
+      await fixture.whenStable();
+      fixture.detectChanges();
+      const el: HTMLElement = fixture.nativeElement;
+      const [home, library] = [...el.querySelectorAll<HTMLButtonElement>('.sidenav-grp-btn')];
+      expect(home.getAttribute('aria-expanded')).toBe('false');
+      expect(library.getAttribute('aria-expanded')).toBe('true');
+      expect(home.querySelector('app-icon.gico')).not.toBeNull();
+      const list = el.querySelector('#' + home.getAttribute('aria-controls'));
+      expect(list).not.toBeNull();
+      expect(list!.classList.contains('shut')).toBe(true);
+      expect(list!.hasAttribute('inert')).toBe(true);
+    });
+
+    it('marks the active item with aria-current="page"', async () => {
+      await TestBed.inject(Router).navigateByUrl('/admin/library/audios');
+      const fixture = setup();
+      await fixture.whenStable();
+      fixture.detectChanges();
+      const current = [...fixture.nativeElement.querySelectorAll('a[aria-current="page"]')] as HTMLElement[];
+      expect(current.map((a) => a.textContent!.trim())).toEqual(['Audio']);
+    });
+
+    it('an overview link that prefixes every other screen is only active on its own page', async () => {
+      await TestBed.inject(Router).navigateByUrl('/admin/hero');
+      const fixture = TestBed.createComponent(SideNavComponent);
+      fixture.componentRef.setInput('entries', [{ routerLink: ['/admin'], label: 'Overview' }, ...entries()]);
+      fixture.componentRef.setInput('collapsible', true);
+      fixture.detectChanges();
+      await fixture.whenStable();
+      fixture.detectChanges();
+      const current = [...fixture.nativeElement.querySelectorAll('a.on')] as HTMLElement[];
+      expect(current.map((a) => a.textContent!.trim())).toEqual(['Hero']);
+    });
+
+    it('filtering with no match shows the empty state, and the clear button empties the box', () => {
+      const fixture = setup();
+      fixture.componentInstance.filterQuery.set('zzz');
+      fixture.detectChanges();
+      const el: HTMLElement = fixture.nativeElement;
+      expect(el.querySelector('.nv-empty')?.textContent?.trim()).toBeTruthy();
+      el.querySelector<HTMLButtonElement>('.nv-clear')!.click();
+      fixture.detectChanges();
+      expect(fixture.componentInstance.filterQuery()).toBe('');
+      expect(el.querySelector('.nv-empty')).toBeNull();
+      expect(el.querySelector('.nv-clear')).toBeNull();
+    });
+
+    it('highlights the matched part of a label', () => {
+      const fixture = setup();
+      fixture.componentInstance.filterQuery.set('aud');
+      fixture.detectChanges();
+      expect(fixture.nativeElement.querySelector('mark')?.textContent).toBe('Aud');
+      expect(splitMatch('Audio audit', 'aud')).toEqual([
+        { text: 'Aud', hit: true },
+        { text: 'io ', hit: false },
+        { text: 'aud', hit: true },
+        { text: 'it', hit: false },
+      ]);
+    });
+
+    it('Esc clears the search without closing the drawer, and passes through once it is empty', () => {
+      const fixture = setup();
+      const input: HTMLInputElement = fixture.nativeElement.querySelector('.sidenav-filter-input');
+      let reachedDocument = 0;
+      const onDoc = () => reachedDocument++;
+      document.addEventListener('keydown', onDoc);
+      try {
+        fixture.componentInstance.filterQuery.set('aud');
+        fixture.detectChanges();
+        input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+        expect(fixture.componentInstance.filterQuery()).toBe('');
+        expect(reachedDocument).toBe(0);
+        input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+        expect(reachedDocument).toBe(1);
+      } finally {
+        document.removeEventListener('keydown', onDoc);
+      }
+    });
+
+    it('"/" focuses the search unless you are typing in a field', () => {
+      const fixture = setup();
+      const input: HTMLInputElement = fixture.nativeElement.querySelector('.sidenav-filter-input');
+      // jsdom has no layout; pretend the box is on screen.
+      input.getClientRects = () => [{}] as unknown as DOMRectList;
+      document.body.dispatchEvent(new KeyboardEvent('keydown', { key: '/', bubbles: true }));
+      expect(document.activeElement).toBe(input);
+
+      const other = document.createElement('textarea');
+      document.body.appendChild(other);
+      other.focus();
+      other.dispatchEvent(new KeyboardEvent('keydown', { key: '/', bubbles: true }));
+      expect(document.activeElement).toBe(other);
+      other.remove();
+    });
   });
 });
