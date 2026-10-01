@@ -1,23 +1,21 @@
 /*
- * Doc 46 D — the admin side nav (drawer below 1000px, column from 1000px).
- * Everything here is under `.sidenav-adm`, which only renders when
- * `collapsible`/`filterable` are set (admin-shell.component.ts). The public
- * library/governance side navs use the @else branch and the global
- * components.css `.sidenav` rules, untouched.
+ * Doc 46 D / doc 50 §8 — the admin side nav (drawer below 1000px, a 72px
+ * rail from 1000 to 1279px, a column from 1280px). Everything here is under
+ * `.sidenav-adm`, which only renders when `collapsible`/`filterable` are set
+ * (admin-shell.component.ts). The public library/governance side navs use
+ * the @else branch and the global components.css `.sidenav` rules, untouched.
  *
- * The panel stays --teal-900 in both themes (docs/42 Phase 4), so these are
- * fixed colours, not theme tokens.
+ * Theme tokens, light and dark (doc 50 §8.3): labels --text-2, muted
+ * --muted, active --accent on --accent-bg — each ≥4.5:1 in both themes
+ * (scripts/responsive-check.mjs measures them).
  */
 .sidenav-adm {
-  --nav-fg: #e4ecea;
-  --nav-fg-2: #a9bab7; /* ≥4.5:1 on --teal-900 */
-  --nav-hover: rgba(255, 255, 255, 0.06);
-  --nav-open: rgba(255, 255, 255, 0.04);
-  --nav-active-bg: rgba(186, 168, 126, 0.16);
-  /* A lighter sand than --sand (#baa87e), which is 4.06:1 on the active row's
-     tint; this is 5.4:1 there. The 3px bar keeps the brand sand. */
-  --nav-active-fg: #d2c39c;
-  --nav-rail: rgba(255, 255, 255, 0.12);
+  --nav-fg: var(--text-2);
+  --nav-fg-2: var(--muted);
+  --nav-hover: var(--line-2);
+  --nav-active-bg: var(--accent-bg);
+  --nav-active-fg: var(--accent);
+  --nav-rail: var(--line);
 
   /* Undo the public `.sidenav` (sticky, align-self:start shrink-wraps the
      width, and a chip row below 900px). */
@@ -55,10 +53,10 @@
   box-sizing: border-box;
   font: inherit;
   font-size: 0.88rem;
-  background: rgba(255, 255, 255, 0.07);
-  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: var(--surface-2);
+  border: 1px solid var(--line);
   border-radius: var(--r);
-  color: #fff;
+  color: var(--text);
   min-height: 40px;
   padding-block: 8px;
   padding-inline: 36px 40px;
@@ -78,7 +76,7 @@
   }
 }
 .sidenav-adm .sidenav-filter-input:focus-visible {
-  outline: 2px solid var(--sand);
+  outline: 2px solid var(--accent);
   outline-offset: -2px;
 }
 .sidenav-adm .nv-clear {
@@ -96,7 +94,7 @@
   cursor: pointer;
 }
 .sidenav-adm .nv-clear:hover {
-  color: #fff;
+  color: var(--heading);
 }
 .sidenav-adm .nv-clear app-icon {
   display: block;
@@ -104,14 +102,14 @@
   height: 16px;
 }
 
-/* ---- scroller: thin dark scrollbar, edge fades ---- */
+/* ---- scroller: the only part of the sidebar that scrolls (≥1000px) ---- */
 .sidenav-adm .nv-scroll {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
-  scrollbar-color: rgba(255, 255, 255, 0.22) transparent;
+  scrollbar-color: var(--line) transparent;
   scrollbar-gutter: stable;
   --fade-top: #000;
   --fade-bottom: #000;
@@ -131,7 +129,7 @@
   background: transparent;
 }
 .sidenav-adm .nv-scroll::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.22);
+  background: var(--line);
   border-radius: 8px;
 }
 .sidenav-adm .nv-scroll-in {
@@ -161,26 +159,29 @@
 }
 .sidenav-adm .sidenav-grp-btn:focus-visible,
 .sidenav-adm .nv-link:focus-visible {
-  outline: 2px solid var(--sand);
+  outline: 2px solid var(--accent);
   outline-offset: -2px;
 }
 
-/* Group rows are buttons, not captions. */
+/* Group headings: small muted text — still the buttons that open/close. */
 .sidenav-adm .sidenav-grp-btn {
-  min-height: 44px;
-  padding: 0 10px;
+  min-height: 40px;
+  padding: 0 12px;
   background: none;
-  color: var(--nav-fg);
-  font-size: 0.92rem;
+  color: var(--nav-fg-2);
+  font-size: 0.8rem;
   font-weight: 600;
+}
+.sidenav-adm .sidenav-grp-btn:hover {
+  color: var(--heading);
 }
 .sidenav-adm .sidenav-grp-btn:hover {
   background: var(--nav-hover);
 }
 .sidenav-adm .gico {
   display: block;
-  width: 20px;
-  height: 20px;
+  width: 16px;
+  height: 16px;
   flex: none;
   color: var(--nav-fg-2);
 }
@@ -203,16 +204,9 @@
   transform: translateY(2px) rotate(225deg);
 }
 
-/* An open group is one tinted block: header and items. */
-.sidenav-adm .nv-grp {
-  border-radius: var(--r);
-  transition: background 0.18s var(--ease);
-}
-.sidenav-adm .nv-grp.open {
-  background: var(--nav-open);
-}
-
-/* Items: indented, tied to their header by a rail on the inline-start side. */
+/* Items: tied to their heading by a hairline on the inline-start side.
+ * A closed group is `visibility:hidden` — out of the tab order and the a11y
+ * tree (no `inert`: the rail below shows every group's items). */
 .sidenav-adm .nv-items {
   display: grid;
   grid-template-rows: 1fr;
@@ -234,7 +228,6 @@
 }
 .sidenav-adm .nv-items-in .nv-link {
   position: relative;
-  padding-inline-start: 14px;
   border-start-start-radius: 0;
   border-end-start-radius: 0;
 }
@@ -249,7 +242,7 @@
 
 .sidenav-adm .nv-link {
   min-height: 40px;
-  padding: 0 10px;
+  padding: 0 12px;
   background: none;
   color: var(--nav-fg);
   font-size: 0.9rem;
@@ -263,27 +256,36 @@
 /* The public `.sidenav a:hover` nudges links sideways; not here (D2-1). */
 .sidenav-adm .nv-link:hover {
   background: var(--nav-hover);
-  color: #fff;
+  color: var(--heading);
   transform: none;
 }
 .sidenav-adm .nv-link .ico {
   display: block;
-  width: 18px;
-  height: 18px;
+  width: 20px;
+  height: 20px;
   flex: none;
   color: var(--nav-fg-2);
 }
+/* Counts: a pill at the inline-end. */
 .sidenav-adm .nv-link .n {
   flex: none;
   margin-inline-start: auto;
+  min-width: 24px;
+  box-sizing: border-box;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  text-align: center;
   font-family: var(--fm);
-  font-size: 0.76rem;
+  font-size: 0.74rem;
+  line-height: 1.5;
   font-variant-numeric: tabular-nums;
   color: var(--nav-fg-2);
   opacity: 1;
 }
 
-/* Active: tinted row, sand text, and a 3px sand bar in place of the rail. */
+/* Active: tinted row, accent text, and a 3px accent bar in place of the hairline. */
 .sidenav-adm .nv-link.on {
   position: relative;
   background: var(--nav-active-bg);
@@ -300,7 +302,7 @@
   inset-block: 0;
   inset-inline-start: 0;
   width: 3px;
-  background: var(--sand);
+  background: var(--nav-active-fg);
 }
 
 /* ---- search results ---- */
@@ -320,9 +322,61 @@
   .sidenav-adm .nv-items,
   .sidenav-adm .nv-items.shut,
   .sidenav-adm .car,
-  .sidenav-adm .nv-grp,
   .sidenav-adm .sidenav-grp-btn,
   .sidenav-adm .nv-link {
     transition: none;
+  }
+}
+
+/* Below 1000px the drawer scrolls as one column (admin-shell.component.css),
+ * so the list just takes its natural height there. */
+@media (max-width: 999.98px) {
+  .sidenav-adm .nv-scroll {
+    flex: none;
+    overflow: visible;
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+}
+
+/* ---- the 72px rail (doc 50 §8.2): icons only ----
+ * A container query on the sidebar's width (`container: adm-side` in
+ * admin-shell.component.css), so the 1000–1279px rail (CSS media only) and
+ * the ≥1280px chosen rail share one set of rules. Every link keeps its
+ * aria-label; the shell shows it as a tooltip on hover/keyboard focus.
+ * Groups become thin separators with every item showing (nothing can be
+ * collapsed out of reach in a rail); the search is hidden. */
+@container adm-side (max-width: 120px) {
+  .sidenav-adm .sidenav-filter,
+  .sidenav-adm .nv-grp > .sidenav-grp-btn,
+  .sidenav-adm .nl,
+  .sidenav-adm .nv-link .n {
+    display: none;
+  }
+  .sidenav-adm .nv-scroll {
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+  .sidenav-adm .nv-grp {
+    margin-top: 6px;
+    padding-top: 6px;
+    border-top: 1px solid var(--nav-rail);
+  }
+  .sidenav-adm .nv-items.shut {
+    grid-template-rows: 1fr;
+    visibility: visible;
+  }
+  .sidenav-adm .nv-items-in {
+    margin: 0;
+    padding: 0;
+  }
+  .sidenav-adm .nv-link,
+  .sidenav-adm .nv-items-in .nv-link {
+    justify-content: center;
+    padding: 0;
+    border-radius: var(--r);
+  }
+  .sidenav-adm .nv-items-in .nv-link:not(.on)::before {
+    display: none;
   }
 }
