@@ -17,8 +17,8 @@ export const T = {
     nav: { home: 'الرئيسية', donate: 'تبرع', library: 'المكتبة', governance: 'الحوكمة', about: 'من نحن', contact: 'تواصل معنا', gate: 'اختر لغتك', beneficiaries: 'المستفيدون', admin: 'لوحة التحكم', menu: 'القائمة', skip: 'تخطَّ إلى المحتوى', store: 'المتجر', news: 'الأخبار' },
     store: { title: 'المتجر', emptyT: 'المتجر قيد الإعداد', emptyP: 'سيتوفر قريبًا', backHome: 'العودة إلى الرئيسية' },
     lib: { audios: 'الصوتيات', videos: 'المرئيات', podcasts: 'البودكاست', images: 'الصور' },
-    gov: { 'assembly-members': 'أعضاء الجمعية العمومية', licensing: 'التراخيص', 'board-members': 'أعضاء مجلس الإدارة', 'assembly-meetings': 'اجتماعات الجمعية العمومية', 'board-meetings': 'اجتماعات مجلس الإدارة', plans: 'الخطط التشغيلية', reports: 'التقارير السنوية', policies: 'اللوائح والسياسات', governance: 'حوكمة' },
-    govGroups: { members: 'الأعضاء', meetings: 'الاجتماعات', docs: 'الوثائق', gov: 'الحوكمة' },
+    gov: { 'assembly-members': 'أعضاء الجمعية العمومية', licensing: 'التراخيص', 'board-members': 'أعضاء مجلس الإدارة', 'assembly-meetings': 'اجتماعات الجمعية العمومية', 'board-meetings': 'اجتماعات مجلس الإدارة', plans: 'الخطة التشغيلية', reports: 'التقارير السنوية', policies: 'السياسات', governance: 'حوكمة', 'general-assembly': 'الجمعية العمومية', 'strategic-plans': 'الخطة الاستراتيجية', 'financial-reports': 'التقارير المالية', regulations: 'اللوائح', committees: 'اللجان' },
+    govGroups: { members: 'الأعضاء', meetings: 'الاجتماعات', docs: 'الوثائق', gov: 'الحوكمة', bodies: 'الهيئات' },
     // Doc 46 F: licensing, contact and donate pages.
     lic: {
       title: 'التراخيص', lede: 'تراخيص الجمعية الرسمية ووثائقها، ورقم الترخيص المعتمد.', primaryEyebrow: 'الترخيص الأساسي', numberSr: 'رقم الترخيص:', issuer: 'جهة الإصدار', issued: 'تاريخ الإصدار', expires: 'تاريخ الانتهاء',
@@ -54,6 +54,8 @@ export const T = {
       noMembers: 'لم تتم إضافة أعضاء بعد.', noMeetings: 'لا توجد اجتماعات منشورة بعد.', noPlans: 'لم تتم إضافة خطط تشغيلية بعد.', noReports: 'لم تتم إضافة تقارير سنوية بعد.', noDocs: 'لا توجد وثائق منشورة بعد.', noArticles: 'لا توجد مقالات حالياً — سيتم إضافة محتوى جديد قريباً.',
       attend: 'الحضور', quorum: 'النصاب', decisions: 'القرارات', minutes: 'محضر الاجتماع', meetingNo: 'الاجتماع رقم', upcoming: 'قادم', docsT: 'الوثائق والملفات', articlesT: 'المقالات', licNo: 'رقم الترخيص', dlPdf: 'تحميل PDF', year: 'السنة',
       pendingNote: 'بعض الوثائق قيد الإضافة — ستتوفر ملفاتها قريباً.',
+      // Doc 52 §1.4: the assembly hub page; §1.5: by-year grouping.
+      viewAll: 'عرض الكل', latestMeetings: 'أحدث الاجتماعات', membersT: 'الأعضاء', soon: 'قريباً', hubError: 'تعذر تحميل الصفحة.', noYear: 'بدون سنة',
     },
     gatePage: { pick: 'اختر لغتك', go: 'ادخل', visit: 'زيارة الموقع', library: 'افتح مكتبتها' },
     prod: { price: 'قيمة المساهمة', flex: 'مبلغ حر', sar: 'ر.س' },
@@ -84,7 +86,12 @@ export const T = {
         donateAr: 'طريقة التبرع (عربي)', donateEn: 'طريقة التبرع (English)', donateT: 'طريقة التبرع', managed: 'يُدار من التراخيص', managedLink: 'تعديل من التراخيص',
         type: 'النوع', allTypes: 'كل الأنواع', complaint: 'شكوى',
       },
-      menu: { overview: 'نظرة عامة', licences: 'التراخيص', hero: 'الترويسة والفيديو', stats: 'أرقام وإحصائيات', news: 'آخر الأخبار', beneficiaries: 'المستفيدون', products: 'منتجاتنا', about: 'من نحن', features: 'مميزات الجمعية', partners: 'شركاء النجاح', contact: 'تواصل معنا', audios: 'الصوتيات', videos: 'المرئيات', podcasts: 'البودكاست', images: 'الصور', members: 'الأعضاء', meetings: 'الاجتماعات', plans: 'الخطط التشغيلية', reports: 'التقارير السنوية', govdocs: 'وثائق الحوكمة', gate: 'اختر لغتك', media: 'مكتبة الملفات', submissions: 'الرسائل والتبرعات', settings: 'الإعدادات', audit: 'سجل التغييرات', editors: 'المستخدمون', mailSettings: 'إعدادات البريد', mailTemplates: 'قوالب البريد', mailLog: 'سجل البريد', sessions: 'الجلسات', cache: 'الذاكرة المؤقتة' },
+      // Doc 52 §1.6: the General Assembly hub screen.
+      d52: {
+        hubP: 'صفحة الجمعية العمومية: المقدمة وصورة الغلاف والوصف. الأعضاء والاجتماعات تُدار من شاشاتها.', fIntroAr: 'المقدمة (عربي)', fIntroEn: 'المقدمة (English)', fCover: 'صورة الغلاف', fDescAr: 'الوصف المختصر (عربي)', fDescEn: 'الوصف المختصر (English)',
+        manageMembers: 'إدارة الأعضاء', manageMeetings: 'إدارة الاجتماعات', unpublishedHint: 'الصفحة غير منشورة — انشرها أولاً لفتحها.', notFound: 'لم يُعثر على الجمعية العمومية.', showAllBodies: 'عرض كل الهيئات', grpBasic: 'أساسي', grpPage: 'الصفحة',
+      },
+      menu: { overview: 'نظرة عامة', licences: 'التراخيص', hero: 'الترويسة والفيديو', stats: 'أرقام وإحصائيات', news: 'آخر الأخبار', beneficiaries: 'المستفيدون', products: 'منتجاتنا', about: 'من نحن', features: 'مميزات الجمعية', partners: 'شركاء النجاح', contact: 'تواصل معنا', audios: 'الصوتيات', videos: 'المرئيات', podcasts: 'البودكاست', images: 'الصور', members: 'الأعضاء', meetings: 'الاجتماعات', plans: 'الخطة التشغيلية', reports: 'التقارير السنوية', govdocs: 'حوكمة', allDocs: 'كل الوثائق', assembly: 'الجمعية العمومية', strategicPlans: 'الخطة الاستراتيجية', financialReports: 'التقارير المالية', policies: 'السياسات', regulations: 'اللوائح', committees: 'اللجان', gate: 'اختر لغتك', media: 'مكتبة الملفات', submissions: 'الرسائل والتبرعات', settings: 'الإعدادات', audit: 'سجل التغييرات', editors: 'المستخدمون', mailSettings: 'إعدادات البريد', mailTemplates: 'قوالب البريد', mailLog: 'سجل البريد', sessions: 'الجلسات', cache: 'الذاكرة المؤقتة' },
       add: 'إضافة', save: 'حفظ', cancel: 'إلغاء', edit: 'تعديل', del: 'حذف', pub: 'منشور', draft: 'مسودة', preview: 'معاينة الموقع', open: 'فتح الصفحة',
       saved: 'تم الحفظ — التغيير ظاهر في الموقع الآن.', deleted: 'تم الحذف.',
       pubDone: 'نُشر', unpubDone: 'أُعيد إلى المسودة', undo: 'تراجع',
@@ -138,8 +145,8 @@ export const T = {
     nav: { home: 'Home', donate: 'Donate', library: 'Library', governance: 'Governance', about: 'About us', contact: 'Contact', gate: 'Choose your language', beneficiaries: 'Beneficiaries', admin: 'Admin', menu: 'Menu', skip: 'Skip to content', store: 'Store', news: 'News' },
     store: { title: 'Store', emptyT: 'The store is being prepared', emptyP: 'Coming soon', backHome: 'Back to home' },
     lib: { audios: 'Audio', videos: 'Video', podcasts: 'Podcast', images: 'Photos' },
-    gov: { 'assembly-members': 'General assembly members', licensing: 'Licences', 'board-members': 'Board members', 'assembly-meetings': 'General assembly meetings', 'board-meetings': 'Board meetings', plans: 'Operational plans', reports: 'Annual reports', policies: 'Regulations & policies', governance: 'Governance' },
-    govGroups: { members: 'Members', meetings: 'Meetings', docs: 'Documents', gov: 'Governance' },
+    gov: { 'assembly-members': 'General assembly members', licensing: 'Licences', 'board-members': 'Board members', 'assembly-meetings': 'General assembly meetings', 'board-meetings': 'Board meetings', plans: 'Operating plan', reports: 'Annual reports', policies: 'Policies', governance: 'Governance', 'general-assembly': 'General assembly', 'strategic-plans': 'Strategic plan', 'financial-reports': 'Financial reports', regulations: 'Regulations', committees: 'Committees' },
+    govGroups: { members: 'Members', meetings: 'Meetings', docs: 'Documents', gov: 'Governance', bodies: 'Governing bodies' },
     // Doc 46 F: licensing, contact and donate pages.
     lic: {
       title: 'Licences', lede: "The association's official licences and their documents, and its registered licence number.", primaryEyebrow: 'Primary licence', numberSr: 'Licence number:', issuer: 'Issued by', issued: 'Issued on', expires: 'Expires on',
@@ -175,6 +182,8 @@ export const T = {
       noMembers: 'No members added yet.', noMeetings: 'No meetings published yet.', noPlans: 'No operational plans added yet.', noReports: 'No annual reports added yet.', noDocs: 'No published documents yet.', noArticles: 'No articles currently — new content will be added soon.',
       attend: 'Attendance', quorum: 'Quorum', decisions: 'Resolutions', minutes: 'Meeting minutes', meetingNo: 'Meeting no.', upcoming: 'Upcoming', docsT: 'Documents & files', articlesT: 'Articles', licNo: 'Licence no.', dlPdf: 'Download PDF', year: 'Year',
       pendingNote: 'Some documents are still being added — their files will be available soon.',
+      // Doc 52 §1.4: the assembly hub page; §1.5: by-year grouping.
+      viewAll: 'View all', latestMeetings: 'Latest meetings', membersT: 'Members', soon: 'Coming soon', hubError: 'The page could not be loaded.', noYear: 'No year',
     },
     gatePage: { pick: 'Choose your language', go: 'Enter', visit: 'Visit site', library: 'Open its library' },
     prod: { price: 'Contribution', flex: 'Any amount', sar: 'SAR' },
@@ -205,7 +214,12 @@ export const T = {
         donateAr: 'How to donate (Arabic)', donateEn: 'How to donate (English)', donateT: 'How to donate', managed: 'Managed by the licences', managedLink: 'Edit in Licences',
         type: 'Type', allTypes: 'All types', complaint: 'Complaint',
       },
-      menu: { overview: 'Overview', licences: 'Licences', hero: 'Hero & video', stats: 'Numbers & statistics', news: 'Latest news', beneficiaries: 'Beneficiaries', products: 'Our products', about: 'About us', features: 'Association features', partners: 'Success partners', contact: 'Contact us', audios: 'Audio', videos: 'Video', podcasts: 'Podcast', images: 'Photos', members: 'Members', meetings: 'Meetings', plans: 'Operational plans', reports: 'Annual reports', govdocs: 'Governance documents', gate: 'Choose your language', media: 'File library', submissions: 'Messages & donations', settings: 'Settings', audit: 'Audit log', editors: 'Users', mailSettings: 'Mail settings', mailTemplates: 'Mail templates', mailLog: 'Mail log', sessions: 'Sessions', cache: 'Cache' },
+      // Doc 52 §1.6: the General Assembly hub screen.
+      d52: {
+        hubP: 'The General Assembly page: intro, cover image and summary. Members and meetings are managed on their own screens.', fIntroAr: 'Intro (Arabic)', fIntroEn: 'Intro (English)', fCover: 'Cover image', fDescAr: 'Summary (Arabic)', fDescEn: 'Summary (English)',
+        manageMembers: 'Manage members', manageMeetings: 'Manage meetings', unpublishedHint: 'The page is unpublished — publish it first to open it.', notFound: 'The General Assembly was not found.', showAllBodies: 'Show all bodies', grpBasic: 'Basic', grpPage: 'Page',
+      },
+      menu: { overview: 'Overview', licences: 'Licences', hero: 'Hero & video', stats: 'Numbers & statistics', news: 'Latest news', beneficiaries: 'Beneficiaries', products: 'Our products', about: 'About us', features: 'Association features', partners: 'Success partners', contact: 'Contact us', audios: 'Audio', videos: 'Video', podcasts: 'Podcast', images: 'Photos', members: 'Members', meetings: 'Meetings', plans: 'Operating plan', reports: 'Annual reports', govdocs: 'Governance', allDocs: 'All documents', assembly: 'General assembly', strategicPlans: 'Strategic plan', financialReports: 'Financial reports', policies: 'Policies', regulations: 'Regulations', committees: 'Committees', gate: 'Choose your language', media: 'File library', submissions: 'Messages & donations', settings: 'Settings', audit: 'Audit log', editors: 'Users', mailSettings: 'Mail settings', mailTemplates: 'Mail templates', mailLog: 'Mail log', sessions: 'Sessions', cache: 'Cache' },
       add: 'Add', save: 'Save', cancel: 'Cancel', edit: 'Edit', del: 'Delete', pub: 'Published', draft: 'Draft', preview: 'Preview site', open: 'Open page',
       saved: 'Saved — the change is live on the site.', deleted: 'Deleted.',
       pubDone: 'Published', unpubDone: 'Reverted to draft', undo: 'Undo',

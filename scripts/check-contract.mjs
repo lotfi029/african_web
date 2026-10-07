@@ -96,7 +96,13 @@ const NEWS_NEIGHBOUR_KEYS = ['slug', 'title'];
 const HOME_GOVERNANCE_KEYS = ['documents', 'members', 'meetings'];
 const HOME_GOVERNANCE_DOCUMENTS_KEYS = ['total', 'byCategory'];
 const HOME_FEATURES_KEYS = ['donations'];
-const GOV_DOC_CATEGORY_SLUGS = ['plans', 'reports', 'policies', 'governance'];
+// Doc 51 §1.1 (API PR E, migration 014): the eight document pages.
+const GOV_DOC_CATEGORY_SLUGS = ['plans', 'strategic-plans', 'financial-reports', 'reports', 'policies', 'regulations', 'committees', 'governance'];
+// Doc 51 §1.3: GET /governance/bodies/:slug (the hub) and GET /governance/categories.
+const BODY_HUB_KEYS = ['body', 'counts', 'members', 'meetings'];
+const BODY_HUB_BODY_KEYS = [...GOVERNANCE_BODY_KEYS, 'intro', 'coverAsset'];
+const BODY_HUB_COUNTS_KEYS = ['members', 'meetings'];
+const GOV_DOC_CATEGORY_ITEM_KEYS = ['slug', 'name', 'layout', 'count'];
 const PAGINATED_KEYS = ['data', 'total', 'page', 'limit'];
 // Additive siblings shared by all three governance list routes (plan
 // C0/C7) — not a `{data,...}` rewrap like PAGINATED_KEYS above, so it's
@@ -394,6 +400,41 @@ async function main() {
     }
     const detail = await getJson(`/governance/meetings/${firstMeetingId}`);
     assertKeys(detail, MEETING_DETAIL_KEYS, 'GET /governance/meetings/:id (MeetingDetailResponse)');
+  });
+
+  await group('GET /governance/bodies/assembly (BodyHubResponse, doc 51 E)', async () => {
+    const hub = await getJson('/governance/bodies/assembly');
+    assertKeys(hub, BODY_HUB_KEYS, 'GET /governance/bodies/assembly');
+    warnExtraKeys(hub, BODY_HUB_KEYS, 'GET /governance/bodies/assembly');
+    assertKeys(hub.body, BODY_HUB_BODY_KEYS, '...body (GovernanceBodyDetail)');
+    assertKeys(hub.counts, BODY_HUB_COUNTS_KEYS, '...counts');
+    assertType(hub.counts, 'members', 'number', '...counts');
+    assertType(hub.counts, 'meetings', 'number', '...counts');
+    if (hub.members?.[0]) assertKeys(hub.members[0], BODY_MEMBER_KEYS, '...members[0] (BodyMember)');
+    if (hub.meetings?.[0]) assertKeys(hub.meetings[0], MEETING_LIST_ITEM_KEYS, '...meetings[0] (MeetingListItem)');
+    const missing = await getJsonAllowingStatus('/governance/bodies/no-such-body', [404]);
+    assertEquals(missing.status, 404, 'GET /governance/bodies/:unknown status');
+  });
+
+  await group('GET /governance/categories (doc 51 E)', async () => {
+    const cats = await getJson('/governance/categories');
+    if (!Array.isArray(cats)) {
+      console.error('✗ GET /governance/categories: expected an array');
+      failures++;
+      return;
+    }
+    if (cats[0]) {
+      assertKeys(cats[0], GOV_DOC_CATEGORY_ITEM_KEYS, '...[0] (GovDocCategoryItem)');
+      warnExtraKeys(cats[0], GOV_DOC_CATEGORY_ITEM_KEYS, '...[0] (GovDocCategoryItem)');
+    }
+    const slugs = cats.map((c) => c.slug);
+    const missingSlugs = GOV_DOC_CATEGORY_SLUGS.filter((s) => !slugs.includes(s));
+    if (missingSlugs.length) {
+      console.error(`✗ GET /governance/categories: missing ${missingSlugs.join(', ')}`);
+      failures++;
+    } else {
+      console.log('✓ GET /governance/categories lists every document page');
+    }
   });
 
   for (const slug of GOV_DOC_CATEGORY_SLUGS) {

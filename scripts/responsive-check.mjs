@@ -103,6 +103,13 @@ const PUBLIC_ROUTES = [
   '/ar/governance/reports',
   '/ar/governance/policies',
   '/ar/governance/governance',
+  // Doc 52 §1.4–1.5: the assembly hub and the four new document pages.
+  '/ar/governance/general-assembly',
+  '/en/governance/general-assembly',
+  '/ar/governance/strategic-plans',
+  '/ar/governance/financial-reports',
+  '/ar/governance/regulations',
+  '/ar/governance/committees',
   '/ar/gate',
   '/en/gate',
   // docs/42 Phase 5: the Beneficiaries list in both languages (a post page is
@@ -216,9 +223,12 @@ const ADMIN_ROUTES = [
   '/admin/library/images',
   '/admin/governance/members',
   '/admin/governance/meetings',
-  '/admin/governance/plans',
-  '/admin/governance/reports',
-  '/admin/governance/govdocs',
+  // Doc 52 §1.6: the assembly screen, one document screen per category
+  // (two shown: a by_year and a by_order one) and the all-documents screen.
+  '/admin/governance/assembly',
+  '/admin/governance/docs/strategic-plans',
+  '/admin/governance/docs/regulations',
+  '/admin/governance/docs',
   '/admin/beneficiaries',
   // Doc 46 F4.
   '/admin/licences',
@@ -818,6 +828,11 @@ async function checkRoute(context, area, route, viewport, theme) {
     status = response ? response.status() : null;
 
     const isLoginRedirect = () => area === 'admin' && /\/admin\/login(\?|$)/.test(page.url());
+    // Doc 52 gate: an account flagged must_change_password is sent to the
+    // change-password form from every other admin page — the run would then
+    // scan that one form over and over and look green.
+    const isForcedPasswordChange = () =>
+      area === 'admin' && routePath.split('?')[0] !== '/admin/account/password' && /\/admin\/account\/password(\?|$)/.test(page.url());
     if (isLoginRedirect()) {
       failures.push({ type: 'auth', message: `ADMIN_STATE expired or missing — redirected to ${page.url()}` });
       return { area, route: route.label, viewport: viewport.name, theme, status, failures };
@@ -841,6 +856,10 @@ async function checkRoute(context, area, route, viewport, theme) {
     // المرور؟" link as a tap-target bug on /admin.
     if (isLoginRedirect()) {
       failures.push({ type: 'auth', message: `ADMIN_STATE expired mid-check — redirected to ${page.url()}` });
+      return { area, route: route.label, viewport: viewport.name, theme, status, failures };
+    }
+    if (isForcedPasswordChange()) {
+      failures.push({ type: 'auth', message: `the account must change its password first — redirected to ${page.url()}` });
       return { area, route: route.label, viewport: viewport.name, theme, status, failures };
     }
 

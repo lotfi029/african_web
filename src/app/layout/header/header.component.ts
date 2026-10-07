@@ -4,7 +4,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { filter } from 'rxjs';
 import { LocaleService, dirFor } from '../../core/locale.service';
-import { LIBRARY_TYPES, GOVERNANCE_PAGES, MAIN_NAV, STORE_PATH, type MainNavEntry } from '../../core/nav-data';
+import { LIBRARY_TYPES, GOVERNANCE_NAV, MAIN_NAV, STORE_PATH, type MainNavEntry } from '../../core/nav-data';
 import { IconComponent } from '../../shared/ui/icon/icon.component';
 import { LogoComponent } from '../../shared/ui/logo/logo.component';
 import { ThemeToggleComponent } from '../../shared/ui/theme-toggle/theme-toggle.component';
@@ -68,20 +68,21 @@ export function sectionOf(url: string): DropdownName | null {
                 >
                   {{ dict().nav.governance }}<i class="car"></i>
                 </button>
-                <div class="menu" id="dd-governance-menu" (keydown)="onMenuKeydown($event)" (click)="closeDropdown()">
-                  <div class="grp">{{ dict().govGroups.members }}</div>
-                  <a [routerLink]="['/', locale(), 'governance', 'assembly-members']">{{ dict().gov['assembly-members'] }}</a>
-                  <a [routerLink]="['/', locale(), 'governance', 'board-members']">{{ dict().gov['board-members'] }}</a>
-                  <div class="grp">{{ dict().govGroups.meetings }}</div>
-                  <a [routerLink]="['/', locale(), 'governance', 'assembly-meetings']">{{ dict().gov['assembly-meetings'] }}</a>
-                  <a [routerLink]="['/', locale(), 'governance', 'board-meetings']">{{ dict().gov['board-meetings'] }}</a>
-                  <div class="grp">{{ dict().govGroups.docs }}</div>
-                  <a [routerLink]="['/', locale(), 'governance', 'plans']">{{ dict().gov.plans }}</a>
-                  <a [routerLink]="['/', locale(), 'governance', 'reports']">{{ dict().gov.reports }}</a>
-                  <a [routerLink]="['/', locale(), 'governance', 'policies']">{{ dict().gov.policies }}</a>
-                  <a [routerLink]="['/', locale(), 'governance', 'governance']">{{ dict().gov.governance }}</a>
-                  <!-- Doc 46 F1. -->
-                  <a [routerLink]="['/', locale(), 'governance', 'licensing']">{{ dict().gov.licensing }}</a>
+                <!-- Doc 52 §1.2: rendered from GOVERNANCE_NAV — bodies, then documents;
+                     two columns from 1000px. Children stay plain <a>s inside .menu,
+                     so onMenuKeydown's arrow keys walk them in DOM order. -->
+                <div class="menu mega" id="dd-governance-menu" (keydown)="onMenuKeydown($event)" (click)="closeDropdown()">
+                  @for (group of governanceNav; track group.key) {
+                    <div class="col">
+                      <div class="grp">{{ dict().govGroups[group.key] }}</div>
+                      @for (node of group.nodes; track node.slug) {
+                        <a [routerLink]="['/', locale(), 'governance', node.slug]" [class.hub]="!!node.children">{{ dict().gov[node.slug] }}</a>
+                        @for (child of node.children ?? []; track child) {
+                          <a class="child" [routerLink]="['/', locale(), 'governance', child]">{{ dict().gov[child] }}</a>
+                        }
+                      }
+                    </div>
+                  }
                 </div>
               </div>
             }
@@ -137,18 +138,15 @@ export function sectionOf(url: string): DropdownName | null {
             <details class="mgrp">
               <summary>{{ dict().nav.governance }}<i class="car" aria-hidden="true"></i></summary>
               <div class="inner">
-                <div class="sub">{{ dict().govGroups.members }}</div>
-                <a [routerLink]="['/', locale(), 'governance', 'assembly-members']">{{ dict().gov['assembly-members'] }}</a>
-                <a [routerLink]="['/', locale(), 'governance', 'board-members']">{{ dict().gov['board-members'] }}</a>
-                <div class="sub">{{ dict().govGroups.meetings }}</div>
-                <a [routerLink]="['/', locale(), 'governance', 'assembly-meetings']">{{ dict().gov['assembly-meetings'] }}</a>
-                <a [routerLink]="['/', locale(), 'governance', 'board-meetings']">{{ dict().gov['board-meetings'] }}</a>
-                <div class="sub">{{ dict().govGroups.docs }}</div>
-                <a [routerLink]="['/', locale(), 'governance', 'plans']">{{ dict().gov.plans }}</a>
-                <a [routerLink]="['/', locale(), 'governance', 'reports']">{{ dict().gov.reports }}</a>
-                <a [routerLink]="['/', locale(), 'governance', 'policies']">{{ dict().gov.policies }}</a>
-                <a [routerLink]="['/', locale(), 'governance', 'governance']">{{ dict().gov.governance }}</a>
-                <a [routerLink]="['/', locale(), 'governance', 'licensing']">{{ dict().gov.licensing }}</a>
+                @for (group of governanceNav; track group.key) {
+                  <div class="sub">{{ dict().govGroups[group.key] }}</div>
+                  @for (node of group.nodes; track node.slug) {
+                    <a [routerLink]="['/', locale(), 'governance', node.slug]" [class.hub]="!!node.children">{{ dict().gov[node.slug] }}</a>
+                    @for (child of node.children ?? []; track child) {
+                      <a class="child" [routerLink]="['/', locale(), 'governance', child]">{{ dict().gov[child] }}</a>
+                    }
+                  }
+                }
               </div>
             </details>
           }
@@ -168,7 +166,7 @@ export class HeaderComponent {
   readonly libraryTypes = LIBRARY_TYPES;
   readonly mainNav = MAIN_NAV;
   readonly storePath = STORE_PATH;
-  readonly governancePages = GOVERNANCE_PAGES;
+  readonly governanceNav = GOVERNANCE_NAV;
   readonly locale = this.localeSvc.locale;
   readonly dict = this.localeSvc.dict;
   readonly mobileOpen = signal(false);
