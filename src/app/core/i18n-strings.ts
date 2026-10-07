@@ -65,7 +65,7 @@ export const T = {
     // Doc 50 §3: member cards and profile pages.
     member: {
       profile: 'الملف الشخصي', profileOf: 'الملف الشخصي لـ {name}', since: 'منذ {year}', phone: 'الهاتف', email: 'البريد الإلكتروني',
-      noBio: 'لا توجد نبذة بعد', contactT: 'التواصل', bodyT: 'الجهة', termT: 'بداية العضوية', error: 'تعذر تحميل بيانات العضو.', previewNote: 'معاينة — هذا العضو غير منشور بعد.',
+      noBio: 'لم تُضف نبذة بعد.', contactT: 'التواصل', bodyT: 'الجهة', termT: 'بداية العضوية', error: 'تعذر تحميل بيانات العضو.', previewNote: 'معاينة — هذا العضو غير منشور بعد.',
     },
     // Doc 50 §2: news as posts.
     news: {
@@ -107,8 +107,8 @@ export const T = {
         lock: 'قفل الحساب', unlock: 'فتح الحساب', lockT: 'قفل الحساب؟', lockP: 'لن يتمكن المستخدم من الدخول حتى يُفتح حسابه، وتُنهى جلساته.', unlockT: 'فتح الحساب؟', unlockP: 'سيتمكن المستخدم من الدخول مجددًا.',
         locked: 'تم قفل الحساب.', unlocked: 'تم فتح الحساب.', pending: 'دعوة معلّقة', resend: 'إعادة إرسال الدعوة', resent: 'أُعيد إرسال الدعوة.', mustChangeBanner: 'يجب تغيير كلمة المرور قبل المتابعة.', status: 'الحالة',
       },
-      mGrpBasic: 'البيانات الأساسية', mGrpBrief: 'النبذة', mGrpProfile: 'الملف الشخصي', mGrpContact: 'التواصل (اختياري)', fJobAr: 'المسمى الوظيفي (عربي)', fJobEn: 'المسمى الوظيفي (English)', fJob: 'المسمى الوظيفي',
-      briefHint: 'تظهر على بطاقة العضو.', fProfileAr: 'الملف الشخصي (عربي)', fProfileEn: 'الملف الشخصي (English)', fPhone: 'الهاتف',
+      mGrpBasic: 'البيانات الأساسية', mPreviewProfile: 'معاينة الملف', mNoPhoto: 'بلا صورة', mNoBio: 'بلا نبذة', mGrpBrief: 'النبذة', mGrpProfile: 'الوصف', mGrpContact: 'التواصل (اختياري)', fJobAr: 'المسمى الوظيفي (عربي)', fJobEn: 'المسمى الوظيفي (English)', fJob: 'المسمى الوظيفي',
+      briefHint: 'تظهر على بطاقة العضو.', fProfileAr: 'الوصف (عربي)', fProfileEn: 'الوصف (English)', fPhone: 'الهاتف',
       contactWarn: 'سيظهر للعامة على صفحة العضو.', badPhone: 'رقم هاتف غير صالح — أرقام ومسافات و + ( ) - فقط، من 6 إلى 30 خانة.', badEmail: 'بريد إلكتروني غير صالح.', viewPage: 'عرض الصفحة',
       iconSearch: 'ابحث عن أيقونة…', iconNone: 'بدون أيقونة (أيقونة النوع)', iconSuggested: 'تم اقتراح الأيقونة من الرابط', footerPreview: 'معاينة التذييل', footerPreviewP: 'القنوات المنشورة كما ستظهر في تذييل الموقع، مع القناة التي تحررها.',
       valPhone: 'الرقم (دولي +…)', valWhatsapp: 'رقم واتساب (دولي +…)', valEmail: 'البريد الإلكتروني', valSocial: 'اسم الحساب', valAddress: 'العنوان', valHours: 'ساعات العمل', urlSocial: 'رابط الحساب',
@@ -193,7 +193,7 @@ export const T = {
     // Doc 50 §3: member cards and profile pages.
     member: {
       profile: 'Profile', profileOf: 'Profile of {name}', since: 'Since {year}', phone: 'Phone', email: 'Email',
-      noBio: 'No biography yet', contactT: 'Contact', bodyT: 'Body', termT: 'Member since', error: "Couldn't load this member.", previewNote: 'Preview — this member is not published yet.',
+      noBio: 'No bio has been added yet.', contactT: 'Contact', bodyT: 'Body', termT: 'Member since', error: "Couldn't load this member.", previewNote: 'Preview — this member is not published yet.',
     },
     // Doc 50 §2: news as posts.
     news: {
@@ -235,8 +235,8 @@ export const T = {
         lock: 'Lock account', unlock: 'Unlock account', lockT: 'Lock this account?', lockP: 'The user cannot sign in until it is unlocked, and their sessions end.', unlockT: 'Unlock this account?', unlockP: 'The user can sign in again.',
         locked: 'Account locked.', unlocked: 'Account unlocked.', pending: 'Invite pending', resend: 'Resend invite', resent: 'Invite resent.', mustChangeBanner: 'You must change your password before continuing.', status: 'Status',
       },
-      mGrpBasic: 'Basic details', mGrpBrief: 'Brief', mGrpProfile: 'Profile', mGrpContact: 'Contact (optional)', fJobAr: 'Job title (Arabic)', fJobEn: 'Job title (English)', fJob: 'Job title',
-      briefHint: "Shown on the member's card.", fProfileAr: 'Profile (Arabic)', fProfileEn: 'Profile (English)', fPhone: 'Phone',
+      mGrpBasic: 'Basic details', mPreviewProfile: 'Preview profile', mNoPhoto: 'No photo', mNoBio: 'No bio', mGrpBrief: 'Bio', mGrpProfile: 'Description', mGrpContact: 'Contact (optional)', fJobAr: 'Job title (Arabic)', fJobEn: 'Job title (English)', fJob: 'Job title',
+      briefHint: "Shown on the member's card.", fProfileAr: 'Description (Arabic)', fProfileEn: 'Description (English)', fPhone: 'Phone',
       contactWarn: "Shown publicly on the member's page.", badPhone: 'Invalid phone — digits, spaces, + ( ) - only, 6 to 30 characters.', badEmail: 'Invalid email address.', viewPage: 'View page',
       iconSearch: 'Search icons…', iconNone: "No icon (the type's own)", iconSuggested: 'Icon suggested from the link', footerPreview: 'Footer preview', footerPreviewP: 'The published channels as the site footer will show them, with the one you are editing.',
       valPhone: 'Number (international +…)', valWhatsapp: 'WhatsApp number (international +…)', valEmail: 'Email address', valSocial: 'Account name', valAddress: 'Address', valHours: 'Opening hours', urlSocial: 'Account link',

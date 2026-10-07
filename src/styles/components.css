@@ -880,6 +880,10 @@ a.ncard:hover h3{color:var(--accent)}
 .mem-av app-img,.mem-av img,.mem-av svg{display:block;width:100%;height:100%;object-fit:cover}
 .mem-av.ini{background:var(--teal);color:#fff;font-size:1.7rem;font-weight:700;line-height:1}
 .mem h3{margin:0;font-size:1.05rem;line-height:1.55;color:var(--heading);overflow-wrap:anywhere}
+/* Doc 52 §2: the photo and name link to the profile as well (tap target ≥40px). */
+.mem-av-link{display:block;border-radius:50%;text-decoration:none}
+.mem-name-link{display:flex;align-items:center;min-height:40px;color:inherit;text-decoration:none}
+.mem-name-link:hover{color:var(--accent)}
 .mem-role{margin:0;color:var(--accent);font-weight:600;font-size:.95rem;line-height:1.5;overflow-wrap:anywhere}
 .mem-term{margin:0;color:var(--muted);font-size:.85rem}
 .mem-brief{margin:4px 0 0;color:var(--text-2);font-size:.93rem;line-height:1.75;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
@@ -895,6 +899,7 @@ html[dir=rtl] .mem-more:hover .arr{transform:scaleX(-1) translateX(3px)}
 .mem-aside{display:grid;gap:14px;padding:22px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r2)}
 .mem-aside .mem-av{width:160px;height:160px;margin:0 auto 4px}
 .mem-aside .mem-av.ini{font-size:3.4rem}
+.mem-nobio{color:var(--muted);font-size:.98rem}
 .mem-aside dl{margin:0;display:grid;gap:10px}
 .mem-aside dt{font-size:.82rem;color:var(--muted)}
 .mem-aside dd{margin:0;font-weight:600;overflow-wrap:anywhere}

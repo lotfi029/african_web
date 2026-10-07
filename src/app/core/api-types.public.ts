@@ -235,8 +235,12 @@ export interface BodyMember {
   /** Public because the admin entered them on the member's record. */
   phone: string | null;
   email: string | null;
-  /** True when there is a brief or a body: the card then links to the profile page. */
-  hasProfile: boolean;
+  /**
+   * Doc 51 §2: always true now — every member has a profile page. Optional
+   * because the API drops it in a later release; nothing reads it any more.
+   * @deprecated
+   */
+  hasProfile?: boolean;
 }
 
 /** `GET /governance/members/:id` (doc 49 §3.3) — the card plus the rendered body and its governance body. */

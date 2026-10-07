@@ -54,7 +54,7 @@ export function validateMember(d: Record<string, unknown>, a: { fBody: string; r
       [draftInput]="editing()"
       [isNew]="isNew()"
       [validate]="validate"
-      [previewLabel]="!isNew() ? dict().admin.preview : null"
+      [previewLabel]="!isNew() ? dict().admin.mPreviewProfile : null"
       (previewClick)="preview(editing() ?? {})"
       (saved)="onSaved()"
       (cancelled)="editing.set(null)"
@@ -107,7 +107,9 @@ export class AdminMembersComponent {
     const a = this.dict().admin;
     return [
       { label: a.fName, value: (r) => r.nameAr, isPrimary: true },
-      { label: a.fJob, value: (r) => r.roleAr },
+      // Doc 52 §2: every member has a public profile now — flag the thin
+      // ones. On a non-primary column, so the phone row-cards show it too.
+      { label: a.fJob, value: (r) => r.roleAr, badge: (r) => this.profileGaps(r) },
       { label: a.fBody, value: (r) => this.bodies().find((b) => b.id === r.bodyId)?.nameAr ?? '—' },
     ];
   });
@@ -143,6 +145,14 @@ export class AdminMembersComponent {
   });
 
   readonly validate = (d: Record<string, unknown>): ValidationResult => validateMember(d, this.dict().admin);
+
+  /** "No photo · No bio" for a member whose profile page would look empty, else null. */
+  profileGaps(r: AdminBodyMember): string | null {
+    const a = this.dict().admin;
+    const noText = ![r.briefAr, r.briefEn, r.bodyAr, r.bodyEn].some((v) => v?.trim());
+    const gaps = [!r.photoAssetId ? a.mNoPhoto : null, noText ? a.mNoBio : null].filter(Boolean);
+    return gaps.length ? gaps.join(' · ') : null;
+  }
 
   private subOf(bodyId: string): string {
     return this.bodies().find((b) => b.id === bodyId)?.slug === 'assembly' ? 'assembly-members' : 'board-members';
