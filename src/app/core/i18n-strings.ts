@@ -98,7 +98,7 @@ export const T = {
         settingsT: 'إعدادات القسم', settingsP: 'عدد الشركاء في الصفحة الرئيسية وشكل عرضهم، ومقدمة صفحة الشركاء.', settingsReadOnly: 'يعدّلها المدير فقط.', limit: 'عدد الشركاء في الصفحة الرئيسية (1–24)', style: 'شكل العرض', styleLogos: 'شعارات', styleCards: 'بطاقات',
         introAr: 'مقدمة صفحة الشركاء (عربي)', introEn: 'مقدمة صفحة الشركاء (English)', colSlug: 'المعرّف', colHome: 'الرئيسية', colPage: 'صفحة الشركاء', onHome: 'إظهار في الرئيسية', offHome: 'إخفاء من الرئيسية', onPage: 'إظهار في صفحة الشركاء', offPage: 'إخفاء من صفحة الشركاء',
         grpBasic: 'أساسي', grpBrief: 'النبذة', grpBody: 'الوصف', grpShow: 'الظهور', fSlug: 'المعرّف في الرابط', slugHint: 'يُنشأ تلقائياً من الاسم الإنجليزي.', fBodyAr: 'الوصف (عربي)', fBodyEn: 'الوصف (English)', fShowOnHome: 'يظهر في الصفحة الرئيسية', fShowOnPage: 'يظهر في صفحة الشركاء',
-        needLogo: 'أضف شعاراً أولاً — الشعار مطلوب لعرض الشريك في الصفحة الرئيسية.', badUrl: 'يجب أن يبدأ الرابط بـ http:// أو https://', up: 'أعلى', down: 'أسفل', noneOnHome: 'لا يوجد شركاء معروضون في الصفحة الرئيسية.', orderSaved: 'تم حفظ الترتيب.',
+        needLogo: 'أضف شعاراً أولاً — الشعار مطلوب لعرض الشريك في الصفحة الرئيسية.', badUrl: 'يجب أن يبدأ الرابط بـ http:// أو https://', badSlug: 'المعرّف: أحرف إنجليزية صغيرة وأرقام، تفصل بينها شرطة واحدة.', up: 'أعلى', down: 'أسفل', noneOnHome: 'لا يوجد شركاء معروضون في الصفحة الرئيسية.', orderSaved: 'تم حفظ الترتيب.',
       },
       // Doc 52 §1.6: the General Assembly hub screen.
       d52: {
@@ -240,7 +240,7 @@ export const T = {
         settingsT: 'Section settings', settingsP: 'How many partners the landing page shows and how, and the partners page intro.', settingsReadOnly: 'Only an admin can change these.', limit: 'Partners on the landing page (1–24)', style: 'Display style', styleLogos: 'Logos', styleCards: 'Cards',
         introAr: 'Partners page intro (Arabic)', introEn: 'Partners page intro (English)', colSlug: 'Slug', colHome: 'Landing page', colPage: 'Partners page', onHome: 'Show on the landing page', offHome: 'Hide from the landing page', onPage: 'Show on the partners page', offPage: 'Hide from the partners page',
         grpBasic: 'Basic', grpBrief: 'Bio', grpBody: 'Description', grpShow: 'Visibility', fSlug: 'URL slug', slugHint: 'Generated from the English name.', fBodyAr: 'Description (Arabic)', fBodyEn: 'Description (English)', fShowOnHome: 'Shown on the landing page', fShowOnPage: 'Shown on the partners page',
-        needLogo: 'Add a logo first — a logo is required to show a partner on the landing page.', badUrl: 'The link must start with http:// or https://', up: 'Up', down: 'Down', noneOnHome: 'No partners are shown on the landing page.', orderSaved: 'Order saved.',
+        needLogo: 'Add a logo first — a logo is required to show a partner on the landing page.', badUrl: 'The link must start with http:// or https://', badSlug: 'Slug: lowercase letters and digits, separated by single hyphens.', up: 'Up', down: 'Down', noneOnHome: 'No partners are shown on the landing page.', orderSaved: 'Order saved.',
       },
       // Doc 52 §1.6: the General Assembly hub screen.
       d52: {

@@ -19,22 +19,25 @@ import { publicPageHref } from '../kernel/public-page-link';
 /** Doc 51 §3.2: the API's limits, checked before saving. */
 export const PARTNER_BRIEF_MAX = 600;
 const HTTP_URL_RE = /^https?:\/\/\S+$/i;
+/** The API's slug shape (lowercase words joined by single hyphens). */
+const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 /**
  * Doc 52 §3.4: the client-side mirror of the API's partner rules — the URL
- * must be http(s), and a published partner shown on the landing page needs
+ * must be http(s), an edited slug must keep the API's shape, and a published partner shown on the landing page needs
  * a logo (doc 51 D5; the API answers 409 PUBLISH_BLOCKED otherwise).
  */
-export function validatePartner(d: Record<string, unknown>, msg: { badUrl: string; needLogo: string }): ValidationResult {
+export function validatePartner(d: Record<string, unknown>, msg: { badUrl: string; badSlug: string; needLogo: string }): ValidationResult {
+  if ('slug' in d && !SLUG_RE.test(String(d['slug'] ?? '').trim())) return { field: 'slug', message: msg.badSlug };
   const url = String(d['url'] ?? '').trim();
   if (url && !HTTP_URL_RE.test(url)) return { field: 'url', message: msg.badUrl };
   if (d['isPublished'] && d['showOnHome'] && !d['logoAssetId']) return { field: 'logoAssetId', message: msg.needLogo };
   return null;
 }
 
-/** The ids of the landing page's partners, in their current order. */
+/** The landing page's partners (published and shown there), in their current order. */
 export function homeOrder(rows: AdminPartner[]): AdminPartner[] {
-  return rows.filter((r) => r.showOnHome).sort((a, b) => a.homeSortOrder - b.homeSortOrder || Number(a.id) - Number(b.id));
+  return rows.filter((r) => r.isPublished && r.showOnHome).sort((a, b) => a.homeSortOrder - b.homeSortOrder || Number(a.id) - Number(b.id));
 }
 
 /** `ids` with the one at `index` swapped with its neighbour in `dir`. */
@@ -130,7 +133,7 @@ type SectionSettings = Required<Pick<AdminSiteSettings, 'partnersHomeLimit' | 'p
         <form class="edgrid" (ngSubmit)="saveSettings()">
           <div class="field">
             <label for="p_limit">{{ t().limit }}</label>
-            <input id="p_limit" type="number" name="partnersHomeLimit" min="1" max="24" step="1" dir="ltr" [ngModel]="s.partnersHomeLimit" (ngModelChange)="patch({ partnersHomeLimit: +$event })" />
+            <input id="p_limit" type="number" name="partnersHomeLimit" min="1" max="24" step="1" dir="ltr" [ngModel]="s.partnersHomeLimit" (ngModelChange)="setLimit($event)" />
           </div>
           <fieldset class="field style-pick">
             <legend>{{ t().style }}</legend>
@@ -360,6 +363,11 @@ export class AdminPartnersComponent {
       });
   }
 
+  /** A cleared number field arrives as null: kept as NaN so saving falls back to 8, not 0. */
+  setLimit(value: number | null): void {
+    this.patch({ partnersHomeLimit: value === null ? NaN : +value });
+  }
+
   add(): void {
     this.isNew.set(true);
     this.editing.set({ ...EMPTY });
@@ -376,10 +384,15 @@ export class AdminPartnersComponent {
   }
 }
 
+/** The API's 1–24 bound; a blank field (NaN) falls back to the default 8, and 0 is kept in range as 1. */
+function homeLimit(value: number): number {
+  return Number.isFinite(value) ? Math.min(24, Math.max(1, Math.round(value))) : 8;
+}
+
 /** The PUT /admin/settings body for this section: exactly its four fields, empty intros as null. */
 export function partnerSettingsBody(s: SectionSettings): Record<string, unknown> {
   return {
-    partnersHomeLimit: Math.min(24, Math.max(1, Math.round(Number(s.partnersHomeLimit) || 8))),
+    partnersHomeLimit: homeLimit(s.partnersHomeLimit),
     partnersHomeStyle: s.partnersHomeStyle,
     partnersPageIntroAr: s.partnersPageIntroAr?.trim() ? s.partnersPageIntroAr : null,
     partnersPageIntroEn: s.partnersPageIntroEn?.trim() ? s.partnersPageIntroEn : null,

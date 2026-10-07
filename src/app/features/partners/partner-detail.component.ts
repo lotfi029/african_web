@@ -27,7 +27,6 @@ import type { PartnerResult } from './partner.resolver';
   encapsulation: ViewEncapsulation.None,
   // The partner page's logo plate and header row.
   styles: `
-.partners-intro{margin-bottom:28px}
 .partner-head{display:grid;grid-template-columns:minmax(0,1fr);gap:20px;align-items:center;margin-bottom:28px}
 @media(min-width:640px){.partner-head{grid-template-columns:160px minmax(0,1fr)}}
 .partner-logo{width:160px;height:160px;padding:16px;background:var(--logo-plate);border-radius:var(--r2);display:grid;place-items:center;overflow:hidden;border:1px solid var(--line)}

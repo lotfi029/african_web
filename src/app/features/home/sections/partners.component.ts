@@ -74,5 +74,8 @@ export class PartnersComponent {
   readonly dict = this.localeSvc.dict;
   readonly locale = this.localeSvc.locale;
   readonly style = computed(() => this.meta()?.style ?? 'cards');
-  readonly showViewAll = computed(() => (this.meta()?.total ?? 0) > this.partners().length);
+  // Whenever the partners page lists anyone: the landing page's set is
+  // chosen apart from it (showOnHome vs showOnPage), so its size says
+  // nothing about what the page adds — and the page carries the intro.
+  readonly showViewAll = computed(() => (this.meta()?.total ?? 0) > 0);
 }

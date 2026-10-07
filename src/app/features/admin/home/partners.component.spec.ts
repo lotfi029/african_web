@@ -16,7 +16,7 @@ function partner(id: string, over: Partial<AdminPartner> = {}): AdminPartner {
 
 // Doc 52 §3.4: the partners dashboard.
 describe('partners dashboard helpers', () => {
-  const msg = { badUrl: 'bad-url', needLogo: 'need-logo' };
+  const msg = { badUrl: 'bad-url', badSlug: 'bad-slug', needLogo: 'need-logo' };
 
   it('validatePartner: http(s) only, and a logo when published on the landing page', () => {
     expect(validatePartner({ url: 'www.x.org' }, msg)).toEqual({ field: 'url', message: 'bad-url' });
@@ -28,8 +28,14 @@ describe('partners dashboard helpers', () => {
     expect(validatePartner({ isPublished: false, showOnHome: true, logoAssetId: null }, msg)).toBeNull();
   });
 
-  it('homeOrder lists only landing-page partners, by homeSortOrder then id', () => {
-    const rows = [partner('3', { showOnHome: true, homeSortOrder: 1 }), partner('1', { showOnHome: true, homeSortOrder: 1 }), partner('2', { showOnHome: true, homeSortOrder: 0 }), partner('4')];
+  it('validatePartner: an edited slug keeps the API shape; a new draft has none to check', () => {
+    expect(validatePartner({ slug: 'good-slug-2' }, msg)).toBeNull();
+    for (const slug of ['', 'Bad', 'a--b', '-a', 'a-', 'a b']) expect(validatePartner({ slug }, msg)).toEqual({ field: 'slug', message: 'bad-slug' });
+    expect(validatePartner({ nameEn: 'x' }, msg)).toBeNull();
+  });
+
+  it('homeOrder lists only published landing-page partners, by homeSortOrder then id', () => {
+    const rows = [partner('3', { showOnHome: true, homeSortOrder: 1 }), partner('1', { showOnHome: true, homeSortOrder: 1 }), partner('2', { showOnHome: true, homeSortOrder: 0 }), partner('4'), partner('5', { showOnHome: true, isPublished: false })];
     expect(homeOrder(rows).map((p) => p.id)).toEqual(['2', '1', '3']);
   });
 
@@ -44,6 +50,8 @@ describe('partners dashboard helpers', () => {
     const body = partnerSettingsBody({ partnersHomeLimit: 40, partnersHomeStyle: 'logos', partnersPageIntroAr: '  ', partnersPageIntroEn: 'Intro' });
     expect(Object.keys(body).sort()).toEqual(['partnersHomeLimit', 'partnersHomeStyle', 'partnersPageIntroAr', 'partnersPageIntroEn']);
     expect(body).toEqual({ partnersHomeLimit: 24, partnersHomeStyle: 'logos', partnersPageIntroAr: null, partnersPageIntroEn: 'Intro' });
+    const limit = (n: number) => partnerSettingsBody({ partnersHomeLimit: n, partnersHomeStyle: 'logos' })['partnersHomeLimit'];
+    expect([limit(0), limit(-3), limit(NaN), limit(6.6)]).toEqual([1, 1, 8, 7]);
   });
 });
 

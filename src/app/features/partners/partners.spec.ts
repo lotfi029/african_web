@@ -53,10 +53,10 @@ describe('home PartnersComponent', () => {
     expect(el.querySelector('app-partner-card')).toBeNull();
   });
 
-  it('shows "view all" only when the partners page has more than the section', () => {
-    expect(render([P('1')], { total: 1, style: 'cards' }).textContent).not.toContain('عرض كل الشركاء');
+  it('shows "view all" whenever the partners page lists anyone', () => {
+    expect(render([P('1')], { total: 0, style: 'cards' }).textContent).not.toContain('عرض كل الشركاء');
     TestBed.resetTestingModule();
-    const el = render([P('1')], { total: 5, style: 'cards' });
+    const el = render([P('1')], { total: 1, style: 'cards' });
     const all = Array.from(el.querySelectorAll('a')).find((a) => a.textContent!.includes('عرض كل الشركاء'));
     expect(all?.getAttribute('href')).toBe('/ar/partners');
   });

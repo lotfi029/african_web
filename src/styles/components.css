@@ -270,16 +270,6 @@ html[dir=rtl] .card.link:hover .go-i{transform:scaleX(-1) translateX(4px)}
 .prod .price{font-weight:600;color:var(--accent);font-variant-numeric:tabular-nums}
 
 /* ===== partners ===== */
-.parts{box-shadow:var(--sh-1);display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:var(--r2);overflow:hidden}
-@media(min-width:800px){.parts{grid-template-columns:repeat(4,minmax(0,1fr))}}
-.parts div,.parts a{background:var(--surface);padding:26px 24px;display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;transition:background .3s var(--ease)}
-.parts a{text-decoration:none;color:inherit}
-.parts div:hover,.parts a:hover{background:var(--tint)}
-.parts .lg{transition:transform .4s var(--ease)}
-.parts div:hover .lg,.parts a:hover .lg{transform:translateY(-3px)}
-.parts .lg{width:56px;height:56px;background:var(--logo-plate);border-radius:var(--r);display:grid;place-items:center;overflow:hidden}
-.parts .lg svg,.parts .lg img{width:100%;height:100%;object-fit:contain}
-.parts b{font-weight:600;font-size:.95rem}
 /* Doc 52 §3: the partner grid (home "cards" style and /partners); the card,
    logo strip and partner page styles live with their components. */
 .pgrid{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
@@ -834,7 +824,6 @@ footer p{font-size:.94rem;max-width:38ch}
 .person b,.person span,
 .mcard .sub,
 .stats .l,.stats .s,
-.parts b,
 .att .in,
 .vals span,
 .cbox dd,

@@ -19,6 +19,7 @@ const LIMIT = 24;
   selector: 'app-partners-list',
   imports: [RouterLink, EmptyStateComponent, PartnerCardComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  styles: `.partners-intro{margin-bottom:28px}`,
   template: `
     <div class="ph">
       <div class="wrap">
@@ -31,21 +32,28 @@ const LIMIT = 24;
       @if (intro(); as intro) {
         <div class="prose partners-intro" [innerHTML]="intro"></div>
       }
-      @if (loadError(); as message) {
-        <app-empty-state [title]="message" />
-      } @else if (loading() && !items().length) {
-        <p>…</p>
-      } @else if (!items().length) {
-        <app-empty-state [title]="dict().partners.empty" />
+      @if (!items().length) {
+        @if (loadError(); as message) {
+          <app-empty-state [title]="message" />
+        } @else if (loading()) {
+          <p>…</p>
+        } @else {
+          <app-empty-state [title]="dict().partners.empty" />
+        }
       } @else {
         <div class="pgrid">
           @for (p of items(); track p.id) {
             <app-partner-card [partner]="p" />
           }
         </div>
-        @if (total() > items().length) {
+        @if (total() > items().length || loadError()) {
           <div class="load-more-wrap">
-            <button class="btn btn-ghost" type="button" [disabled]="loading()" (click)="loadMore()">{{ dict().partners.loadMore }}</button>
+            @if (loadError(); as message) {
+              <p role="alert">{{ message }}</p>
+            }
+            @if (total() > items().length) {
+              <button class="btn btn-ghost" type="button" [disabled]="loading()" (click)="loadMore()">{{ dict().partners.loadMore }}</button>
+            }
           </div>
         }
       }
@@ -67,6 +75,9 @@ export class PartnersListComponent {
   readonly total = signal(0);
   readonly intro = signal<string | null>(null);
   private page = 1;
+  // Bumped per request: a reply for a superseded one (an older locale, or a
+  // page asked for before a locale switch) is dropped, never merged in.
+  private requestSeq = 0;
 
   constructor() {
     // Re-fetched per locale: the intro and the names collapse by language.
@@ -82,13 +93,15 @@ export class PartnersListComponent {
   }
 
   private fetchPage(page: number, append: boolean): void {
+    const seq = ++this.requestSeq;
     this.loading.set(true);
-    if (!append) this.loadError.set(null);
+    this.loadError.set(null);
     this.api
       .get<PartnersPage>('/partners', { page, limit: LIMIT })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (res) => {
+          if (seq !== this.requestSeq) return;
           this.items.update((current) => (append ? [...current, ...res.data] : res.data));
           this.total.set(res.total);
           this.intro.set(res.intro);
@@ -96,7 +109,10 @@ export class PartnersListComponent {
           this.loading.set(false);
         },
         error: () => {
+          if (seq !== this.requestSeq) return;
           this.loading.set(false);
+          // A failed "Load more" keeps the cards already shown; the message
+          // sits above the button instead of replacing the grid.
           if (!append) {
             this.items.set([]);
             this.total.set(0);
