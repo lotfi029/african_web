@@ -195,7 +195,7 @@ export class AdminMembersComponent {
 
   add(): void {
     this.isNew.set(true);
-    this.editing.set({ bodyId: this.bodies()[0]?.id ?? '', nameAr: '', nameEn: '', roleAr: '', roleEn: '', termFromYear: '', photoAssetId: null, isPublished: true, briefAr: '', briefEn: '', bodyAr: '', bodyEn: '', phone: '', email: '' });
+    this.editing.set({ bodyId: this.shownBodies()[0]?.id ?? '', nameAr: '', nameEn: '', roleAr: '', roleEn: '', termFromYear: '', photoAssetId: null, isPublished: true, briefAr: '', briefEn: '', bodyAr: '', bodyEn: '', phone: '', email: '' });
   }
 
   onEdit(row: AdminBodyMember): void {

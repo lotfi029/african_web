@@ -1,6 +1,18 @@
 import { Routes } from '@angular/router';
 import { adminAuthGuard, adminGuestGuard, adminPasswordChangeGuard } from './admin-auth.guard';
 
+/** Doc 52 §1.6: document category slug → its admin menu key (admin-nav-data.ts). */
+export const DOC_SCREENS = [
+  ['plans', 'plans'],
+  ['strategic-plans', 'strategicPlans'],
+  ['financial-reports', 'financialReports'],
+  ['reports', 'reports'],
+  ['policies', 'policies'],
+  ['regulations', 'regulations'],
+  ['committees', 'committees'],
+  ['governance', 'govdocs'],
+] as const;
+
 /**
  * The admin dashboard's own route tree, lazy-loaded from `app.routes.ts`
  * at `/admin` (plan B0/B1).
@@ -33,17 +45,6 @@ import { adminAuthGuard, adminGuestGuard, adminPasswordChangeGuard } from './adm
  * one when the first's children — none with an empty path — fail to
  * match). See `admin-guest-shell.component.ts`'s doc comment.
  */
-/** Doc 52 §1.6: document category slug → its admin menu key (admin-nav-data.ts). */
-export const DOC_SCREENS = [
-  ['plans', 'plans'],
-  ['strategic-plans', 'strategicPlans'],
-  ['financial-reports', 'financialReports'],
-  ['reports', 'reports'],
-  ['policies', 'policies'],
-  ['regulations', 'regulations'],
-  ['committees', 'committees'],
-  ['governance', 'govdocs'],
-] as const;
 
 export const ADMIN_ROUTES: Routes = [
   {

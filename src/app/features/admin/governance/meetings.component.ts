@@ -129,7 +129,7 @@ export class AdminMeetingsComponent {
   add(): void {
     this.isNew.set(true);
     this.editing.set({
-      bodyId: this.bodies()[0]?.id ?? '',
+      bodyId: this.shownBodies()[0]?.id ?? '',
       meetingNo: 1,
       titleAr: '',
       titleEn: '',

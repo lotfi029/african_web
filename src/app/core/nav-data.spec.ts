@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DOCUMENT_CATEGORY_SLUGS, GOVERNANCE_NAV, MAIN_NAV, governanceItems, targetFor } from './nav-data';
+import { DOCUMENT_CATEGORY_SLUGS, GOVERNANCE_NAV, MAIN_NAV, governanceItems, hubOf, targetFor } from './nav-data';
 import type { Language } from './api-types.public';
 
 // docs/42 §5: a language chip opens that language's library, on the first
@@ -59,5 +59,14 @@ describe('GOVERNANCE_NAV', () => {
     const docs = GOVERNANCE_NAV.find((g) => g.key === 'docs')!.nodes.map((n) => n.slug);
     expect(docs).toEqual(['plans', 'strategic-plans', 'financial-reports', 'reports', 'policies', 'regulations', 'committees', 'governance', 'licensing']);
     expect([...DOCUMENT_CATEGORY_SLUGS]).toEqual(docs.slice(0, 8));
+  });
+});
+
+describe('hubOf', () => {
+  it('maps a hub child to its hub and anything else to null', () => {
+    expect(hubOf('assembly-members')).toBe('general-assembly');
+    expect(hubOf('assembly-meetings')).toBe('general-assembly');
+    expect(hubOf('board-members')).toBeNull();
+    expect(hubOf('general-assembly')).toBeNull();
   });
 });

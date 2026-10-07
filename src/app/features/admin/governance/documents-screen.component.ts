@@ -46,7 +46,7 @@ interface RouteData {
     @for (cat of categories(); track cat.id) {
       <div class="panel">
         <h3>{{ cat.nameAr }} <span class="pill ok">{{ rows()[cat.id]?.length ?? 0 }}</span></h3>
-        <app-collection-table collection="documents" [rows]="rows()[cat.id] ?? []" [total]="totals()[cat.id]" [columns]="columns()" [publishable]="true" [sortable]="true" (edit)="onEdit($event)" (changed)="load(cat.id)" />
+        <app-collection-table collection="documents" [rows]="rows()[cat.id] ?? []" [total]="totals()[cat.id]" [columns]="columnsFor(cat.layout)" [publishable]="true" [sortable]="true" (edit)="onEdit($event)" (changed)="load(cat.id)" />
       </div>
     }
   `,
@@ -80,17 +80,23 @@ export class AdminDocumentsScreenComponent {
   readonly editing = signal<Record<string, unknown> | null>(null);
   readonly isNew = signal(false);
 
-  readonly columns = computed<ColumnDef<AdminDocument>[]>(() => {
+  /** Doc 52 §1.6: per panel — a by_order category has no year, so its first column is the version (the all-documents screen mixes both). */
+  private readonly columnsByLayout = computed<Record<AdminDocCategory['layout'], ColumnDef<AdminDocument>[]>>(() => {
     const a = this.dict().admin;
     const g = this.dict().govPage;
-    // Doc 52 §1.6: a by_order page has no year — its first column is the version.
-    const byOrder = this.layout() === 'by_order';
-    return [
-      byOrder ? { label: a.fVersion, value: (r) => r.version ?? '—', mono: true } : { label: g.year, value: (r) => r.year ?? '—', mono: true },
+    const rest: ColumnDef<AdminDocument>[] = [
       { label: a.fTitleAr, value: (r) => r.titleAr, isPrimary: true },
       { label: a.fFile, value: (r) => (r.assetId ? 'PDF' : '—'), mono: true },
     ];
+    return {
+      by_year: [{ label: g.year, value: (r) => r.year ?? '—', mono: true }, ...rest],
+      by_order: [{ label: a.fVersion, value: (r) => r.version ?? '—', mono: true }, ...rest],
+    };
   });
+
+  columnsFor(layout: AdminDocCategory['layout']): ColumnDef<AdminDocument>[] {
+    return this.columnsByLayout()[layout];
+  }
 
   readonly fields = computed<FieldDef[]>(() => {
     const a = this.dict().admin;
@@ -101,8 +107,8 @@ export class AdminDocumentsScreenComponent {
       { name: 'titleAr', label: a.fTitleAr, kind: 'text', required: true, full: true },
       { name: 'titleEn', label: a.fTitleEn, kind: 'text', dir: 'ltr', full: true },
       // Doc 52 §1.6: by_year pages group by year; by_order pages show a
-      // version and an effective date. A screen over several categories
-      // (none today) keeps all three.
+      // version and an effective date. The all-documents screen (several
+      // categories, any layout) keeps all three.
       ...(this.layout() !== 'by_order' ? [{ name: 'year', label: a.fYear, kind: 'text', dir: 'ltr' } as FieldDef] : []),
       ...(this.layout() !== 'by_year'
         ? [{ name: 'version', label: a.fVersion, kind: 'text', dir: 'ltr' } as FieldDef, { name: 'effectiveOn', label: a.fEffective, kind: 'date' } as FieldDef]

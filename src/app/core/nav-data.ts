@@ -113,6 +113,12 @@ export const DOCUMENT_CATEGORY_SLUGS = new Set<string>([
   'committees',
   'governance',
 ]);
+/** Doc 52 §1.4: the hub page a child page sits under (assembly members/meetings → general-assembly), else null. */
+export function hubOf(slug: GovSlug): GovSlug | null {
+  for (const group of GOVERNANCE_NAV) for (const node of group.nodes) if (node.children?.includes(slug)) return node.slug;
+  return null;
+}
+
 /** Doc 52 §1.1: a hub page → the governance body (API slug) it shows. */
 export const BODY_HUB_SLUGS: Record<string, 'assembly' | 'board'> = { 'general-assembly': 'assembly' };
 
