@@ -492,6 +492,8 @@ const STATIC_ROUTES = [
   'governance/committees',
   'governance/governance',
   'beneficiaries',
+  // Doc 52 §3.1.
+  'partners',
   // Doc 46 F1–F3.
   'governance/licensing',
   'contact',
@@ -556,6 +558,15 @@ async function beneficiarySlugs(): Promise<{ slug: string; updatedAt: string }[]
   });
 }
 
+// Doc 52 §3.1: one URL per published partner (its page is reachable whatever
+// its placement flags). Same bounds and fallback as beneficiarySlugs.
+async function partnerSlugs(): Promise<{ slug: string; updatedAt: string }[]> {
+  return (await sitemapRows('/partners/slugs')).flatMap((r) => {
+    const updatedAt = lastmodOf(r['updatedAt']);
+    return typeof r['slug'] === 'string' && SITEMAP_SLUG_RE.test(r['slug']) && updatedAt ? [{ slug: r['slug'], updatedAt }] : [];
+  });
+}
+
 // Doc 52 §2: every published member's profile page, under its body's
 // members page (MEMBER_PAGE_OF, shared with the app).
 async function memberPages(): Promise<{ path: string; updatedAt: string }[]> {
@@ -574,8 +585,9 @@ app.get('/sitemap.xml', async (_req, res) => {
   // to index off a box nobody has confirmed the domain for yet.
   if (SITE_STAGING) return res.status(404).end();
   const entries = STATIC_ROUTES.flatMap((route) => sitemapEntry(route, DEPLOY_TIME));
-  const [beneficiaries, members] = await Promise.all([beneficiarySlugs(), memberPages()]);
+  const [beneficiaries, partners, members] = await Promise.all([beneficiarySlugs(), partnerSlugs(), memberPages()]);
   for (const row of beneficiaries) entries.push(...sitemapEntry(`beneficiaries/${row.slug}`, row.updatedAt));
+  for (const row of partners) entries.push(...sitemapEntry(`partners/${row.slug}`, row.updatedAt));
   for (const row of members) entries.push(...sitemapEntry(row.path, row.updatedAt));
   const body = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${entries.join('\n')}\n</urlset>`;
   return res.type('application/xml').send(body);

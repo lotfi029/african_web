@@ -123,14 +123,46 @@ export interface Product {
   sortOrder: number;
 }
 
+/** Doc 51 §3.4: a partner card — on /home and GET /partners. */
 export interface Partner {
   id: string;
+  /** The detail page: /:lang/partners/:slug. */
+  slug: string;
   name: string;
   brief: string | null;
   logoAsset: MediaAsset | null;
+  /** The partner's own site (http/https). */
   url: string | null;
-  sortOrder: number;
+  /** Whether the detail page has a description to show. */
+  hasBody: boolean;
+  /**
+   * Kept by API G for one release; lists arrive already ordered.
+   * @deprecated
+   */
+  sortOrder?: number;
 }
+
+/** Doc 51 §3.4: a neighbour on the partners page. */
+export interface PartnerRef {
+  slug: string;
+  name: string;
+}
+
+/** Doc 51 §3.4: GET /partners/:slug. */
+export interface PartnerDetail extends Partner {
+  /** Sanitised HTML rendered from Markdown; null when empty. */
+  body: string | null;
+  prev: PartnerRef | null;
+  next: PartnerRef | null;
+}
+
+/** Doc 51 §3.4: GET /partners?page&limit — the page intro (site settings, sanitised HTML) plus one page of cards. */
+export interface PartnersPage extends Paginated<Partner> {
+  intro: string | null;
+}
+
+/** Doc 51 §3.5: how /home draws its partners section. */
+export type PartnersHomeStyle = 'logos' | 'cards';
 
 export type ChannelType = 'phone' | 'whatsapp' | 'email' | 'address' | 'hours' | 'social';
 export interface Channel {
@@ -399,6 +431,8 @@ export interface HomePayload {
   news: NewsItem[];
   products: Product[];
   partners: Partner[];
+  /** Doc 51 §3.5: `total` = partners on the partners page (drives \"view all\"); `style` = logos or cards. Optional: absent before API PR G. */
+  partnersMeta?: { total: number; style: PartnersHomeStyle };
   channels: Channel[];
   languages: Language[];
   library: {

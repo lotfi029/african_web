@@ -130,6 +130,9 @@ const PUBLIC_ROUTES = [
   '/ar/news',
   '/en/news',
   '/ar/news?page=999',
+  // Doc 52 §3.1 (a partner page is looked up at run time, below).
+  '/ar/partners',
+  '/en/partners',
   '/ar/__no-such-page__',
 ];
 
@@ -160,6 +163,19 @@ async function newsPostRoutes() {
     if (!res.ok) return [];
     const slug = (await res.json())?.data?.[0]?.slug;
     return slug ? [`/ar/news/${slug}`, `/en/news/${slug}`, '/ar/news/__no-such-post__'] : [];
+  } catch {
+    return [];
+  }
+}
+
+// Doc 52 §3.2: the first partner's page in both languages, plus an unknown
+// slug (a 404).
+async function partnerRoutes() {
+  try {
+    const res = await fetch(new URL('/api/v1/partners/slugs', BASE_URL), { signal: AbortSignal.timeout(5000) });
+    if (!res.ok) return [];
+    const slug = (await res.json())?.[0]?.slug;
+    return slug ? [`/ar/partners/${slug}`, `/en/partners/${slug}`, '/ar/partners/no-such-partner'] : [];
   } catch {
     return [];
   }
@@ -239,6 +255,8 @@ const ADMIN_ROUTES = [
   // docs/42 Phase 3: at least one editor dialog, opened — the landscape-phone
   // 68vh body cap and the dialog's own tap targets only exist in this state.
   { path: '/admin/news', label: 'news-editor', open: '.adm-h .btn-primary', waitFor: '.modal.open' },
+  // Doc 52 §3.4: the partners dashboard's editor (its three panels are on /admin/partners above).
+  { path: '/admin/partners', label: 'partners-editor', open: '.adm-h .btn-primary', waitFor: '.modal.open' },
 ];
 
 // isMobile+hasTouch is a Chromium-only context option (device emulation),
@@ -1167,6 +1185,9 @@ async function main() {
     const news = await newsPostRoutes();
     if (news.length) publicRoutes.splice(publicRoutes.indexOf('/ar/__no-such-page__'), 0, ...news);
     else console.warn('⚠ no published news post found through the API — post page skipped');
+    const partners = await partnerRoutes();
+    if (partners.length) publicRoutes.splice(publicRoutes.indexOf('/ar/__no-such-page__'), 0, ...partners);
+    else console.warn('⚠ no published partner found through the API — partner page skipped');
   }
 
   // `reducedMotion: 'reduce'` (review item 8): otherwise scroll-reveal

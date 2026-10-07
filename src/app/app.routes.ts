@@ -6,6 +6,7 @@ import { beneficiaryPostResolver } from './features/beneficiaries/beneficiary-po
 import { newsPostResolver } from './features/news/news-post.resolver';
 import { memberProfileResolver } from './features/governance/member-profile.resolver';
 import { bodyHubResolver } from './features/governance/body-hub.resolver';
+import { partnerResolver } from './features/partners/partner.resolver';
 
 /**
  * A custom matcher, not `path: ':lang'` (plan L4/D9), because a plain
@@ -108,6 +109,17 @@ export const routes: Routes = [
       {
         path: 'donate',
         loadComponent: () => import('./features/donate/donate.component').then((m) => m.DonateComponent),
+      },
+      // Doc 52 §3.1: partner pages.
+      {
+        path: 'partners',
+        loadComponent: () => import('./features/partners/partners-list.component').then((m) => m.PartnersListComponent),
+      },
+      {
+        path: 'partners/:slug',
+        runGuardsAndResolvers: 'paramsOrQueryParamsChange',
+        resolve: { result: partnerResolver },
+        loadComponent: () => import('./features/partners/partner-detail.component').then((m) => m.PartnerDetailComponent),
       },
       // Doc 50 §2: news as posts.
       {

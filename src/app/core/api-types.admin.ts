@@ -294,6 +294,13 @@ export interface AdminPartner {
   briefEn: string | null;
   logoAssetId: string | null;
   url: string | null;
+  /** Doc 51 §3: the detail page slug (generated on create), its description and placement. */
+  slug: string;
+  bodyAr: string | null;
+  bodyEn: string | null;
+  showOnHome: boolean;
+  showOnPage: boolean;
+  homeSortOrder: number;
   isPublished: boolean;
   sortOrder: number;
   createdAt: string;
@@ -377,6 +384,11 @@ export interface AdminSiteSettings {
   donateNoteAr: string | null;
   donateNoteEn: string | null;
   updatedAt: string;
+  /** Doc 51 §3.1: the landing page's partners section (limit 1–24, style) and the partners page intro (Markdown). */
+  partnersHomeLimit?: number;
+  partnersHomeStyle?: 'logos' | 'cards';
+  partnersPageIntroAr?: string | null;
+  partnersPageIntroEn?: string | null;
 }
 
 export interface AdminSiteLocation {

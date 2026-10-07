@@ -145,7 +145,7 @@ export function targetFor(lang: Pick<Language, 'libraryCounts'>): LibrarySlug | 
  * (LIBRARY_TYPES and GOVERNANCE_NAV above). Adding a top-level entry
  * (News, later) is one line here plus its `nav.*` label.
  */
-export type MainNavKey = 'home' | 'about' | 'library' | 'governance' | 'beneficiaries' | 'contact';
+export type MainNavKey = 'home' | 'about' | 'library' | 'governance' | 'beneficiaries' | 'partners' | 'contact';
 
 export type MainNavEntry =
   | {
@@ -167,6 +167,8 @@ export const MAIN_NAV: readonly MainNavEntry[] = [
   // The existing Beneficiaries page (posts and attachments), not the
   // language gateway — that keeps its own `nav.gate` CTA in the phone panel.
   { key: 'beneficiaries', kind: 'link', path: ['beneficiaries'], active: 'prefix' },
+  // Doc 52 §3.3 (D6): partners get a top-level entry, after Beneficiaries.
+  { key: 'partners', kind: 'link', path: ['partners'], active: 'prefix' },
   // Doc 46 F2: a real page rather than the home page's #contact anchor.
   { key: 'contact', kind: 'link', path: ['contact'], active: 'prefix' },
 ];
