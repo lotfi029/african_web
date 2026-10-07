@@ -15,7 +15,6 @@ import { IconComponent } from '../icon/icon.component';
   selector: 'app-meeting-row',
   imports: [RouterLink, IconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { style: 'display:block' },
   template: `
     @let mt = meeting();
     <a class="meet" [routerLink]="['/', locale(), 'governance', sub(), mt.id]">
