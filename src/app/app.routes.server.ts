@@ -15,5 +15,8 @@ export const serverRoutes: ServerRoute[] = [
   { path: ':lang/governance/assembly-members/:id', renderMode: RenderMode.Server },
   { path: ':lang/governance/general-assembly', renderMode: RenderMode.Server },
   { path: ':lang/store', renderMode: RenderMode.Server },
+  // Doc 52 §3.1.
+  { path: ':lang/partners', renderMode: RenderMode.Server },
+  { path: ':lang/partners/:slug', renderMode: RenderMode.Server },
   { path: '**', renderMode: RenderMode.Server },
 ];

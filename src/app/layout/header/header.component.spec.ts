@@ -21,7 +21,7 @@ describe('HeaderComponent (doc 50 §7)', () => {
     const el = render();
     const desktop = topLevel(el.querySelector('nav.nav')!);
     const phone = topLevel(el.querySelector('.mnav nav')!).slice(0, desktop.length);
-    expect(desktop).toEqual(['الرئيسية', 'من نحن', 'المكتبة', 'الحوكمة', 'المستفيدون', 'تواصل معنا']);
+    expect(desktop).toEqual(['الرئيسية', 'من نحن', 'المكتبة', 'الحوكمة', 'المستفيدون', 'الشركاء', 'تواصل معنا']);
     expect(phone).toEqual(desktop);
   });
 

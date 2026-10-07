@@ -491,6 +491,8 @@ const STATIC_ROUTES = [
   'governance/committees',
   'governance/governance',
   'beneficiaries',
+  // Doc 52 §3.1.
+  'partners',
   // Doc 46 F1–F3.
   'governance/licensing',
   'contact',
@@ -542,6 +544,23 @@ async function beneficiarySlugs(): Promise<{ slug: string; updatedAt: string }[]
   }
 }
 
+// Doc 52 §3.1: one URL per published partner (its page is reachable whatever
+// its placement flags). Same bounds and fallback as beneficiarySlugs.
+async function partnerSlugs(): Promise<{ slug: string; updatedAt: string }[]> {
+  try {
+    const res = await fetch(`${API_ORIGIN}/api/v1/partners/slugs`, { signal: AbortSignal.timeout(1500) });
+    if (!res.ok) return [];
+    const rows = (await res.json()) as unknown;
+    if (!Array.isArray(rows)) return [];
+    return rows.filter(
+      (r): r is { slug: string; updatedAt: string } =>
+        !!r && typeof r.slug === 'string' && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(r.slug) && typeof r.updatedAt === 'string',
+    );
+  } catch {
+    return [];
+  }
+}
+
 // Doc 52 §2: one URL per published member's profile page — every member has
 // one now. Same bounds and fallback as beneficiarySlugs above. A member's
 // page lives under its body's members page.
@@ -569,6 +588,7 @@ app.get('/sitemap.xml', async (_req, res) => {
   if (SITE_STAGING) return res.status(404).end();
   const entries = STATIC_ROUTES.flatMap((route) => sitemapEntry(route, DEPLOY_TIME));
   for (const row of await beneficiarySlugs()) entries.push(...sitemapEntry(`beneficiaries/${row.slug}`, row.updatedAt));
+  for (const row of await partnerSlugs()) entries.push(...sitemapEntry(`partners/${row.slug}`, row.updatedAt));
   for (const row of await memberIds()) entries.push(...sitemapEntry(`governance/${MEMBER_PAGE_OF_BODY[row.bodySlug]}/${row.id}`, row.updatedAt));
   const body = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${entries.join('\n')}\n</urlset>`;
   return res.type('application/xml').send(body);

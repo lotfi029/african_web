@@ -49,6 +49,8 @@ export function dedupeChannels(channels: Channel[]): Channel[] {
             <!-- Doc 50 §2.7: News isn't in the top nav, so it lives here. -->
             <a [routerLink]="['/', locale(), 'news']">{{ dict().nav.news }}</a>
             <a [routerLink]="['/', locale(), 'beneficiaries']">{{ dict().nav.beneficiaries }}</a>
+            <!-- Doc 52 §3.3 (D6). -->
+            <a [routerLink]="['/', locale(), 'partners']">{{ dict().nav.partners }}</a>
             <a [routerLink]="['/', locale(), 'gate']">{{ dict().nav.gate }}</a>
             <!-- Doc 46 F2/F3. -->
             <a [routerLink]="['/', locale(), 'contact']">{{ dict().nav.contact }}</a>

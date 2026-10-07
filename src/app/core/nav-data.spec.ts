@@ -30,7 +30,7 @@ describe('targetFor', () => {
 
 describe('MAIN_NAV (doc 50 §7.1)', () => {
   it('is in the agreed order', () => {
-    expect(MAIN_NAV.map((e) => e.key)).toEqual(['home', 'about', 'library', 'governance', 'beneficiaries', 'contact']);
+    expect(MAIN_NAV.map((e) => e.key)).toEqual(['home', 'about', 'library', 'governance', 'beneficiaries', 'partners', 'contact']);
   });
 
   it('only fragment links go without an active state; Home matches exactly', () => {

@@ -61,7 +61,13 @@ const LICENCE_KEYS = ['id', 'title', 'number', 'issuer', 'issuedOn', 'expiresOn'
 const STAT_KEYS = ['id', 'value', 'label', 'sub', 'sortOrder'];
 const NEWS_ITEM_KEYS = ['id', 'slug', 'title', 'excerpt', 'body', 'coverAsset', 'publishedOn'];
 const PRODUCT_KEYS = ['id', 'slug', 'title', 'summary', 'priceSar', 'imageAsset', 'sortOrder'];
-const PARTNER_KEYS = ['id', 'name', 'brief', 'logoAsset', 'url', 'sortOrder'];
+// Doc 51 §3.4 (API PR G): slug + hasBody; sortOrder is deprecated (kept one
+// release), so it is tolerated but no longer required.
+const PARTNER_KEYS = ['id', 'slug', 'name', 'brief', 'logoAsset', 'url', 'hasBody'];
+const PARTNER_DETAIL_KEYS = [...PARTNER_KEYS, 'body', 'prev', 'next'];
+const PARTNER_REF_KEYS = ['slug', 'name'];
+const PARTNERS_PAGE_KEYS = ['data', 'total', 'page', 'limit', 'intro'];
+const PARTNERS_META_KEYS = ['total', 'style'];
 const CHANNEL_KEYS = ['id', 'type', 'label', 'value', 'url', 'iconAssetId', 'sortOrder'];
 // Doc 50 §5 (API C, doc 49 §4): what the footer now draws and links from.
 const CHANNEL_ICON_FIELDS = ['icon', 'href'];
@@ -83,7 +89,7 @@ const BODY_MEMBER_PROFILE_KEYS = [...BODY_MEMBER_KEYS, 'brief', 'phone', 'email'
 const MEMBER_SITEMAP_KEYS = ['id', 'bodySlug', 'updatedAt'];
 const BODY_MEMBER_DETAIL_KEYS = [...BODY_MEMBER_PROFILE_KEYS, 'body', 'governanceBody'];
 const ABOUT_ITEM_KEYS = ['id', 'kind', 'title', 'body', 'sortOrder', 'icon'];
-const HOME_PAYLOAD_KEYS = ['settings', 'stats', 'aboutItems', 'news', 'products', 'partners', 'channels', 'languages', 'library', 'governance', 'features', 'beneficiaries'];
+const HOME_PAYLOAD_KEYS = ['settings', 'stats', 'aboutItems', 'news', 'products', 'partners', 'partnersMeta', 'channels', 'languages', 'library', 'governance', 'features', 'beneficiaries'];
 // docs/42 §5.6 — api-types.public.ts's BeneficiaryCard/Post/Attachment.
 const BENEFICIARY_CARD_KEYS = [
   'id', 'slug', 'title', 'excerpt', 'personName', 'personRole', 'country', 'programme',
@@ -219,6 +225,7 @@ async function main() {
     if (home.news?.[0]) assertKeys(home.news[0], NEWS_ITEM_KEYS, 'HomePayload.news[0] (NewsItem)');
     if (home.products?.[0]) assertKeys(home.products[0], PRODUCT_KEYS, 'HomePayload.products[0] (Product)');
     if (home.partners?.[0]) assertKeys(home.partners[0], PARTNER_KEYS, 'HomePayload.partners[0] (Partner)');
+    assertKeys(home.partnersMeta, PARTNERS_META_KEYS, 'HomePayload.partnersMeta (doc 51 G)');
     if (home.channels?.[0]) assertKeys(home.channels[0], CHANNEL_KEYS, 'HomePayload.channels[0] (Channel)');
     if (home.languages?.[0]) assertKeys(home.languages[0], LANGUAGE_KEYS, 'HomePayload.languages[0] (Language)');
     if (home.library?.latest?.[0]) assertKeys(home.library.latest[0], LIBRARY_ITEM_KEYS, 'HomePayload.library.latest[0] (LibraryItem)');
@@ -420,6 +427,44 @@ async function main() {
     }
     const detail = await getJson(`/governance/meetings/${firstMeetingId}`);
     assertKeys(detail, MEETING_DETAIL_KEYS, 'GET /governance/meetings/:id (MeetingDetailResponse)');
+  });
+
+  await group('GET /partners (PartnersPage, doc 51 G)', async () => {
+    const page = await getJson('/partners?limit=48');
+    assertKeys(page, PARTNERS_PAGE_KEYS, 'GET /partners');
+    if (page.data?.[0]) {
+      assertKeys(page.data[0], PARTNER_KEYS, '...data[0] (Partner)');
+      warnExtraKeys(page.data[0], [...PARTNER_KEYS, 'sortOrder'], '...data[0] (Partner)');
+      for (const hidden of ['showOnHome', 'showOnPage', 'homeSortOrder']) {
+        if (hidden in page.data[0]) {
+          console.error(`✗ GET /partners: ${hidden} must never reach the wire`);
+          failures++;
+        }
+      }
+    }
+  });
+
+  await group('GET /partners/slugs + /partners/:slug (doc 51 G)', async () => {
+    const slugs = await getJson('/partners/slugs');
+    if (!Array.isArray(slugs)) {
+      console.error('✗ GET /partners/slugs: expected an array');
+      failures++;
+      return;
+    }
+    if (!slugs[0]) {
+      console.warn('⚠ GET /partners/:slug: skipped — no published partner');
+      skipped++;
+      return;
+    }
+    assertKeys(slugs[0], ['slug', 'updatedAt'], '...slugs[0]');
+    const detail = await getJson(`/partners/${encodeURIComponent(slugs[0].slug)}`);
+    assertKeys(detail, PARTNER_DETAIL_KEYS, 'GET /partners/:slug (PartnerDetail)');
+    warnExtraKeys(detail, [...PARTNER_DETAIL_KEYS, 'sortOrder'], 'GET /partners/:slug (PartnerDetail)');
+    for (const side of ['prev', 'next']) {
+      if (detail[side]) assertKeys(detail[side], PARTNER_REF_KEYS, `...${side} (PartnerRef)`);
+    }
+    const missing = await getJsonAllowingStatus('/partners/no-such-partner-zz', [404]);
+    assertEquals(missing.status, 404, 'GET /partners/:unknown status');
   });
 
   await group('GET /governance/bodies/assembly (BodyHubResponse, doc 51 E)', async () => {
