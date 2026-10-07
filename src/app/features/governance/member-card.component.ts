@@ -19,9 +19,10 @@ import type { BodyMember } from '../../core/api-types.public';
   host: { class: 'mem' },
   template: `
     <!-- Doc 52 §2: every member has a profile. The photo and the name link
-         to it too (a bigger tap target on phones), but out of the tab order
-         and hidden from screen readers — "Profile" at the foot is the one
-         link they meet. -->
+         to it too (a bigger tap target on phones), but out of the tab order —
+         "Profile" at the foot is the one link keyboard users meet. The name
+         stays readable in its heading; only the duplicate photo link is
+         hidden from screen readers. -->
     <a class="mem-av-link" [routerLink]="profileLink()" tabindex="-1" aria-hidden="true">
       <span class="mem-av" [class.ini]="!member().photoAsset">
         @if (member().photoAsset; as photo) {
@@ -31,7 +32,7 @@ import type { BodyMember } from '../../core/api-types.public';
         }
       </span>
     </a>
-    <h3><a class="mem-name-link" [routerLink]="profileLink()" tabindex="-1" aria-hidden="true">{{ member().name }}</a></h3>
+    <h3><a class="mem-name-link" [routerLink]="profileLink()" tabindex="-1">{{ member().name }}</a></h3>
     <p class="mem-role">{{ member().role }}</p>
     @if (member().termFromYear; as year) {
       <p class="mem-term">{{ dict().member.since.replace('{year}', year) }}</p>

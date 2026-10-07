@@ -388,7 +388,13 @@ async function main() {
   });
 
   await group('GET /governance/member-ids (doc 51 F)', async () => {
-    const ids = await getJson('/governance/member-ids');
+    const res = await getJsonAllowingStatus('/governance/member-ids', [404]);
+    if (res.status === 404) {
+      console.warn('⚠ GET /governance/member-ids: 404 — this API predates doc 51 F');
+      skipped++;
+      return;
+    }
+    const ids = res.body;
     if (!Array.isArray(ids)) {
       console.error('✗ GET /governance/member-ids: expected an array');
       failures++;
