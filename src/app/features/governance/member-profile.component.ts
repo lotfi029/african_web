@@ -6,6 +6,7 @@ import { environment } from '../../../environments/environment';
 import { LocaleService } from '../../core/locale.service';
 import { SeoService } from '../../core/seo.service';
 import { MEMBER_PAGE_OF, memberInitial, telHref } from '../../core/member';
+import { hubOf, type GovSlug } from '../../core/nav-data';
 import { EmptyStateComponent } from '../../shared/ui/empty-state/empty-state.component';
 import { ImgComponent } from '../../shared/ui/img/img.component';
 import { IconComponent } from '../../shared/ui/icon/icon.component';
@@ -31,9 +32,9 @@ import type { MemberProfileResult } from './member-profile.resolver';
           <nav class="crumbs">
             <a [routerLink]="['/', locale()]">{{ dict().nav.home }}</a><span>/</span>
             <span>{{ dict().nav.governance }}</span><span>/</span>
-            @if (sub() === 'assembly-members') {
+            @if (hub(); as hub) {
               <!-- Doc 52 §1.4: an assembly member sits under the assembly's hub. -->
-              <a [routerLink]="['/', locale(), 'governance', 'general-assembly']">{{ dict().gov['general-assembly'] }}</a><span>/</span>
+              <a [routerLink]="['/', locale(), 'governance', hub]">{{ dict().gov[hub] }}</a><span>/</span>
             }
             <a [routerLink]="['/', locale(), 'governance', sub()]">{{ dict().gov[sub()] }}</a><span>/</span>
             <span>{{ m.name }}</span>
@@ -129,6 +130,7 @@ export class MemberProfileComponent {
     return !!r && 'error' in r;
   });
   readonly sub = computed(() => MEMBER_PAGE_OF[this.member()?.governanceBody.slug ?? 'board']);
+  readonly hub = computed(() => hubOf(this.sub() as GovSlug));
   readonly initial = computed(() => memberInitial(this.member()?.name ?? ''));
   readonly tel = computed(() => telHref(this.member()?.phone ?? ''));
 

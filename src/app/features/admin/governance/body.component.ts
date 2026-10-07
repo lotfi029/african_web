@@ -7,6 +7,8 @@ import type { AdminGovernanceBody, PagedResult } from '../../../core/api-types.a
 import { InlineEditorComponent } from '../kernel/inline-editor.component';
 import type { FieldDef } from '../kernel/collection-config';
 import { publicPageHref } from '../kernel/public-page-link';
+import { messageFor } from '../../../core/error-messages';
+import type { ApiError } from '../../../core/interceptors/error.interceptor';
 
 /** The governance body this screen edits, and its public hub page. */
 const BODY_SLUG = 'assembly';
@@ -56,6 +58,10 @@ const HUB_PATH = 'governance/general-assembly';
           <a class="btn btn-ghost sm" [routerLink]="['/admin', 'governance', 'meetings']" [queryParams]="{ bodyId: b.id }">{{ dict().admin.d52.manageMeetings }}</a>
         </div>
       </div>
+    } @else if (loadError(); as message) {
+      <div class="panel">
+        <p>{{ message }}</p>
+      </div>
     } @else if (missing()) {
       <div class="panel">
         <p>{{ dict().admin.d52.notFound }}</p>
@@ -71,6 +77,7 @@ export class AdminBodyComponent {
   readonly dict = this.localeSvc.dict;
   readonly body = signal<AdminGovernanceBody | null>(null);
   readonly missing = signal(false);
+  readonly loadError = signal<string | null>(null);
   readonly editing = signal<Record<string, unknown> | null>(null);
   readonly hubHref = computed(() => publicPageHref(this.localeSvc.locale(), HUB_PATH));
 
@@ -97,10 +104,14 @@ export class AdminBodyComponent {
     this.api
       .list<PagedResult<AdminGovernanceBody>>('bodies', { limit: 50 })
       .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe((res) => {
-        const body = res.data.find((b) => b.slug === BODY_SLUG) ?? null;
-        this.body.set(body);
-        this.missing.set(!body);
+      .subscribe({
+        next: (res) => {
+          const body = res.data.find((b) => b.slug === BODY_SLUG) ?? null;
+          this.loadError.set(null);
+          this.body.set(body);
+          this.missing.set(!body);
+        },
+        error: (err: ApiError) => this.loadError.set(err.uiMessage ?? messageFor(err.code, this.localeSvc.locale())),
       });
   }
 

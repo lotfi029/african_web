@@ -5,7 +5,7 @@ import { map } from 'rxjs';
 import { LocaleService } from '../../core/locale.service';
 import { ApiService } from '../../core/api.service';
 import { SeoService } from '../../core/seo.service';
-import { MEMBER_BODY_SLUGS, MEETING_BODY_SLUGS, DOCUMENT_CATEGORY_SLUGS, GOVERNANCE_NAV, type GovSlug } from '../../core/nav-data';
+import { MEMBER_BODY_SLUGS, MEETING_BODY_SLUGS, DOCUMENT_CATEGORY_SLUGS, hubOf, type GovSlug } from '../../core/nav-data';
 import { governanceSideNav } from './governance-nav';
 import { EmptyStateComponent } from '../../shared/ui/empty-state/empty-state.component';
 import { SideNavComponent, type SideNavEntry } from '../../shared/ui/side-nav/side-nav.component';
@@ -44,11 +44,6 @@ type Loaded =
   | { kind: 'loading' }
   | { kind: 'error'; message: string }
   | { kind: 'not-found' };
-
-/** Each child page → its hub, from GOVERNANCE_NAV. */
-const HUB_OF: Partial<Record<GovSlug, GovSlug>> = Object.fromEntries(
-  GOVERNANCE_NAV.flatMap((g) => g.nodes.flatMap((n) => (n.children ?? []).map((child) => [child, n.slug]))),
-);
 
 export interface DocumentGroup {
   /** `year` for a by_year group ('' for undated), '*' for the single by_order list. */
@@ -423,7 +418,7 @@ export class GovernanceComponent {
   }
   /** Doc 52 §1.4: the hub page a governance page sits under (assembly members/meetings → general-assembly), or null. */
   hubOf(sub: GovSlug): GovSlug | null {
-    return HUB_OF[sub] ?? null;
+    return hubOf(sub);
   }
 
   /** Doc 52 §1.5: a by_year category's documents grouped by year, newest first, undated last; one ungrouped list otherwise. */

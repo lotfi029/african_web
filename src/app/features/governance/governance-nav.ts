@@ -27,9 +27,9 @@ export function governanceSideNav(dict: UiStrings, locale: Locale, gov: HomePayl
 
 export function governanceCount(slug: GovSlug, gov: HomePayload['governance'] | undefined): number | undefined {
   if (!gov) return undefined; // /home not resolved yet — badge stays hidden rather than showing a stale 0
-  // A hub counts its body's members and meetings together.
-  const hubBody = BODY_HUB_SLUGS[slug];
-  if (hubBody) return gov.members[hubBody] + gov.meetings[hubBody];
+  // A hub has no count of its own: its members and meetings pages, just
+  // below it, carry theirs (a summed number would match nothing on the page).
+  if (BODY_HUB_SLUGS[slug]) return undefined;
   const memberBody = MEMBER_BODY_SLUGS[slug];
   if (memberBody) return gov.members[memberBody];
   const meetingBody = MEETING_BODY_SLUGS[slug];
