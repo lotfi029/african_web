@@ -430,6 +430,8 @@ app-doc-thumb{display:contents}
    not just more metadata text. */
 .meet .mins{display:inline-flex;align-items:center;gap:5px;color:var(--accent)}
 .meet .mins svg{width:13px;height:13px}
+/* Doc 52 §1.4: the shared row's host is a block (in CSS, not a host style attribute — the CSP has no 'unsafe-inline'). */
+app-meeting-row{display:block}
 
 /* FR-V-08: the licence number, below the side nav — same data
    footer.component.ts already shows, added here per FR-V-08. */
