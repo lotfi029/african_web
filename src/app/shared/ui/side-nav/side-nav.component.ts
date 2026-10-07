@@ -28,6 +28,9 @@ export interface SideNavEntry {
   /** docs/42 §5: the library passes 'preserve' so switching type keeps the
    * `?itemLang=` filter. Unset everywhere else — plain links, as before. */
   queryParamsHandling?: 'merge' | 'preserve';
+  /** Doc 52 §1.3: shown indented under the entry above it (the governance
+   * hub's member and meeting pages). Public side nav only. */
+  indent?: boolean;
 }
 
 interface Section {
@@ -190,7 +193,13 @@ export function sectionsFrom(entries: SideNavEntry[]): Section[] {
           @if (entry.group) {
             <div class="grp">{{ entry.group }}</div>
           }
-          <a [routerLink]="entry.routerLink" [queryParamsHandling]="entry.queryParamsHandling ?? null" routerLinkActive="on" [routerLinkActiveOptions]="{ exact: false }">
+          <a
+            [routerLink]="entry.routerLink"
+            [queryParamsHandling]="entry.queryParamsHandling ?? null"
+            [class.indent]="!!entry.indent"
+            routerLinkActive="on"
+            [routerLinkActiveOptions]="{ exact: false }"
+          >
             @if (entry.icon) {
               <app-icon class="ico" [name]="entry.icon" />
             }

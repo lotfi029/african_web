@@ -31,6 +31,10 @@ import type { MemberProfileResult } from './member-profile.resolver';
           <nav class="crumbs">
             <a [routerLink]="['/', locale()]">{{ dict().nav.home }}</a><span>/</span>
             <span>{{ dict().nav.governance }}</span><span>/</span>
+            @if (sub() === 'assembly-members') {
+              <!-- Doc 52 §1.4: an assembly member sits under the assembly's hub. -->
+              <a [routerLink]="['/', locale(), 'governance', 'general-assembly']">{{ dict().gov['general-assembly'] }}</a><span>/</span>
+            }
             <a [routerLink]="['/', locale(), 'governance', sub()]">{{ dict().gov[sub()] }}</a><span>/</span>
             <span>{{ m.name }}</span>
           </nav>

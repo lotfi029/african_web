@@ -13,6 +13,7 @@ export const serverRoutes: ServerRoute[] = [
   { path: ':lang/news/:slug', renderMode: RenderMode.Server },
   { path: ':lang/governance/board-members/:id', renderMode: RenderMode.Server },
   { path: ':lang/governance/assembly-members/:id', renderMode: RenderMode.Server },
+  { path: ':lang/governance/general-assembly', renderMode: RenderMode.Server },
   { path: ':lang/store', renderMode: RenderMode.Server },
   { path: '**', renderMode: RenderMode.Server },
 ];

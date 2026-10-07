@@ -33,6 +33,18 @@ import { adminAuthGuard, adminGuestGuard, adminPasswordChangeGuard } from './adm
  * one when the first's children — none with an empty path — fail to
  * match). See `admin-guest-shell.component.ts`'s doc comment.
  */
+/** Doc 52 §1.6: document category slug → its admin menu key (admin-nav-data.ts). */
+export const DOC_SCREENS = [
+  ['plans', 'plans'],
+  ['strategic-plans', 'strategicPlans'],
+  ['financial-reports', 'financialReports'],
+  ['reports', 'reports'],
+  ['policies', 'policies'],
+  ['regulations', 'regulations'],
+  ['committees', 'committees'],
+  ['governance', 'govdocs'],
+] as const;
+
 export const ADMIN_ROUTES: Routes = [
   {
     path: 'login',
@@ -100,21 +112,25 @@ export const ADMIN_ROUTES: Routes = [
       { path: 'library/images', data: { libraryType: 'image' }, loadComponent: () => import('./library/library-screen.component').then((m) => m.AdminLibraryScreenComponent) },
       { path: 'governance/members', loadComponent: () => import('./governance/members.component').then((m) => m.AdminMembersComponent) },
       { path: 'governance/meetings', loadComponent: () => import('./governance/meetings.component').then((m) => m.AdminMeetingsComponent) },
+      // Doc 52 §1.6: the General Assembly's hub page.
+      { path: 'governance/assembly', loadComponent: () => import('./governance/body.component').then((m) => m.AdminBodyComponent) },
+      // Doc 52 §1.6: one screen per document category, all on the same
+      // component; the old plans/reports/govdocs URLs redirect (D8).
+      ...DOC_SCREENS.map(([slug, menuKey]) => ({
+        path: `governance/docs/${slug}`,
+        data: { menuKey, mode: 'single', slug },
+        loadComponent: () => import('./governance/documents-screen.component').then((m) => m.AdminDocumentsScreenComponent),
+      })),
+      // Every category on one screen, one panel each — where the overview's
+      // documents tile and the media library's "used by" link land.
       {
-        path: 'governance/plans',
-        data: { menuKey: 'plans', mode: 'single', slug: 'plans' },
+        path: 'governance/docs',
+        data: { menuKey: 'allDocs', mode: 'rest', excludeSlugs: [] },
         loadComponent: () => import('./governance/documents-screen.component').then((m) => m.AdminDocumentsScreenComponent),
       },
-      {
-        path: 'governance/reports',
-        data: { menuKey: 'reports', mode: 'single', slug: 'reports' },
-        loadComponent: () => import('./governance/documents-screen.component').then((m) => m.AdminDocumentsScreenComponent),
-      },
-      {
-        path: 'governance/govdocs',
-        data: { menuKey: 'govdocs', mode: 'rest', excludeSlugs: ['plans', 'reports'] },
-        loadComponent: () => import('./governance/documents-screen.component').then((m) => m.AdminDocumentsScreenComponent),
-      },
+      { path: 'governance/plans', redirectTo: 'governance/docs/plans' },
+      { path: 'governance/reports', redirectTo: 'governance/docs/reports' },
+      { path: 'governance/govdocs', redirectTo: 'governance/docs/governance' },
     ],
   },
 ];

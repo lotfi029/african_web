@@ -11,10 +11,10 @@ import type { ColumnDef, FieldDef } from '../kernel/collection-config';
 import { publicPageHref } from '../kernel/public-page-link';
 
 interface RouteData {
-  menuKey: 'plans' | 'reports' | 'govdocs';
+  menuKey: 'plans' | 'strategicPlans' | 'financialReports' | 'reports' | 'policies' | 'regulations' | 'committees' | 'govdocs' | 'allDocs';
   /** 'single' -> exactly the category whose slug is `slug`; 'rest' ->
-   * every category whose slug is NOT in `excludeSlugs` (govdocs is the
-   * umbrella for every doc category besides plans/reports). Never
+   * every category whose slug is NOT in `excludeSlugs` (doc 52 §1.6: the
+   * all-documents screen, `excludeSlugs: []`). Never
    * hardcodes a category id — both modes resolve ids from a live
    * `admin/doc-categories` fetch (ground truth: "never hardcode which
    * category id is which"). */
@@ -59,9 +59,7 @@ export class AdminDocumentsScreenComponent {
 
   readonly dict = this.localeSvc.dict;
   readonly data = toSignal(this.route.data.pipe(map((d) => d as unknown as RouteData)), { initialValue: { menuKey: 'plans', mode: 'single', slug: 'plans' } as RouteData });
-  // `mode:'rest'` (govdocs) has no single public page to link to — it's
-  // the umbrella for every category besides plans/reports, the same
-  // ambiguity the overview's kcards hit for this collection.
+  // `mode:'rest'` (all documents) has no single public page to link to.
   readonly publicHref = computed(() => (this.data().mode === 'single' ? publicPageHref(this.localeSvc.locale(), `governance/${this.data().slug}`) : null));
 
   readonly allCategories = signal<AdminDocCategory[]>([]);
@@ -69,6 +67,12 @@ export class AdminDocumentsScreenComponent {
     const d = this.data();
     const all = this.allCategories();
     return d.mode === 'single' ? all.filter((c) => c.slug === d.slug) : all.filter((c) => !(d.excludeSlugs ?? []).includes(c.slug));
+  });
+
+  /** The one category's layout on a single-category screen, else null. */
+  readonly layout = computed(() => {
+    const cats = this.categories();
+    return cats.length === 1 ? cats[0].layout : null;
   });
 
   readonly rows = signal<Record<string, AdminDocument[]>>({});
@@ -79,8 +83,10 @@ export class AdminDocumentsScreenComponent {
   readonly columns = computed<ColumnDef<AdminDocument>[]>(() => {
     const a = this.dict().admin;
     const g = this.dict().govPage;
+    // Doc 52 §1.6: a by_order page has no year — its first column is the version.
+    const byOrder = this.layout() === 'by_order';
     return [
-      { label: g.year, value: (r) => r.year ?? '—', mono: true },
+      byOrder ? { label: a.fVersion, value: (r) => r.version ?? '—', mono: true } : { label: g.year, value: (r) => r.year ?? '—', mono: true },
       { label: a.fTitleAr, value: (r) => r.titleAr, isPrimary: true },
       { label: a.fFile, value: (r) => (r.assetId ? 'PDF' : '—'), mono: true },
     ];
@@ -94,9 +100,13 @@ export class AdminDocumentsScreenComponent {
       ...base,
       { name: 'titleAr', label: a.fTitleAr, kind: 'text', required: true, full: true },
       { name: 'titleEn', label: a.fTitleEn, kind: 'text', dir: 'ltr', full: true },
-      { name: 'year', label: a.fYear, kind: 'text', dir: 'ltr' },
-      { name: 'version', label: a.fVersion, kind: 'text', dir: 'ltr' },
-      { name: 'effectiveOn', label: a.fEffective, kind: 'date' },
+      // Doc 52 §1.6: by_year pages group by year; by_order pages show a
+      // version and an effective date. A screen over several categories
+      // (none today) keeps all three.
+      ...(this.layout() !== 'by_order' ? [{ name: 'year', label: a.fYear, kind: 'text', dir: 'ltr' } as FieldDef] : []),
+      ...(this.layout() !== 'by_year'
+        ? [{ name: 'version', label: a.fVersion, kind: 'text', dir: 'ltr' } as FieldDef, { name: 'effectiveOn', label: a.fEffective, kind: 'date' } as FieldDef]
+        : []),
       { name: 'assetId', label: `${a.fFile} (PDF)`, kind: 'asset', assetKind: 'pdf' },
       { name: 'isPublished', label: a.pub, kind: 'checkbox' },
     ];

@@ -195,6 +195,31 @@ export interface GovernanceBody {
   description: string | null;
 }
 
+/** Doc 51 §1.3: GET /governance/bodies/:slug — a body's hub page. */
+export interface GovernanceBodyDetail extends GovernanceBody {
+  /** Sanitised HTML rendered from Markdown; null when empty. */
+  intro: string | null;
+  coverAsset: MediaAsset | null;
+}
+
+export interface BodyHubResponse {
+  body: GovernanceBodyDetail;
+  /** Published members and meetings of this body. */
+  counts: { members: number; meetings: number };
+  /** The first 8 published members by sort order. */
+  members: BodyMember[];
+  /** The latest 3 published meetings. */
+  meetings: MeetingListItem[];
+}
+
+/** Doc 51 §1.3: GET /governance/categories — every published docs page with its count. */
+export interface GovDocCategoryItem {
+  slug: string;
+  name: string;
+  layout: DocCategoryLayout;
+  count: number;
+}
+
 export interface BodyMember {
   id: string;
   bodyId: string;
@@ -350,7 +375,8 @@ export interface NewsDetail extends NewsItem {
 // absent from the map rather than present at 0 (verified live: all four
 // happen to be present today, but nothing guarantees a fifth won't be
 // added without a corresponding document yet).
-export type GovDocCategorySlug = 'plans' | 'reports' | 'policies' | 'governance';
+/** Doc 51 §1.1: the eight document pages (migration 014). */
+export type GovDocCategorySlug = 'plans' | 'strategic-plans' | 'financial-reports' | 'reports' | 'policies' | 'regulations' | 'committees' | 'governance';
 
 export interface HomeGovernanceSummary {
   documents: { total: number; byCategory: Partial<Record<GovDocCategorySlug, number>> };

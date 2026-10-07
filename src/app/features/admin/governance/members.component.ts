@@ -1,5 +1,7 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import { map } from 'rxjs';
 import { LocaleService } from '../../../core/locale.service';
 import { AdminApiService } from '../../../core/admin-api.service';
 import type { AdminBodyMember, AdminGovernanceBody, PagedResult } from '../../../core/api-types.admin';
@@ -35,7 +37,7 @@ export function validateMember(d: Record<string, unknown>, a: { fBody: string; r
  * the panels and the editor's `bodyId` select. */
 @Component({
   selector: 'app-admin-members',
-  imports: [CollectionTableComponent, InlineEditorComponent],
+  imports: [RouterLink, CollectionTableComponent, InlineEditorComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="adm-h">
@@ -57,7 +59,11 @@ export function validateMember(d: Record<string, unknown>, a: { fBody: string; r
       (saved)="onSaved()"
       (cancelled)="editing.set(null)"
     />
-    @for (body of bodies(); track body.id) {
+    @if (bodyFilter()) {
+      <!-- Doc 52 §1.6: opened from the assembly screen with ?bodyId=. -->
+      <p class="adm-note"><a [routerLink]="[]" [queryParams]="{ bodyId: null }" queryParamsHandling="merge">{{ dict().admin.d52.showAllBodies }}</a></p>
+    }
+    @for (body of shownBodies(); track body.id) {
       <div class="panel">
         <h3>{{ body.nameAr }} <span class="pill ok">{{ rows()[body.id]?.length ?? 0 }}</span></h3>
         <app-collection-table collection="members" [rows]="rows()[body.id] ?? []" [total]="totals()[body.id]" [columns]="columns()" [thumbnail]="thumbnail" [rowActions]="rowActions()" [publishable]="true" [sortable]="true" (edit)="onEdit($event)" (changed)="load(body.id)" />
@@ -73,6 +79,14 @@ export class AdminMembersComponent {
 
   readonly dict = this.localeSvc.dict;
   readonly bodies = signal<AdminGovernanceBody[]>([]);
+  private readonly route = inject(ActivatedRoute);
+  /** Doc 52 §1.6: `?bodyId=` shows that body's panel only (the editor still offers every body). */
+  readonly bodyFilter = toSignal(this.route.queryParamMap.pipe(map((q) => q.get('bodyId'))), { initialValue: null });
+  readonly shownBodies = computed(() => {
+    const id = this.bodyFilter();
+    const all = this.bodies();
+    return id && all.some((b) => b.id === id) ? all.filter((b) => b.id === id) : all;
+  });
   readonly rows = signal<Record<string, AdminBodyMember[]>>({});
   // C4 (docs/39 P2 item 12, review addition): the API caps every admin
   // list at 100 rows but always returns the real total, keyed by body id

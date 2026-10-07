@@ -5,7 +5,7 @@ import { map } from 'rxjs';
 import { LocaleService } from '../../core/locale.service';
 import { ApiService } from '../../core/api.service';
 import { SeoService } from '../../core/seo.service';
-import { MEMBER_BODY_SLUGS, MEETING_BODY_SLUGS, DOCUMENT_CATEGORY_SLUGS, type GovSlug } from '../../core/nav-data';
+import { MEMBER_BODY_SLUGS, MEETING_BODY_SLUGS, DOCUMENT_CATEGORY_SLUGS, GOVERNANCE_NAV, type GovSlug } from '../../core/nav-data';
 import { governanceSideNav } from './governance-nav';
 import { EmptyStateComponent } from '../../shared/ui/empty-state/empty-state.component';
 import { SideNavComponent, type SideNavEntry } from '../../shared/ui/side-nav/side-nav.component';
@@ -13,10 +13,12 @@ import { DocThumbComponent } from '../../shared/ui/doc-thumb/doc-thumb.component
 import { ImgComponent } from '../../shared/ui/img/img.component';
 import { IconComponent } from '../../shared/ui/icon/icon.component';
 import { MemberCardComponent } from './member-card.component';
+import { MeetingRowComponent } from '../../shared/ui/meeting-row/meeting-row.component';
 import { formatBytes, formatDate as formatDateFor } from '../../core/format';
 import { messageFor } from '../../core/error-messages';
 import type { ApiError } from '../../core/interceptors/error.interceptor';
 import type {
+  DocCategoryLayout,
   DocumentsResponse,
   GovDocCategorySlug,
   GovDocument,
@@ -43,15 +45,48 @@ type Loaded =
   | { kind: 'error'; message: string }
   | { kind: 'not-found' };
 
+/** Each child page → its hub, from GOVERNANCE_NAV. */
+const HUB_OF: Partial<Record<GovSlug, GovSlug>> = Object.fromEntries(
+  GOVERNANCE_NAV.flatMap((g) => g.nodes.flatMap((n) => (n.children ?? []).map((child) => [child, n.slug]))),
+);
+
+export interface DocumentGroup {
+  /** `year` for a by_year group ('' for undated), '*' for the single by_order list. */
+  year: string;
+  heading: string | null;
+  documents: GovDocument[];
+}
+
+/**
+ * Doc 52 §1.5: by_year → one group per year, newest first, documents with
+ * no year last under `noYearLabel`; the API already orders each year by
+ * sort order. by_order → a single group with no heading.
+ */
+export function groupDocuments(documents: GovDocument[], layout: DocCategoryLayout, noYearLabel: string): DocumentGroup[] {
+  if (layout !== 'by_year') return [{ year: '*', heading: null, documents }];
+  const byYear = new Map<string, GovDocument[]>();
+  for (const doc of documents) {
+    const year = doc.year ?? '';
+    byYear.set(year, [...(byYear.get(year) ?? []), doc]);
+  }
+  return [...byYear.entries()]
+    .sort(([a], [b]) => (a === '' ? 1 : b === '' ? -1 : b.localeCompare(a)))
+    .map(([year, docs]) => ({ year, heading: year || noYearLabel, documents: docs }));
+}
+
 @Component({
   selector: 'app-governance',
-  imports: [EmptyStateComponent, SideNavComponent, ImgComponent, IconComponent, RouterLink, DocThumbComponent, MemberCardComponent],
+  imports: [EmptyStateComponent, SideNavComponent, ImgComponent, IconComponent, RouterLink, DocThumbComponent, MemberCardComponent, MeetingRowComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="ph">
       <div class="wrap">
         <nav class="crumbs">
           <a [routerLink]="['/', locale()]">{{ dict().nav.home }}</a><span>/</span>
+          @if (hubOf(sub()); as hub) {
+            <!-- Doc 52 §1.4: the assembly's pages sit under its hub. -->
+            <a [routerLink]="['/', locale(), 'governance', hub]">{{ dict().gov[hub] }}</a><span>/</span>
+          }
           @if (loaded().kind === 'meeting-detail') {
             <a [routerLink]="['/', locale(), 'governance', sub()]">{{ dict().gov[sub()] }}</a><span>/</span>
             <span>{{ pageHeading() }}</span>
@@ -92,28 +127,7 @@ type Loaded =
                 <app-empty-state [title]="dict().govPage.noMeetings" />
               } @else {
                 @for (mt of d.meetings; track mt.id) {
-                  <a class="meet" [routerLink]="['/', locale(), 'governance', sub(), mt.id]">
-                    <div class="meta">
-                      <span>{{ dict().govPage.meetingNo }} {{ mt.meetingNo }}</span>
-                      <span class="date">{{ formatDate(mt.heldOn) }}</span>
-                      @if (mt.venue) {
-                        <span>{{ mt.venue }}</span>
-                      }
-                      @if (mt.hasMinutes) {
-                        <!-- hasMinutes, not minutesAsset (plan C4) — this
-                             list route never joins the asset relation, so
-                             minutesAsset is always null here; hasMinutes
-                             is the field that actually reflects whether
-                             minutes exist. The detail route below (line
-                             ~116) is the one place minutesAsset is real. -->
-                        <span class="mins"><app-icon name="doc" />{{ dict().govPage.minutes }}</span>
-                      }
-                    </div>
-                    <h3>{{ mt.title }}</h3>
-                    @if (mt.summary) {
-                      <p>{{ mt.summary }}</p>
-                    }
-                  </a>
+                  <app-meeting-row [meeting]="mt" [sub]="sub()" />
                 }
               }
             }
@@ -157,35 +171,42 @@ type Loaded =
                 @if (hasPendingDocuments(d.documents)) {
                   <p class="text-muted-sm gov-docs-note">{{ dict().govPage.pendingNote }}</p>
                 }
-                <div class="docs">
-                  @for (doc of d.documents; track doc.id; let i = $index) {
-                    @if (doc.asset; as asset) {
-                      <a class="doc" [href]="fileUrl(asset.publicId)" target="_blank" rel="noopener">
-                        <span class="ix">{{ i + 1 }}</span>
-                        <app-doc-thumb [asset]="asset" />
-                        <span>
-                          <span class="t">{{ doc.title }}</span>
-                          <span class="m">{{ doc.effectiveOn ? formatDate(doc.effectiveOn) : (doc.year ?? doc.version ?? '') }} · {{ formatBytes(asset.sizeBytes) }}</span>
-                        </span>
-                        <span class="dl">{{ dict().govPage.dlPdf }} ↓</span>
-                      </a>
-                    } @else {
-                      <!-- A4 (docs/39 P1 item 4): kept in the list, not
-                           hidden -- the register itself is the governance
-                           disclosure -- but with no per-row "قريباً"
-                           anymore; hasPendingDocuments() above already
-                           says so once, for the whole list. -->
-                      <span class="doc pending">
-                        <span class="ix">{{ i + 1 }}</span>
-                        <span class="ic"><app-icon name="doc" /></span>
-                        <span>
-                          <span class="t">{{ doc.title }}</span>
-                          <span class="m">{{ doc.effectiveOn ? formatDate(doc.effectiveOn) : (doc.year ?? doc.version ?? '') }}</span>
-                        </span>
-                      </span>
-                    }
+                <!-- Doc 52 §1.5: a by_year page groups its documents under year
+                     headings, newest first; a by_order page is one list. -->
+                @for (group of documentGroups(d); track group.year) {
+                  @if (group.heading) {
+                    <h2 class="h3 doc-year">{{ group.heading }}</h2>
                   }
-                </div>
+                  <div class="docs">
+                    @for (doc of group.documents; track doc.id; let i = $index) {
+                      @if (doc.asset; as asset) {
+                        <a class="doc" [href]="fileUrl(asset.publicId)" target="_blank" rel="noopener">
+                          <span class="ix">{{ i + 1 }}</span>
+                          <app-doc-thumb [asset]="asset" />
+                          <span>
+                            <span class="t">{{ doc.title }}</span>
+                            <span class="m">{{ doc.effectiveOn ? formatDate(doc.effectiveOn) : (doc.year ?? doc.version ?? '') }} · {{ formatBytes(asset.sizeBytes) }}</span>
+                          </span>
+                          <span class="dl">{{ dict().govPage.dlPdf }} ↓</span>
+                        </a>
+                      } @else {
+                        <!-- A4 (docs/39 P1 item 4): kept in the list, not
+                             hidden -- the register itself is the governance
+                             disclosure -- but with no per-row "قريباً"
+                             anymore; hasPendingDocuments() above already
+                             says so once, for the whole list. -->
+                        <span class="doc pending">
+                          <span class="ix">{{ i + 1 }}</span>
+                          <span class="ic"><app-icon name="doc" /></span>
+                          <span>
+                            <span class="t">{{ doc.title }}</span>
+                            <span class="m">{{ doc.effectiveOn ? formatDate(doc.effectiveOn) : (doc.year ?? doc.version ?? '') }}</span>
+                          </span>
+                        </span>
+                      }
+                    }
+                  </div>
+                }
               }
               <div class="mt-40">
                 <h2 class="h2 h2-compact">{{ dict().govPage.articlesT }}</h2>
@@ -400,6 +421,16 @@ export class GovernanceComponent {
   asDocuments(l: Loaded): DocumentsResponse {
     return (l as { kind: 'documents'; data: DocumentsResponse }).data;
   }
+  /** Doc 52 §1.4: the hub page a governance page sits under (assembly members/meetings → general-assembly), or null. */
+  hubOf(sub: GovSlug): GovSlug | null {
+    return HUB_OF[sub] ?? null;
+  }
+
+  /** Doc 52 §1.5: a by_year category's documents grouped by year, newest first, undated last; one ungrouped list otherwise. */
+  documentGroups(d: DocumentsResponse): DocumentGroup[] {
+    return groupDocuments(d.documents, d.category.layout, this.dict().govPage.noYear);
+  }
+
   // A4: one notice above the whole list, rather than the "قريباً" every
   // pending row used to carry on its own.
   hasPendingDocuments(documents: GovDocument[]): boolean {
