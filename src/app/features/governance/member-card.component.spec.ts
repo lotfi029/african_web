@@ -52,8 +52,11 @@ describe('MemberCardComponent (doc 50 §3.2)', () => {
     const el = render(BASE);
     expect(el.querySelector('.mem-av-link')?.getAttribute('href')).toBe('/ar/governance/board-members/11');
     expect(el.querySelector('h3 .mem-name-link')?.getAttribute('href')).toBe('/ar/governance/board-members/11');
-    const focusable = Array.from(el.querySelectorAll('a')).filter((a) => a.getAttribute('tabindex') !== '-1' && a.getAttribute('aria-hidden') !== 'true');
+    const focusable = Array.from(el.querySelectorAll('a')).filter((a) => a.getAttribute('tabindex') !== '-1');
     expect(focusable.map((a) => a.className)).toEqual(['mem-more']);
+    // The heading keeps an accessible name: its link is out of the tab order, not hidden.
+    expect(el.querySelector('h3 a')?.hasAttribute('aria-hidden')).toBe(false);
+    expect(el.querySelector('.mem-av-link')?.getAttribute('aria-hidden')).toBe('true');
   });
 
   it('links to the profile with an accessible name', () => {

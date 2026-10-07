@@ -172,7 +172,7 @@ async function memberProfileRoutes() {
     const res = await fetch(new URL('/api/v1/governance/bodies/board/members', BASE_URL), { signal: AbortSignal.timeout(5000) });
     if (!res.ok) return [];
     const members = (await res.json())?.members ?? [];
-    const m = members.find((x) => x.hasProfile) ?? members[0];
+    const m = members[0];
     return m ? [`/ar/governance/board-members/${m.id}`, `/en/governance/board-members/${m.id}`, `/ar/governance/assembly-members/${m.id}`, '/ar/governance/board-members/999999999'] : [];
   } catch {
     return [];
