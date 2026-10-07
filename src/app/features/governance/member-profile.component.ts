@@ -88,7 +88,9 @@ import type { MemberProfileResult } from './member-profile.resolver';
             } @else if (m.brief) {
               <p class="mem-lead">{{ m.brief }}</p>
             } @else {
-              <app-empty-state [title]="dict().member.noBio" />
+              <!-- Doc 52 §2: every member has a page now, many with no bio yet —
+                   one short neutral line rather than an empty-state block. -->
+              <p class="mem-nobio">{{ dict().member.noBio }}</p>
             }
           </div>
         </div>

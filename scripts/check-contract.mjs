@@ -76,7 +76,11 @@ const GOVERNANCE_BODY_KEYS = ['id', 'slug', 'name', 'description'];
 // termFromYear: see the header comment — verified live on /home (plan C0).
 const BODY_MEMBER_KEYS = ['id', 'bodyId', 'name', 'role', 'photoAsset', 'termFromYear'];
 // Doc 50 §3 (API B, doc 49 §3): the card fields and the profile page.
-const BODY_MEMBER_PROFILE_KEYS = [...BODY_MEMBER_KEYS, 'brief', 'phone', 'email', 'hasProfile'];
+// Doc 51 §2 (API PR F): `hasProfile` is deprecated (always true) and will be
+// dropped, so it is no longer a required key — warnExtraKeys tolerates it.
+const BODY_MEMBER_PROFILE_KEYS = [...BODY_MEMBER_KEYS, 'brief', 'phone', 'email'];
+// Doc 51 §2: GET /governance/member-ids, for sitemap.xml.
+const MEMBER_SITEMAP_KEYS = ['id', 'bodySlug', 'updatedAt'];
 const BODY_MEMBER_DETAIL_KEYS = [...BODY_MEMBER_PROFILE_KEYS, 'body', 'governanceBody'];
 const ABOUT_ITEM_KEYS = ['id', 'kind', 'title', 'body', 'sortOrder', 'icon'];
 const HOME_PAYLOAD_KEYS = ['settings', 'stats', 'aboutItems', 'news', 'products', 'partners', 'channels', 'languages', 'library', 'governance', 'features', 'beneficiaries'];
@@ -360,20 +364,36 @@ async function main() {
       skipped++;
       return;
     }
-    if (!('hasProfile' in first)) {
+    if (!('brief' in first)) {
       console.warn('⚠ GET /governance/members/:id: no profile fields — this API predates doc 49 B');
       skipped++;
       return;
     }
     assertKeys(first, BODY_MEMBER_PROFILE_KEYS, '...members[0] (BodyMember, doc 49 §3)');
-    assertType(first, 'hasProfile', 'boolean', '...members[0]');
     const detail = await getJson(`/governance/members/${encodeURIComponent(first.id)}`);
     assertKeys(detail, BODY_MEMBER_DETAIL_KEYS, 'GET /governance/members/:id (BodyMemberDetail)');
-    warnExtraKeys(detail, BODY_MEMBER_DETAIL_KEYS, 'GET /governance/members/:id (BodyMemberDetail)');
+    // `hasProfile` (deprecated, doc 51 §2) is still sent for one release — not an unexpected key.
+    warnExtraKeys(detail, [...BODY_MEMBER_DETAIL_KEYS, 'hasProfile'], 'GET /governance/members/:id (BodyMemberDetail)');
     assertKeys(detail.governanceBody, ['slug', 'name'], '...governanceBody');
     assertEquals(detail.governanceBody?.slug, 'board', '...governanceBody.slug');
     const missing = await getJsonAllowingStatus('/governance/members/999999999', [404]);
     assertEquals(missing.status, 404, 'GET /governance/members/:unknown status');
+  });
+
+  await group('GET /governance/member-ids (doc 51 F)', async () => {
+    const ids = await getJson('/governance/member-ids');
+    if (!Array.isArray(ids)) {
+      console.error('✗ GET /governance/member-ids: expected an array');
+      failures++;
+      return;
+    }
+    if (ids[0]) {
+      assertKeys(ids[0], MEMBER_SITEMAP_KEYS, '...[0] (member sitemap entry)');
+      warnExtraKeys(ids[0], MEMBER_SITEMAP_KEYS, '...[0] (member sitemap entry)');
+    } else {
+      console.warn('⚠ GET /governance/member-ids: empty — no published member to check');
+      skipped++;
+    }
   });
 
   await group('GET /governance/bodies/board/meetings', async () => {

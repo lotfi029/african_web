@@ -542,6 +542,25 @@ async function beneficiarySlugs(): Promise<{ slug: string; updatedAt: string }[]
   }
 }
 
+// Doc 52 §2: one URL per published member's profile page — every member has
+// one now. Same bounds and fallback as beneficiarySlugs above. A member's
+// page lives under its body's members page.
+const MEMBER_PAGE_OF_BODY: Record<string, string> = { assembly: 'assembly-members', board: 'board-members' };
+async function memberIds(): Promise<{ id: string; bodySlug: string; updatedAt: string }[]> {
+  try {
+    const res = await fetch(`${API_ORIGIN}/api/v1/governance/member-ids`, { signal: AbortSignal.timeout(1500) });
+    if (!res.ok) return [];
+    const rows = (await res.json()) as unknown;
+    if (!Array.isArray(rows)) return [];
+    return rows.filter(
+      (r): r is { id: string; bodySlug: string; updatedAt: string } =>
+        !!r && typeof r.id === 'string' && /^[1-9]\d{0,19}$/.test(r.id) && typeof r.bodySlug === 'string' && r.bodySlug in MEMBER_PAGE_OF_BODY && typeof r.updatedAt === 'string',
+    );
+  } catch {
+    return [];
+  }
+}
+
 app.get('/sitemap.xml', async (_req, res) => {
   // C6: a staging box's environment.siteOrigin is still the production value
   // (environment.siteOrigin is a build-time constant — see its own header
@@ -550,6 +569,7 @@ app.get('/sitemap.xml', async (_req, res) => {
   if (SITE_STAGING) return res.status(404).end();
   const entries = STATIC_ROUTES.flatMap((route) => sitemapEntry(route, DEPLOY_TIME));
   for (const row of await beneficiarySlugs()) entries.push(...sitemapEntry(`beneficiaries/${row.slug}`, row.updatedAt));
+  for (const row of await memberIds()) entries.push(...sitemapEntry(`governance/${MEMBER_PAGE_OF_BODY[row.bodySlug]}/${row.id}`, row.updatedAt));
   const body = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${entries.join('\n')}\n</urlset>`;
   return res.type('application/xml').send(body);
 });

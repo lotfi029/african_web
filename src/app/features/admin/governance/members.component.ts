@@ -54,7 +54,7 @@ export function validateMember(d: Record<string, unknown>, a: { fBody: string; r
       [draftInput]="editing()"
       [isNew]="isNew()"
       [validate]="validate"
-      [previewLabel]="!isNew() ? dict().admin.preview : null"
+      [previewLabel]="!isNew() ? dict().admin.d52.previewProfile : null"
       (previewClick)="preview(editing() ?? {})"
       (saved)="onSaved()"
       (cancelled)="editing.set(null)"
@@ -106,7 +106,8 @@ export class AdminMembersComponent {
   readonly columns = computed<ColumnDef<AdminBodyMember>[]>(() => {
     const a = this.dict().admin;
     return [
-      { label: a.fName, value: (r) => r.nameAr, isPrimary: true },
+      // Doc 52 §2: every member has a public profile now — flag the thin ones.
+      { label: a.fName, value: (r) => r.nameAr, isPrimary: true, badge: (r) => this.profileGaps(r) },
       { label: a.fJob, value: (r) => r.roleAr },
       { label: a.fBody, value: (r) => this.bodies().find((b) => b.id === r.bodyId)?.nameAr ?? '—' },
     ];
@@ -143,6 +144,13 @@ export class AdminMembersComponent {
   });
 
   readonly validate = (d: Record<string, unknown>): ValidationResult => validateMember(d, this.dict().admin);
+
+  /** "No photo · No bio" for a member whose profile page would look empty, else null. */
+  profileGaps(r: AdminBodyMember): string | null {
+    const d = this.dict().admin.d52;
+    const gaps = [!r.photoAssetId ? d.noPhoto : null, !r.briefAr?.trim() && !r.briefEn?.trim() ? d.noBio : null].filter(Boolean);
+    return gaps.length ? gaps.join(' · ') : null;
+  }
 
   private subOf(bodyId: string): string {
     return this.bodies().find((b) => b.id === bodyId)?.slug === 'assembly' ? 'assembly-members' : 'board-members';
