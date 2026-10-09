@@ -94,12 +94,12 @@ export class AdminGateComponent {
   readonly fields = computed<FieldDef[]>(() => {
     const a = this.dict().admin;
     return [
-      { name: 'code', label: a.fCode, kind: 'text', dir: 'ltr', required: true, placeholder: 'ha' },
+      { name: 'code', label: a.fCode, kind: 'text', dir: 'ltr', required: true, placeholder: 'ha', maxLength: 5 },
       { name: 'direction', label: a.fDir, kind: 'select', options: [{ value: 'ltr', label: 'LTR' }, { value: 'rtl', label: 'RTL' }] },
-      { name: 'nameAr', label: a.fNameAr, kind: 'text', required: true },
-      { name: 'nameEn', label: a.fNameEn, kind: 'text', dir: 'ltr' },
-      { name: 'nativeName', label: a.fNative, kind: 'text', dir: 'auto', required: true },
-      { name: 'url', label: a.fUrl, kind: 'text', dir: 'ltr', placeholder: 'https://' },
+      { name: 'nameAr', label: a.fNameAr, kind: 'text', required: true, maxLength: 120 },
+      { name: 'nameEn', label: a.fNameEn, kind: 'text', dir: 'ltr', maxLength: 120 },
+      { name: 'nativeName', label: a.fNative, kind: 'text', dir: 'auto', required: true, maxLength: 120 },
+      { name: 'url', label: a.fUrl, kind: 'text', dir: 'ltr', placeholder: 'https://', maxLength: 255 },
       { name: 'isPublished', label: a.pub, kind: 'checkbox' },
     ];
   });

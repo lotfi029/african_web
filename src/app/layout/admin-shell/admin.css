@@ -210,6 +210,9 @@
 .row-card .rc-field .rc-label{color:var(--muted);flex:none}
 .row-card .rc-field .rc-value{overflow-wrap:anywhere;min-width:0}
 .row-card .rc-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-top:8px;border-top:1px solid var(--line-2);flex-wrap:wrap}
+/* AFRICA-FIX: a row with extra actions (doc 52's partner placement toggles) made
+   .acts 540px wide on a 360px phone and scrolled the whole dashboard sideways. */
+.row-card .rc-foot .acts{flex-wrap:wrap;min-width:0;max-width:100%}
 .row-card .rc-move{display:flex;gap:4px}
 
 /* Finger-sized controls in the stacked cards (phones): the .xs buttons

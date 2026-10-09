@@ -54,8 +54,8 @@ export class AdminProductsComponent {
   readonly fields = computed<FieldDef[]>(() => {
     const a = this.dict().admin;
     return [
-      { name: 'titleAr', label: a.fTitleAr, kind: 'text', required: true },
-      { name: 'titleEn', label: a.fTitleEn, kind: 'text', dir: 'ltr' },
+      { name: 'titleAr', label: a.fTitleAr, kind: 'text', required: true, maxLength: 191 },
+      { name: 'titleEn', label: a.fTitleEn, kind: 'text', dir: 'ltr', maxLength: 191 },
       { name: 'priceSar', label: a.fPrice, kind: 'text', dir: 'ltr', hint: a.fPrice },
       { name: 'imageAssetId', label: a.fThumb, kind: 'asset', assetKind: 'image' },
       { name: 'summaryAr', label: a.fSumAr, kind: 'textarea' },

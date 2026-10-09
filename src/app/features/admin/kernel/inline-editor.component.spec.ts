@@ -122,3 +122,78 @@ describe('InlineEditorComponent dirty tracking', () => {
     expect(savedSpy).toHaveBeenCalledWith(row);
   });
 });
+
+// AFRICA-FIX H6: a value over its API limit never reaches the API, and an API
+// 400 says which field and why (too_big under the field, unknown keys at the foot).
+describe('InlineEditorComponent length limits and API issues', () => {
+  function setup(updateImpl: () => unknown = () => of({})) {
+    const api = {
+      list: vi.fn().mockReturnValue(of({ data: [] })),
+      create: vi.fn().mockImplementation(updateImpl),
+      update: vi.fn().mockImplementation(updateImpl),
+    } as unknown as AdminApiService;
+    TestBed.configureTestingModule({ providers: [{ provide: AdminApiService, useValue: api }] });
+    const fixture = TestBed.createComponent(InlineEditorComponent);
+    const fields: FieldDef[] = [
+      { name: 'nameAr', label: 'Name', kind: 'text', maxLength: 10 },
+      { name: 'briefAr', label: 'Brief', kind: 'textarea', maxLength: 5 },
+      { name: 'excerptAr', label: 'Excerpt', kind: 'textarea', maxLength: 3, maxAdvisory: true },
+    ];
+    fixture.componentRef.setInput('collection', 'partners');
+    fixture.componentRef.setInput('fields', fields);
+    fixture.componentRef.setInput('isNew', false);
+    fixture.componentRef.setInput('draftInput', { id: '1', nameAr: 'ok', briefAr: '', excerptAr: '' });
+    fixture.detectChanges();
+    return { fixture, api };
+  }
+
+  it('refuses a value over maxLength before sending anything, with the limit under the field', () => {
+    const { fixture, api } = setup();
+    const c = fixture.componentInstance;
+    c.set('briefAr', 'abcdefg');
+    c.submit();
+    expect(api.update).not.toHaveBeenCalled();
+    expect(c.fieldErrors().has('briefAr')).toBe(true);
+    expect(c.fieldMessages()['briefAr']).toMatch(/5/);
+    expect(c.fieldMessages()['briefAr']).toMatch(/7/);
+  });
+
+  it('counts the trimmed value, as the API does', () => {
+    const { fixture, api } = setup();
+    const c = fixture.componentInstance;
+    c.set('briefAr', '  abc  ');
+    c.submit();
+    expect(api.update).toHaveBeenCalledOnce();
+  });
+
+  it('never refuses an advisory limit', () => {
+    const { fixture, api } = setup();
+    const c = fixture.componentInstance;
+    c.set('excerptAr', 'longer than three');
+    c.submit();
+    expect(api.update).toHaveBeenCalledOnce();
+  });
+
+  it('pins an API too_big under its field and lists unknown keys at the foot', async () => {
+    const { throwError } = await import('rxjs');
+    const err = {
+      status: 400,
+      code: 'VALIDATION_FAILED',
+      uiMessage: 'invalid',
+      error: {
+        code: 'VALIDATION_FAILED',
+        issues: [
+          { code: 'too_big', maximum: 255, path: ['nameAr'] },
+          { code: 'unrecognized_keys', keys: ['slug', 'showOnHome'], path: [] },
+        ],
+      },
+    };
+    const { fixture } = setup(() => throwError(() => err));
+    const c = fixture.componentInstance;
+    c.submit();
+    expect(c.fieldMessages()['nameAr']).toMatch(/255/);
+    expect(c.formNotes().length).toBe(1);
+    expect(c.formNotes()[0]).toContain('slug');
+    expect(c.formNotes()[0]).toContain('showOnHome');
+  });
+});

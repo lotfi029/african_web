@@ -62,4 +62,12 @@ export default [
     changeOrigin: true,
     secure: API_TARGET_SECURE,
   },
+  {
+    // AFRICA-FIX H5: the API's `GET /health` (commit + last migration) for the
+    // admin footer; src/server.ts mounts the same route in production.
+    context: ['/health'],
+    target: API_TARGET,
+    changeOrigin: true,
+    secure: API_TARGET_SECURE,
+  },
 ];

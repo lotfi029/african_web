@@ -85,14 +85,14 @@ export class AdminBodyComponent {
     const a = this.dict().admin;
     const d = a.d52;
     return [
-      { group: d.grpBasic, name: 'nameAr', label: a.fNameAr, kind: 'text', required: true },
-      { group: d.grpBasic, name: 'nameEn', label: a.fNameEn, kind: 'text', dir: 'ltr' },
+      { group: d.grpBasic, name: 'nameAr', label: a.fNameAr, kind: 'text', required: true, maxLength: 191 },
+      { group: d.grpBasic, name: 'nameEn', label: a.fNameEn, kind: 'text', dir: 'ltr', maxLength: 191 },
       { group: d.grpBasic, name: 'descriptionAr', label: d.fDescAr, kind: 'textarea', full: true },
       { group: d.grpBasic, name: 'descriptionEn', label: d.fDescEn, kind: 'textarea', dir: 'ltr', full: true },
       { group: d.grpBasic, name: 'isPublished', label: a.pub, kind: 'checkbox' },
       { group: d.grpPage, name: 'coverAssetId', label: d.fCover, kind: 'asset', assetKind: 'image' },
-      { group: d.grpPage, name: 'introAr', label: d.fIntroAr, kind: 'markdown', full: true },
-      { group: d.grpPage, name: 'introEn', label: d.fIntroEn, kind: 'markdown', dir: 'ltr', full: true },
+      { group: d.grpPage, name: 'introAr', label: d.fIntroAr, kind: 'markdown', full: true, maxLength: 20000 },
+      { group: d.grpPage, name: 'introEn', label: d.fIntroEn, kind: 'markdown', dir: 'ltr', full: true, maxLength: 20000 },
     ];
   });
 

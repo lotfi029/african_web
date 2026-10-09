@@ -210,19 +210,19 @@ export class AdminContactComponent {
     const chanTypes = this.dict().chanTypes as Record<ChannelType, string>;
     const type = this.liveType();
     const value: FieldDef = {
-      phone: { name: 'value', label: a.valPhone, kind: 'text', dir: 'ltr', placeholder: '+966 5X XXX XXXX', required: true, full: true } as FieldDef,
-      whatsapp: { name: 'value', label: a.valWhatsapp, kind: 'text', dir: 'ltr', placeholder: '+966 5X XXX XXXX', required: true, full: true } as FieldDef,
-      email: { name: 'value', label: a.valEmail, kind: 'text', dir: 'ltr', placeholder: 'info@example.org', required: true, full: true } as FieldDef,
-      social: { name: 'value', label: a.valSocial, kind: 'text', placeholder: '@account', full: true } as FieldDef,
-      address: { name: 'value', label: a.valAddress, kind: 'textarea', required: true, full: true } as FieldDef,
-      hours: { name: 'value', label: a.valHours, kind: 'textarea', required: true, full: true } as FieldDef,
+      phone: { name: 'value', label: a.valPhone, kind: 'text', dir: 'ltr', placeholder: '+966 5X XXX XXXX', required: true, full: true, maxLength: 255 } as FieldDef,
+      whatsapp: { name: 'value', label: a.valWhatsapp, kind: 'text', dir: 'ltr', placeholder: '+966 5X XXX XXXX', required: true, full: true, maxLength: 255 } as FieldDef,
+      email: { name: 'value', label: a.valEmail, kind: 'text', dir: 'ltr', placeholder: 'info@example.org', required: true, full: true, maxLength: 255 } as FieldDef,
+      social: { name: 'value', label: a.valSocial, kind: 'text', placeholder: '@account', full: true, maxLength: 255 } as FieldDef,
+      address: { name: 'value', label: a.valAddress, kind: 'textarea', required: true, full: true, maxLength: 255 } as FieldDef,
+      hours: { name: 'value', label: a.valHours, kind: 'textarea', required: true, full: true, maxLength: 255 } as FieldDef,
     }[type];
     return [
       { name: 'type', label: a.fKind, kind: 'select', required: true, options: CHANNEL_TYPES.map((t) => ({ value: t, label: chanTypes[t] })) },
-      { name: 'labelAr', label: a.fLabelAr, kind: 'text', required: true },
-      { name: 'labelEn', label: a.fLabelEn, kind: 'text', dir: 'ltr' },
+      { name: 'labelAr', label: a.fLabelAr, kind: 'text', required: true, maxLength: 120 },
+      { name: 'labelEn', label: a.fLabelEn, kind: 'text', dir: 'ltr', maxLength: 120 },
       value,
-      ...(type === 'social' ? [{ name: 'url', label: a.urlSocial, kind: 'text', dir: 'ltr', placeholder: 'https://…', required: true, full: true } as FieldDef] : []),
+      ...(type === 'social' ? [{ name: 'url', label: a.urlSocial, kind: 'text', dir: 'ltr', placeholder: 'https://…', required: true, full: true, maxLength: 255 } as FieldDef] : []),
       { name: 'icon', label: a.fIcon, kind: 'hidden' },
       { name: 'isPublished', label: a.pub, kind: 'checkbox' },
     ];

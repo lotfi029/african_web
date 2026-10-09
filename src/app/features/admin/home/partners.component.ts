@@ -214,17 +214,17 @@ export class AdminPartnersComponent {
   readonly fields = computed<FieldDef[]>(() => {
     const a = this.dict().admin;
     const t = this.t();
-    const slug: FieldDef[] = this.isNew() ? [] : [{ group: t.grpBasic, name: 'slug', label: t.fSlug, kind: 'text', dir: 'ltr', hint: t.slugHint }];
+    const slug: FieldDef[] = this.isNew() ? [] : [{ group: t.grpBasic, name: 'slug', label: t.fSlug, kind: 'text', dir: 'ltr', hint: t.slugHint, maxLength: 191 }];
     return [
-      { group: t.grpBasic, name: 'nameAr', label: a.fNameAr, kind: 'text', required: true },
-      { group: t.grpBasic, name: 'nameEn', label: a.fNameEn, kind: 'text', dir: 'ltr', hint: this.isNew() ? t.slugHint : undefined },
+      { group: t.grpBasic, name: 'nameAr', label: a.fNameAr, kind: 'text', required: true, maxLength: 191 },
+      { group: t.grpBasic, name: 'nameEn', label: a.fNameEn, kind: 'text', dir: 'ltr', hint: this.isNew() ? t.slugHint : undefined, maxLength: 191 },
       ...slug,
       { group: t.grpBasic, name: 'logoAssetId', label: a.fLogo, kind: 'asset', assetKind: 'image' },
-      { group: t.grpBasic, name: 'url', label: a.fUrl, kind: 'text', dir: 'ltr', placeholder: 'https://' },
+      { group: t.grpBasic, name: 'url', label: a.fUrl, kind: 'text', dir: 'ltr', placeholder: 'https://', maxLength: 255 },
       { group: t.grpBrief, name: 'briefAr', label: a.fBriefAr, kind: 'textarea', maxLength: PARTNER_BRIEF_MAX, enforceMax: true },
       { group: t.grpBrief, name: 'briefEn', label: a.fBriefEn, kind: 'textarea', dir: 'ltr', maxLength: PARTNER_BRIEF_MAX, enforceMax: true },
-      { group: t.grpBody, name: 'bodyAr', label: t.fBodyAr, kind: 'markdown', full: true },
-      { group: t.grpBody, name: 'bodyEn', label: t.fBodyEn, kind: 'markdown', dir: 'ltr', full: true },
+      { group: t.grpBody, name: 'bodyAr', label: t.fBodyAr, kind: 'markdown', full: true, maxLength: 20000 },
+      { group: t.grpBody, name: 'bodyEn', label: t.fBodyEn, kind: 'markdown', dir: 'ltr', full: true, maxLength: 20000 },
       { group: t.grpShow, name: 'isPublished', label: a.pub, kind: 'checkbox' },
       { group: t.grpShow, name: 'showOnHome', label: t.fShowOnHome, kind: 'checkbox' },
       { group: t.grpShow, name: 'showOnPage', label: t.fShowOnPage, kind: 'checkbox' },

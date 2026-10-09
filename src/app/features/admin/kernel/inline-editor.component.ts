@@ -7,7 +7,7 @@ import { ToastService } from '../../../shared/ui/toast/toast.service';
 import { messageFor } from '../../../core/error-messages';
 import type { ApiError } from '../../../core/interceptors/error.interceptor';
 import { buildBody, type FieldDef, type ValidationResult } from './collection-config';
-import { fieldErrorsFrom } from '../../../core/api-field-errors';
+import { apiLength, fieldErrorsFrom, issueReport } from '../../../core/api-field-errors';
 import { MdFieldComponent } from './md-field.component';
 import { AssetLookupService } from './asset-lookup.service';
 import { AssetPickerComponent } from './asset-picker.component';
@@ -135,20 +135,25 @@ import { stableStringify } from '../../../core/dirty-check';
                   [type]="field.kind === 'number' ? 'number' : field.kind === 'date' ? 'date' : 'text'"
                   [attr.dir]="field.dir ?? null"
                   [placeholder]="field.placeholder ?? ''"
+                  [attr.maxlength]="field.kind === 'text' && field.maxLength && !field.maxAdvisory ? field.maxLength : null"
+                  [attr.aria-describedby]="field.maxLength ? 'c_' + field.name : null"
                   [ngModel]="draft()[field.name]"
                   (ngModelChange)="set(field.name, $event)"
                   [name]="field.name"
                 />
               }
             }
-            @if (field.maxLength) {
-              <!-- Doc 50 §2.6/§3.4: a live counter; over the limit it turns red. -->
+            @if (field.maxLength && field.kind !== 'markdown') {
+              <!-- Doc 50 §2.6/§3.4: a live counter; over the limit it turns red. (A markdown field shows its own.) -->
               <span class="count" [id]="'c_' + field.name" [class.over]="lengthOf(field.name) > field.maxLength">{{ lengthOf(field.name) }} / {{ field.maxLength }}</span>
             }
             @if (field.hint) {
               <span class="hint">{{ field.hint }}</span>
             }
-            @if (fieldErrors().has(field.name) && errorMessage()) {
+            @if (fieldMessages()[field.name]; as own) {
+              <!-- AFRICA-FIX H6: a message for this field alone (over its limit, here or at the API). -->
+              <span class="field-error" role="alert">{{ own }}</span>
+            } @else if (fieldErrors().has(field.name) && errorMessage()) {
               <!-- An API (or validate) error that names this field, shown under it. -->
               <span class="field-error" role="alert">{{ errorMessage() }}</span>
             }
@@ -162,6 +167,10 @@ import { stableStringify } from '../../../core/dirty-check';
           @if (!errorOnField()) {
             <p class="field-error full">{{ msg }}</p>
           }
+        }
+        @for (note of formNotes(); track note) {
+          <!-- AFRICA-FIX H6: API issues no field on this form owns (unknown keys, a field not shown here). -->
+          <p class="field-error full" role="alert">{{ note }}</p>
         }
         <div class="full ed-foot">
           @if (previewLabel(); as label) {
@@ -242,6 +251,10 @@ export class InlineEditorComponent {
   readonly errorMessage = signal<string | null>(null);
   /** Fields the last error named — the API's `field` / `issues[].path`, or a field-pinned `validate` result. */
   readonly fieldErrors = signal<ReadonlySet<string>>(new Set());
+  /** AFRICA-FIX H6: per-field messages (length limits), shown instead of the generic line. */
+  readonly fieldMessages = signal<Record<string, string>>({});
+  /** AFRICA-FIX H6: API issues for the foot of the form. */
+  readonly formNotes = signal<string[]>([]);
   /** True when the error already shows under one of this form's fields — then not repeated at the foot. */
   readonly errorOnField = computed(() => this.fields().some((f) => this.fieldErrors().has(f.name)));
 
@@ -276,6 +289,8 @@ export class InlineEditorComponent {
         this.draft.set({ ...d });
         this.errorMessage.set(null);
         this.fieldErrors.set(new Set());
+        this.fieldMessages.set({});
+        this.formNotes.set([]);
         this.draftChange.emit({ ...d });
         this.snapshot.set(stableStringify(d));
       }
@@ -322,9 +337,13 @@ export class InlineEditorComponent {
     this.draftChange.emit(this.draft());
   }
 
+  /** AFRICA-FIX H6: the length the API's `.max()` checks — trimmed, UTF-16 units — so the counter and the server agree. */
   lengthOf(name: string): number {
-    const v = this.draft()[name];
-    return typeof v === 'string' ? [...v].length : 0;
+    return apiLength(this.draft()[name]);
+  }
+
+  private fill(template: string, values: Record<string, string | number>): string {
+    return template.replace(/\{(\w+)\}/g, (m, k: string) => (k in values ? String(values[k]) : m));
   }
 
   assetFor(fieldName: string) {
@@ -346,12 +365,26 @@ export class InlineEditorComponent {
     if (this.submitting() || this.draftInput() === null) return;
     this.errorMessage.set(null);
     this.fieldErrors.set(new Set());
+    this.fieldMessages.set({});
+    this.formNotes.set([]);
 
     for (const field of this.fields()) {
       if (field.required && !String(this.draft()[field.name] ?? '').trim()) {
         this.errorMessage.set(`${field.label} — ${this.requiredHint()}`);
         return;
       }
+    }
+    // AFRICA-FIX H6: a value over its limit never reaches the API.
+    const tooLong: Record<string, string> = {};
+    for (const field of this.fields()) {
+      const n = this.lengthOf(field.name);
+      if (field.maxLength && !field.maxAdvisory && n > field.maxLength) tooLong[field.name] = this.fill(this.dict().admin.tooLong, { max: field.maxLength, n });
+    }
+    if (Object.keys(tooLong).length) {
+      this.fieldMessages.set(tooLong);
+      this.fieldErrors.set(new Set(Object.keys(tooLong)));
+      this.errorMessage.set(this.dict().admin.invalidField);
+      return;
     }
     const customError = this.validate()?.(this.draft());
     if (customError) {
@@ -384,6 +417,14 @@ export class InlineEditorComponent {
         const msg = err.uiMessage ?? messageFor(err.code, this.localeSvc.locale());
         this.errorMessage.set(msg);
         this.fieldErrors.set(fieldErrorsFrom(err.error));
+        const a = this.dict().admin;
+        const report = issueReport(err.error, new Set(this.fields().map((f) => f.name)), {
+          tooLong: (max) => this.fill(a.tooLongServer, { max }),
+          unknownKeys: (keys) => this.fill(a.unknownKeys, { keys: keys.join('، ') }),
+          invalidNamed: (name) => this.fill(a.invalidNamed, { name }),
+        });
+        this.fieldMessages.set(report.fields);
+        this.formNotes.set(report.form);
         this.toast.show(msg, true);
       },
     });

@@ -128,19 +128,19 @@ export class AdminMembersComponent {
     const basic = a.mGrpBasic;
     return [
       { group: basic, name: 'bodyId', label: a.fBody, kind: 'select', required: true, options: this.bodies().map((b) => ({ value: b.id, label: b.nameAr })) },
-      { group: basic, name: 'nameAr', label: a.fNameAr, kind: 'text', required: true },
-      { group: basic, name: 'nameEn', label: a.fNameEn, kind: 'text', dir: 'ltr' },
-      { group: basic, name: 'roleAr', label: a.fJobAr, kind: 'text', required: true },
-      { group: basic, name: 'roleEn', label: a.fJobEn, kind: 'text', dir: 'ltr' },
+      { group: basic, name: 'nameAr', label: a.fNameAr, kind: 'text', required: true, maxLength: 191 },
+      { group: basic, name: 'nameEn', label: a.fNameEn, kind: 'text', dir: 'ltr', maxLength: 191 },
+      { group: basic, name: 'roleAr', label: a.fJobAr, kind: 'text', required: true, maxLength: 120 },
+      { group: basic, name: 'roleEn', label: a.fJobEn, kind: 'text', dir: 'ltr', maxLength: 120 },
       { group: basic, name: 'termFromYear', label: a.fTerm, kind: 'text', dir: 'ltr' },
       { group: basic, name: 'photoAssetId', label: a.fPhoto, kind: 'asset', assetKind: 'image' },
       { group: basic, name: 'isPublished', label: a.pub, kind: 'checkbox' },
       { group: a.mGrpBrief, name: 'briefAr', label: a.fBriefAr, kind: 'textarea', maxLength: BRIEF_MAX, enforceMax: true, hint: a.briefHint },
       { group: a.mGrpBrief, name: 'briefEn', label: a.fBriefEn, kind: 'textarea', dir: 'ltr', maxLength: BRIEF_MAX, enforceMax: true, hint: a.briefHint },
-      { group: a.mGrpProfile, name: 'bodyAr', label: a.fProfileAr, kind: 'markdown', full: true },
-      { group: a.mGrpProfile, name: 'bodyEn', label: a.fProfileEn, kind: 'markdown', dir: 'ltr', full: true },
+      { group: a.mGrpProfile, name: 'bodyAr', label: a.fProfileAr, kind: 'markdown', full: true, maxLength: 20000 },
+      { group: a.mGrpProfile, name: 'bodyEn', label: a.fProfileEn, kind: 'markdown', dir: 'ltr', full: true, maxLength: 20000 },
       { group: a.mGrpContact, name: 'phone', label: a.fPhone, kind: 'text', dir: 'ltr', placeholder: '+966 5X XXX XXXX', hint: a.contactWarn },
-      { group: a.mGrpContact, name: 'email', label: a.fEmail, kind: 'text', dir: 'ltr', placeholder: 'name@example.org', hint: a.contactWarn },
+      { group: a.mGrpContact, name: 'email', label: a.fEmail, kind: 'text', dir: 'ltr', placeholder: 'name@example.org', hint: a.contactWarn, maxLength: 190 },
     ];
   });
 

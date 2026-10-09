@@ -11,6 +11,7 @@ import { ThemeToggleComponent } from '../../shared/ui/theme-toggle/theme-toggle.
 import { HeaderComponent } from '../header/header.component';
 import { buildAdminNav } from '../../features/admin/admin-nav-data';
 import { AdminOverviewStore } from '../../features/admin/admin-overview.store';
+import { ApiVersionService } from '../../core/api-version.service';
 
 /** localStorage key for the ≥1280px expanded/rail choice. */
 export const SIDE_MODE_KEY = 'adm-side-mode';
@@ -152,6 +153,10 @@ const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), selec
             <button type="button" class="adm-foot-row adm-logout" [attr.aria-label]="dict().admin.logout" (click)="logout()" [disabled]="loggingOut()">
               <app-icon class="ico" name="logout" /><span class="lbl">{{ dict().admin.logout }}</span>
             </button>
+            @if (auth.isAdmin() && apiVersion(); as v) {
+              <!-- AFRICA-FIX H5: the running API and its database's migration, admins only. -->
+              <p class="adm-version" dir="ltr" [attr.title]="dict().admin.apiVersion">API {{ v.commit }} · {{ v.lastMigration ?? '—' }}</p>
+            }
           </div>
         </aside>
         <!-- The rail's labels (hover / keyboard focus). Outside the aside, so
@@ -176,6 +181,9 @@ export class AdminShellComponent {
   private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
   readonly auth = inject(AdminAuthService);
   private readonly overview = inject(AdminOverviewStore);
+  private readonly versionSvc = inject(ApiVersionService);
+  /** AFRICA-FIX H5: the API's commit and last migration (admins only, browser only). */
+  readonly apiVersion = this.versionSvc.version;
 
   readonly dict = this.localeSvc.dict;
   readonly locale = this.localeSvc.locale;
@@ -222,6 +230,10 @@ export class AdminShellComponent {
   readonly initial = () => (this.auth.user()?.name ?? '?').trim().charAt(0).toUpperCase();
 
   constructor() {
+    // AFRICA-FIX H5: fetched in the browser only, and only for an admin.
+    effect(() => {
+      if (this.isBrowser && this.auth.isAdmin()) untracked(() => this.versionSvc.load());
+    });
     // No `:lang` route segment under `/admin` (plan B0) — `LocaleService`
     // starts at its own default ('ar') and this is the only place that
     // default is ever applied to `<html>` for the admin tree, mirroring

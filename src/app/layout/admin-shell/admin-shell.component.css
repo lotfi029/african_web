@@ -457,8 +457,20 @@ html[dir='rtl'] .adm-side-tog .ico {
   }
 }
 
+/* AFRICA-FIX H5: which API build is running, for an admin. */
+.adm-version {
+  margin: 6px 0 0;
+  padding-inline: 12px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--muted, inherit);
+  font-family: var(--font-mono, ui-monospace, monospace);
+  overflow-wrap: anywhere;
+}
+
 /* ---- the rail (72px): icons only ---- */
 @container adm-side (max-width: 120px) {
+  .adm-version,
   .adm-side-brand,
   .adm-side-foot .who-t,
   .adm-foot-row .lbl {

@@ -91,6 +91,10 @@ export interface FieldDef {
    * Advisory unless `enforceMax` — then the browser stops typing at `max`. */
   maxLength?: number;
   enforceMax?: boolean;
+  /** AFRICA-FIX H6: `maxLength` is a suggestion only (the API has no limit) —
+   * a counter, never a refusal. Without it, `maxLength` is the API DTO's own
+   * `.max()` and the editor refuses a longer value before sending it. */
+  maxAdvisory?: boolean;
   /** A heading the editor shows above the first field of each run of the same group (doc 50 §3.4). */
   group?: string;
 }
