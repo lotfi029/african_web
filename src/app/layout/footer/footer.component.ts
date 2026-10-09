@@ -3,7 +3,7 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { map } from 'rxjs';
 import { LocaleService } from '../../core/locale.service';
-import { LIBRARY_TYPES, GOVERNANCE_PAGES } from '../../core/nav-data';
+import { LIBRARY_TYPES, governanceItems } from '../../core/nav-data';
 import { LogoComponent } from '../../shared/ui/logo/logo.component';
 import { FooterChannelsComponent } from './footer-channels.component';
 import type { Channel, HomePayload } from '../../core/api-types.public';
@@ -49,6 +49,8 @@ export function dedupeChannels(channels: Channel[]): Channel[] {
             <!-- Doc 50 §2.7: News isn't in the top nav, so it lives here. -->
             <a [routerLink]="['/', locale(), 'news']">{{ dict().nav.news }}</a>
             <a [routerLink]="['/', locale(), 'beneficiaries']">{{ dict().nav.beneficiaries }}</a>
+            <!-- Doc 52 §3.3 (D6). -->
+            <a [routerLink]="['/', locale(), 'partners']">{{ dict().nav.partners }}</a>
             <a [routerLink]="['/', locale(), 'gate']">{{ dict().nav.gate }}</a>
             <!-- Doc 46 F2/F3. -->
             <a [routerLink]="['/', locale(), 'contact']">{{ dict().nav.contact }}</a>
@@ -77,7 +79,8 @@ export class FooterComponent {
   private readonly localeSvc = inject(LocaleService);
 
   readonly libraryTypes = LIBRARY_TYPES;
-  readonly governancePages = GOVERNANCE_PAGES;
+  // Doc 52 §1.1: top-level governance pages (the hub's two children are one click away on the hub).
+  readonly governancePages = governanceItems().filter((i) => !i.sub);
   readonly locale = this.localeSvc.locale;
   readonly dict = this.localeSvc.dict;
 

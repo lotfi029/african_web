@@ -19,7 +19,7 @@ import type { UiStrings } from '../../../core/i18n-strings';
  * below. */
 const LIBRARY_ROUTE = ['/admin', 'library', 'audios'];
 const MEMBERS_ROUTE = ['/admin', 'governance', 'members'];
-const GOVDOCS_ROUTE = ['/admin', 'governance', 'govdocs'];
+const GOVDOCS_ROUTE = ['/admin', 'governance', 'docs'];
 const SUBMISSIONS_ROUTE = ['/admin', 'submissions'];
 
 /** Public homepage copy (`dict().home`) for the `.map` panel's row titles
@@ -180,7 +180,7 @@ export class AdminOverviewComponent {
     const members = find('body_members');
     if (members) tiles.push({ label: a.menu.members, value: `${members.published}/${members.total}`, routerLink: MEMBERS_ROUTE });
     const docs = find('documents');
-    if (docs) tiles.push({ label: a.menu.govdocs, value: `${docs.published}/${docs.total}`, routerLink: GOVDOCS_ROUTE });
+    if (docs) tiles.push({ label: a.menu.allDocs, value: `${docs.published}/${docs.total}`, routerLink: GOVDOCS_ROUTE });
     const submissions = this.submissionsUnhandled();
     if (submissions !== null) tiles.push({ label: a.menu.submissions, value: String(submissions), routerLink: SUBMISSIONS_ROUTE });
     return tiles;
