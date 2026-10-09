@@ -48,94 +48,55 @@ const ADMIN_TEST_PASSWORD = process.env.ADMIN_TEST_PASSWORD;
 // local run without admin credentials still exits 0.
 const STRICT = process.env.CHECK_CONTRACT_STRICT === '1';
 
-const SITE_SETTINGS_KEYS = [
-  'id', 'licenceNo', 'authority', 'foundedYear', 'heroTitle', 'tagline',
-  'ctaLabel', 'ctaUrl', 'videoTitle', 'introSourceUrl', 'introSourceType', 'introEmbedUrl',
-  'gateTitle', 'gateLede',
-  // Doc 45 §E4/§E5: the contact page's map point and the donate page's note.
-  'location', 'donateNote',
-];
-const SITE_LOCATION_KEYS = ['lat', 'lng', 'zoom', 'label', 'provider'];
-// Doc 45 §E2: PublicLicence after locale collapse.
-const LICENCE_KEYS = ['id', 'title', 'number', 'issuer', 'issuedOn', 'expiresOn', 'isPrimary', 'asset'];
-const STAT_KEYS = ['id', 'value', 'label', 'sub', 'sortOrder'];
-const NEWS_ITEM_KEYS = ['id', 'slug', 'title', 'excerpt', 'body', 'coverAsset', 'publishedOn'];
-const PRODUCT_KEYS = ['id', 'slug', 'title', 'summary', 'priceSar', 'imageAsset', 'sortOrder'];
-// Doc 51 §3.4 (API PR G): slug + hasBody; sortOrder is deprecated (kept one
-// release), so it is tolerated but no longer required.
-const PARTNER_KEYS = ['id', 'slug', 'name', 'brief', 'logoAsset', 'url', 'hasBody'];
-const PARTNER_DETAIL_KEYS = [...PARTNER_KEYS, 'body', 'prev', 'next'];
-const PARTNER_REF_KEYS = ['slug', 'name'];
-const PARTNERS_PAGE_KEYS = ['data', 'total', 'page', 'limit', 'intro'];
-const PARTNERS_META_KEYS = ['total', 'style'];
-const CHANNEL_KEYS = ['id', 'type', 'label', 'value', 'url', 'iconAssetId', 'sortOrder'];
-// Doc 50 §5 (API C, doc 49 §4): what the footer now draws and links from.
-const CHANNEL_ICON_FIELDS = ['icon', 'href'];
-// libraryCounts (docs/42 §5): drives where a language chip links.
-const LANGUAGE_KEYS = ['id', 'code', 'name', 'nativeName', 'direction', 'url', 'sortOrder', 'libraryCounts'];
-const LIBRARY_ITEM_KEYS = [
-  'id', 'type', 'slug', 'title', 'nativeTitle', 'description', 'languageCode',
-  'presenter', 'series', 'episodeNo', 'durationSeconds', 'publishedOn',
-  'coverAsset', 'sourceType', 'sourceUrl', 'embedUrl', 'isAvailable',
-];
-const GOVERNANCE_BODY_KEYS = ['id', 'slug', 'name', 'description'];
-// termFromYear: see the header comment — verified live on /home (plan C0).
-const BODY_MEMBER_KEYS = ['id', 'bodyId', 'name', 'role', 'photoAsset', 'termFromYear'];
-// Doc 50 §3 (API B, doc 49 §3): the card fields and the profile page.
-// Doc 51 §2 (API PR F): `hasProfile` is deprecated (always true) and will be
-// dropped, so it is no longer a required key — warnExtraKeys tolerates it.
-const BODY_MEMBER_PROFILE_KEYS = [...BODY_MEMBER_KEYS, 'brief', 'phone', 'email'];
-// Doc 51 §2: GET /governance/member-ids, for sitemap.xml.
-const MEMBER_SITEMAP_KEYS = ['id', 'bodySlug', 'updatedAt'];
-const BODY_MEMBER_DETAIL_KEYS = [...BODY_MEMBER_PROFILE_KEYS, 'body', 'governanceBody'];
-const ABOUT_ITEM_KEYS = ['id', 'kind', 'title', 'body', 'sortOrder', 'icon'];
-const HOME_PAYLOAD_KEYS = ['settings', 'stats', 'aboutItems', 'news', 'products', 'partners', 'partnersMeta', 'channels', 'languages', 'library', 'governance', 'features', 'beneficiaries'];
-// docs/42 §5.6 — api-types.public.ts's BeneficiaryCard/Post/Attachment.
-const BENEFICIARY_CARD_KEYS = [
-  'id', 'slug', 'title', 'excerpt', 'personName', 'personRole', 'country', 'programme',
-  'rating', 'languageCode', 'publishedOn', 'isFeatured', 'coverAsset', 'attachmentCounts',
-];
-const BENEFICIARY_POST_KEYS = [...BENEFICIARY_CARD_KEYS, 'body', 'attachments', 'prev', 'next'];
-const BENEFICIARY_ATTACHMENT_KEYS = ['id', 'caption', 'asset'];
-// Doc 45 §B1: `previewReady` (true for images; for a PDF, once a preview exists).
-const MEDIA_ASSET_KEYS = ['id', 'publicId', 'kind', 'mimeType', 'sizeBytes', 'widthPx', 'heightPx', 'alt', 'previewReady'];
-const BENEFICIARY_NEIGHBOUR_KEYS = ['slug', 'title'];
-// Doc 50 §2 (API A, doc 49 §2): GET /news/:slug adds the neighbours.
-const NEWS_DETAIL_KEYS = [...NEWS_ITEM_KEYS, 'prev', 'next'];
-const NEWS_NEIGHBOUR_KEYS = ['slug', 'title'];
-const HOME_GOVERNANCE_KEYS = ['documents', 'members', 'meetings'];
-const HOME_GOVERNANCE_DOCUMENTS_KEYS = ['total', 'byCategory'];
-const HOME_FEATURES_KEYS = ['donations'];
-// Doc 51 §1.1 (API PR E, migration 014): the eight document pages.
-const GOV_DOC_CATEGORY_SLUGS = ['plans', 'strategic-plans', 'financial-reports', 'reports', 'policies', 'regulations', 'committees', 'governance'];
-// Doc 51 §1.3: GET /governance/bodies/:slug (the hub) and GET /governance/categories.
-const BODY_HUB_KEYS = ['body', 'counts', 'members', 'meetings'];
-const BODY_HUB_BODY_KEYS = [...GOVERNANCE_BODY_KEYS, 'intro', 'coverAsset'];
-const BODY_HUB_COUNTS_KEYS = ['members', 'meetings'];
-const GOV_DOC_CATEGORY_ITEM_KEYS = ['slug', 'name', 'layout', 'count'];
-const PAGINATED_KEYS = ['data', 'total', 'page', 'limit'];
-// Additive siblings shared by all three governance list routes (plan
-// C0/C7) — not a `{data,...}` rewrap like PAGINATED_KEYS above, so it's
-// checked separately alongside each route's own `body`/`category` +
-// array-of-items keys rather than folded into one shared shape.
-const LIST_ENVELOPE_KEYS = ['total', 'page', 'limit'];
-// hasMinutes: see api-types.public.ts's MeetingListItem — the list route
-// never joins minutesAsset, so it's always null there; asserted below as
-// an invariant, not just a key.
-const MEETING_LIST_ITEM_KEYS = [
-  'id', 'bodyId', 'meetingNo', 'title', 'heldOn', 'venue', 'attendeesCount',
-  'totalMembers', 'summary', 'resolutions', 'minutesAsset', 'hasMinutes', 'meetingYear',
-];
-const MEETING_DETAIL_KEYS = ['meeting', 'attachments'];
-const DOC_CATEGORY_KEYS = ['id', 'slug', 'name', 'layout'];
-const GOV_DOCUMENT_KEYS = ['id', 'categoryId', 'title', 'year', 'version', 'effectiveOn', 'asset', 'downloadCount', 'sortOrder'];
+import {
+  SITE_SETTINGS_KEYS,
+  SITE_LOCATION_KEYS,
+  LICENCE_KEYS,
+  STAT_KEYS,
+  NEWS_ITEM_KEYS,
+  PRODUCT_KEYS,
+  PARTNER_KEYS,
+  PARTNER_DETAIL_KEYS,
+  PARTNER_REF_KEYS,
+  PARTNERS_PAGE_KEYS,
+  PARTNERS_META_KEYS,
+  CHANNEL_KEYS,
+  CHANNEL_ICON_FIELDS,
+  LANGUAGE_KEYS,
+  LIBRARY_ITEM_KEYS,
+  GOVERNANCE_BODY_KEYS,
+  BODY_MEMBER_KEYS,
+  BODY_MEMBER_PROFILE_KEYS,
+  MEMBER_SITEMAP_KEYS,
+  BODY_MEMBER_DETAIL_KEYS,
+  ABOUT_ITEM_KEYS,
+  HOME_PAYLOAD_KEYS,
+  BENEFICIARY_CARD_KEYS,
+  BENEFICIARY_POST_KEYS,
+  BENEFICIARY_ATTACHMENT_KEYS,
+  MEDIA_ASSET_KEYS,
+  BENEFICIARY_NEIGHBOUR_KEYS,
+  NEWS_DETAIL_KEYS,
+  NEWS_NEIGHBOUR_KEYS,
+  HOME_GOVERNANCE_KEYS,
+  HOME_GOVERNANCE_DOCUMENTS_KEYS,
+  HOME_FEATURES_KEYS,
+  GOV_DOC_CATEGORY_SLUGS,
+  BODY_HUB_KEYS,
+  BODY_HUB_BODY_KEYS,
+  BODY_HUB_COUNTS_KEYS,
+  GOV_DOC_CATEGORY_ITEM_KEYS,
+  PAGINATED_KEYS,
+  LIST_ENVELOPE_KEYS,
+  MEETING_LIST_ITEM_KEYS,
+  MEETING_DETAIL_KEYS,
+  DOC_CATEGORY_KEYS,
+  GOV_DOCUMENT_KEYS,
+  ADMIN_LOGIN_RESPONSE_KEYS,
+  ADMIN_USER_KEYS,
+} from './contract-manifest.mjs';
 
-// Admin (plan B0). titleAr/titleEn, never collapsed title — the admin
-// surface never runs through the backend's public bilingual-collapse
-// interceptor (confirmed: isAdminRoute short-circuits it there).
-const ADMIN_LOGIN_RESPONSE_KEYS = ['user', 'csrfToken'];
-const ADMIN_USER_KEYS = ['id', 'name', 'email', 'role', 'isLocked', 'failedLogins', 'lastLoginAt', 'createdAt', 'updatedAt'];
-
+// AFRICA-FIX H4: the key lists live in contract-manifest.mjs, shared with check-contract-spec.mjs.
 let failures = 0;
 let skipped = 0;
 
