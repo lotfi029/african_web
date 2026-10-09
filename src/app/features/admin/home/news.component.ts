@@ -129,12 +129,12 @@ export class AdminNewsComponent {
   readonly fields = computed<FieldDef[]>(() => {
     const a = this.dict().admin;
     return [
-      { name: 'titleAr', label: a.fTitleAr, kind: 'text', required: true },
-      { name: 'titleEn', label: a.fTitleEn, kind: 'text', dir: 'ltr' },
+      { name: 'titleAr', label: a.fTitleAr, kind: 'text', required: true, maxLength: 191 },
+      { name: 'titleEn', label: a.fTitleEn, kind: 'text', dir: 'ltr', maxLength: 191 },
       { name: 'publishedOn', label: a.fDate, kind: 'date', required: true },
       { name: 'coverAssetId', label: a.fThumb, kind: 'asset', assetKind: 'image', hint: a.coverHint },
-      { name: 'excerptAr', label: a.fSumAr, kind: 'textarea', maxLength: 200, hint: a.excerptHint },
-      { name: 'excerptEn', label: a.fSumEn, kind: 'textarea', dir: 'ltr', maxLength: 200, hint: a.excerptHint },
+      { name: 'excerptAr', label: a.fSumAr, kind: 'textarea', maxLength: 200, maxAdvisory: true, hint: a.excerptHint },
+      { name: 'excerptEn', label: a.fSumEn, kind: 'textarea', dir: 'ltr', maxLength: 200, maxAdvisory: true, hint: a.excerptHint },
       { name: 'bodyAr', label: a.fBodyAr, kind: 'markdown', full: true },
       { name: 'bodyEn', label: a.fBodyEn, kind: 'markdown', dir: 'ltr', full: true },
       { name: 'isPublished', label: a.pub, kind: 'checkbox' },

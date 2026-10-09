@@ -108,11 +108,11 @@ export class AdminLicencesComponent {
     const a = this.dict().admin;
     const f = a.f46;
     return [
-      { name: 'titleAr', label: a.fTitleAr, kind: 'text', required: true },
-      { name: 'titleEn', label: a.fTitleEn, kind: 'text', dir: 'ltr' },
-      { name: 'number', label: f.licNumber, kind: 'text', dir: 'ltr', required: true },
-      { name: 'issuerAr', label: f.issuerAr, kind: 'text' },
-      { name: 'issuerEn', label: f.issuerEn, kind: 'text', dir: 'ltr' },
+      { name: 'titleAr', label: a.fTitleAr, kind: 'text', required: true, maxLength: 191 },
+      { name: 'titleEn', label: a.fTitleEn, kind: 'text', dir: 'ltr', maxLength: 191 },
+      { name: 'number', label: f.licNumber, kind: 'text', dir: 'ltr', required: true, maxLength: 60 },
+      { name: 'issuerAr', label: f.issuerAr, kind: 'text', maxLength: 191 },
+      { name: 'issuerEn', label: f.issuerEn, kind: 'text', dir: 'ltr', maxLength: 191 },
       { name: 'issuedOn', label: f.issuedOn, kind: 'date' },
       { name: 'expiresOn', label: f.expiresOn, kind: 'date' },
       { name: 'assetId', label: f.doc, kind: 'asset' },

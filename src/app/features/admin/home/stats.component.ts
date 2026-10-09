@@ -55,10 +55,10 @@ export class AdminStatsComponent {
     const a = this.dict().admin;
     return [
       { name: 'value', label: a.fValue, kind: 'text', dir: 'ltr', required: true },
-      { name: 'labelAr', label: a.fLabelAr, kind: 'text', required: true },
-      { name: 'labelEn', label: a.fLabelEn, kind: 'text', dir: 'ltr' },
-      { name: 'subAr', label: `${a.fSumAr}`, kind: 'text' },
-      { name: 'subEn', label: `${a.fSumEn}`, kind: 'text', dir: 'ltr' },
+      { name: 'labelAr', label: a.fLabelAr, kind: 'text', required: true, maxLength: 120 },
+      { name: 'labelEn', label: a.fLabelEn, kind: 'text', dir: 'ltr', maxLength: 120 },
+      { name: 'subAr', label: `${a.fSumAr}`, kind: 'text', maxLength: 191 },
+      { name: 'subEn', label: `${a.fSumEn}`, kind: 'text', dir: 'ltr', maxLength: 191 },
       { name: 'isPublished', label: a.pub, kind: 'checkbox' },
     ];
   });

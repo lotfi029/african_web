@@ -104,14 +104,14 @@ export class AdminDocumentsScreenComponent {
     const base: FieldDef[] = cats.length > 1 ? [{ name: 'categoryId', label: a.fCategory, kind: 'select', required: true, options: cats.map((c) => ({ value: c.id, label: c.nameAr })) }] : [];
     return [
       ...base,
-      { name: 'titleAr', label: a.fTitleAr, kind: 'text', required: true, full: true },
-      { name: 'titleEn', label: a.fTitleEn, kind: 'text', dir: 'ltr', full: true },
+      { name: 'titleAr', label: a.fTitleAr, kind: 'text', required: true, full: true, maxLength: 255 },
+      { name: 'titleEn', label: a.fTitleEn, kind: 'text', dir: 'ltr', full: true, maxLength: 255 },
       // Doc 52 §1.6: by_year pages group by year; by_order pages show a
       // version and an effective date. The all-documents screen (several
       // categories, any layout) keeps all three.
       ...(this.layout() !== 'by_order' ? [{ name: 'year', label: a.fYear, kind: 'text', dir: 'ltr' } as FieldDef] : []),
       ...(this.layout() !== 'by_year'
-        ? [{ name: 'version', label: a.fVersion, kind: 'text', dir: 'ltr' } as FieldDef, { name: 'effectiveOn', label: a.fEffective, kind: 'date' } as FieldDef]
+        ? [{ name: 'version', label: a.fVersion, kind: 'text', dir: 'ltr', maxLength: 20 } as FieldDef, { name: 'effectiveOn', label: a.fEffective, kind: 'date' } as FieldDef]
         : []),
       { name: 'assetId', label: `${a.fFile} (PDF)`, kind: 'asset', assetKind: 'pdf' },
       { name: 'isPublished', label: a.pub, kind: 'checkbox' },

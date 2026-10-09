@@ -67,8 +67,8 @@ export class AdminAboutComponent {
   readonly fields = computed<FieldDef[]>(() => {
     const a = this.dict().admin;
     return [
-      { name: 'titleAr', label: a.fTitleAr, kind: 'text', required: true },
-      { name: 'titleEn', label: a.fTitleEn, kind: 'text', dir: 'ltr' },
+      { name: 'titleAr', label: a.fTitleAr, kind: 'text', required: true, maxLength: 191 },
+      { name: 'titleEn', label: a.fTitleEn, kind: 'text', dir: 'ltr', maxLength: 191 },
       { name: 'bodyAr', label: a.fBodyAr, kind: 'textarea', full: true },
       { name: 'bodyEn', label: a.fBodyEn, kind: 'textarea', dir: 'ltr', full: true },
       { name: 'isPublished', label: a.pub, kind: 'checkbox' },

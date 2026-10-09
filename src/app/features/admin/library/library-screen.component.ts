@@ -121,23 +121,23 @@ export class AdminLibraryScreenComponent {
     const a = this.dict().admin;
     const langOptions = this.languages().map((l) => ({ value: l.code, label: `${l.nameAr} · ${l.nativeName}` }));
     const base: FieldDef[] = [
-      { name: 'titleAr', label: a.fTitleAr, kind: 'text', required: true },
-      { name: 'titleEn', label: a.fTitleEn, kind: 'text', dir: 'ltr' },
-      { name: 'nativeTitle', label: a.fNative2, kind: 'text', dir: 'auto' },
+      { name: 'titleAr', label: a.fTitleAr, kind: 'text', required: true, maxLength: 191 },
+      { name: 'titleEn', label: a.fTitleEn, kind: 'text', dir: 'ltr', maxLength: 191 },
+      { name: 'nativeTitle', label: a.fNative2, kind: 'text', dir: 'auto', maxLength: 191 },
       { name: 'languageCode', label: a.fLang, kind: 'select', required: true, options: langOptions },
       { name: 'publishedOn', label: a.fDate, kind: 'date' },
-      { name: 'presenterAr', label: a.fByAr, kind: 'text' },
-      { name: 'presenterEn', label: a.fByEn, kind: 'text', dir: 'ltr' },
+      { name: 'presenterAr', label: a.fByAr, kind: 'text', maxLength: 191 },
+      { name: 'presenterEn', label: a.fByEn, kind: 'text', dir: 'ltr', maxLength: 191 },
       { name: 'coverAssetId', label: a.fCover, kind: 'asset', assetKind: 'image' },
     ];
     if (this.type() === 'podcast') {
-      base.push({ name: 'seriesAr', label: a.fSeriesAr, kind: 'text' }, { name: 'seriesEn', label: a.fSeriesEn, kind: 'text', dir: 'ltr' }, { name: 'episodeNo', label: a.fEp, kind: 'number' });
+      base.push({ name: 'seriesAr', label: a.fSeriesAr, kind: 'text', maxLength: 191 }, { name: 'seriesEn', label: a.fSeriesEn, kind: 'text', dir: 'ltr', maxLength: 191 }, { name: 'episodeNo', label: a.fEp, kind: 'number' });
     }
     if (this.type() !== 'image') {
       base.push({ name: 'durationSeconds', label: a.fDur, kind: 'number' });
     }
     base.push(
-      { name: 'sourceUrl', label: a.fSourceUrl, kind: 'text', dir: 'ltr', hint: a.fEmbedNote, required: this.type() !== 'image', full: true },
+      { name: 'sourceUrl', label: a.fSourceUrl, kind: 'text', dir: 'ltr', hint: a.fEmbedNote, required: this.type() !== 'image', full: true, maxLength: 500 },
       { name: 'descriptionAr', label: a.fSumAr, kind: 'textarea', full: true },
       { name: 'descriptionEn', label: a.fSumEn, kind: 'textarea', dir: 'ltr', full: true },
       { name: 'isPublished', label: a.pub, kind: 'checkbox' },
