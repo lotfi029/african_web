@@ -7,6 +7,8 @@ import { AdminShellComponent, SIDE_MODE_KEY } from './admin-shell.component';
 import { HeaderComponent } from '../header/header.component';
 import { AdminAuthService } from '../../core/admin-auth.service';
 import { AdminOverviewStore } from '../../features/admin/admin-overview.store';
+import { ApiVersionService } from '../../core/api-version.service';
+import { signal } from '@angular/core';
 
 // docs/42 §2: Logout at the foot of the sidebar. The template itself (header,
 // side nav) is swapped out — this covers the component's own logout flow.
@@ -25,6 +27,7 @@ describe('AdminShellComponent logout', () => {
         provideRouter([]),
         { provide: AdminAuthService, useValue: auth },
         { provide: AdminOverviewStore, useValue: { data: () => null, ensureLoaded: () => {} } },
+        { provide: ApiVersionService, useValue: { version: signal(null), load: vi.fn() } },
       ],
     });
     TestBed.overrideComponent(AdminShellComponent, { set: { template: '', imports: [] } });
@@ -79,13 +82,16 @@ describe('AdminShellComponent sidebar v2', () => {
     document.body.classList.remove('adm-lock');
   });
 
-  async function render(user: Record<string, unknown> = { name: 'Admin', role: 'admin' }) {
+  let versionStub: { version: ReturnType<typeof signal<{ commit: string; lastMigration: string | null } | null>>; load: ReturnType<typeof vi.fn> };
+  async function render(user: Record<string, unknown> = { name: 'Admin', role: 'admin' }, version: { commit: string; lastMigration: string | null } | null = null) {
     const ensureLoaded = vi.fn();
+    versionStub = { version: signal(version), load: vi.fn() };
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
-        { provide: AdminAuthService, useValue: { logout: vi.fn(), user: () => user, isAdmin: () => true, isAuthenticated: () => true, mustChangePassword: () => !!user['mustChangePassword'] } },
+        { provide: AdminAuthService, useValue: { logout: vi.fn(), user: () => user, isAdmin: () => user['role'] === 'admin', isAuthenticated: () => true, mustChangePassword: () => !!user['mustChangePassword'] } },
         { provide: AdminOverviewStore, useValue: { data: () => null, ensureLoaded } },
+        { provide: ApiVersionService, useValue: versionStub },
       ],
     });
     TestBed.overrideComponent(AdminShellComponent, { remove: { imports: [HeaderComponent] }, add: { imports: [StubHeaderComponent] } });
@@ -112,6 +118,24 @@ describe('AdminShellComponent sidebar v2', () => {
     expect(links.length).toBe(2);
     expect(links[0].getAttribute('href')).toBe('/admin/account/password');
     expect(links[1].classList.contains('adm-logout')).toBe(true);
+  });
+
+  // AFRICA-FIX H5: the API build and its database migration, under the foot links, for an admin.
+  it('shows the API commit and last migration to an admin', async () => {
+    const { el } = await render(undefined, { commit: 'b8fe672', lastMigration: '015_partner_pages.sql' });
+    expect(versionStub.load).toHaveBeenCalledOnce();
+    expect(el.querySelector('.adm-side-foot .adm-version')?.textContent?.trim()).toBe('API b8fe672 · 015_partner_pages.sql');
+  });
+
+  it('never shows it to an editor', async () => {
+    const { el } = await render({ name: 'Ed', role: 'editor' }, { commit: 'b8fe672', lastMigration: '015_partner_pages.sql' });
+    expect(versionStub.load).not.toHaveBeenCalled();
+    expect(el.querySelector('.adm-version')).toBeNull();
+  });
+
+  it('shows no version line until /health has answered', async () => {
+    const { el } = await render();
+    expect(el.querySelector('.adm-version')).toBeNull();
   });
 
   it('every sidebar link has an aria-label, for the icon-only rail', async () => {

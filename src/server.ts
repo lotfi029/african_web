@@ -181,6 +181,10 @@ app.use((req, res, next) => {
 // staging noindex header, the per-request nonce) still run first, as before.
 app.use('/api', createProxyMiddleware({ target: API_ORIGIN, changeOrigin: true, pathRewrite: { '^/': '/api/' } }));
 app.use('/files', createProxyMiddleware({ target: API_ORIGIN, changeOrigin: true, pathRewrite: { '^/': '/files/' } }));
+// AFRICA-FIX H5: exactly `GET /health` (the API's commit and last migration,
+// for the admin footer) — not /health/ready, and nothing else under /health.
+// `app.get` does not strip the path the way `app.use` does, so no rewrite.
+app.get('/health', createProxyMiddleware({ target: API_ORIGIN, changeOrigin: true }));
 
 /**
  * CSP (plan W1-2a/W1-2b — FR-L-16 / architecture §8). The application-level
