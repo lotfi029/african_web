@@ -1170,6 +1170,13 @@ async function main() {
   const widthArg = args.find((a) => a.startsWith('--widths='));
   const onlyWidths = widthArg ? new Set(widthArg.slice('--widths='.length).split(',')) : null;
   const viewports = VIEWPORTS.filter((v) => !onlyWidths || onlyWidths.has(v.name));
+  // AFRICA-FIX: an unknown size used to match nothing and exit 0 with zero
+  // checks run (`--widths=375` did exactly that), passing a gate it never ran.
+  const unknown = onlyWidths ? [...onlyWidths].filter((w) => !VIEWPORTS.some((v) => v.name === w)) : [];
+  if (unknown.length || viewports.length === 0) {
+    console.error(`Unknown --widths value(s): ${unknown.join(', ') || '(none matched)'}. Known: ${VIEWPORTS.map((v) => v.name).join(', ')}`);
+    process.exit(2);
+  }
 
   const publicRoutes = [...PUBLIC_ROUTES];
   if (runPublic) {
