@@ -1,0 +1,13 @@
+node_modules/
+dist/
+.angular/
+.git/
+.github/
+.claude/
+.vscode/
+coverage/
+test-results/
+playwright-report/
+.env
+.env.*
+*.log
