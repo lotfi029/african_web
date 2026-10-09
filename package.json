@@ -10,6 +10,8 @@
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
     "check:contract": "node scripts/check-contract.mjs",
+    "check:contract:spec": "node scripts/check-contract-spec.mjs",
+    "contract:bump": "node scripts/bump-contract.mjs",
     "check:responsive": "node scripts/responsive-check.mjs",
     "serve:ssr:african-web": "node dist/african-web/server/server.mjs"
   },

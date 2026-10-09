@@ -103,7 +103,10 @@ for (const route of ROUTES) {
     if (!props) {
       warn(`${label}: response schema not documented in the spec (checked live by check-contract.mjs)`);
     } else {
-      const missing = route.response.filter((k) => !(k in props));
+      // The public API collapses bilingual pairs (`nameAr`/`nameEn` → `name`,
+      // per Accept-Language) after the documented schema is built, so a
+      // collapsed key is present when its `Ar` half is.
+      const missing = route.response.filter((k) => !(k in props) && !(`${k}Ar` in props));
       if (missing.length) fail(`${label}: response key(s) the spec doesn't have: ${missing.join(', ')}`);
       else console.log(`✓ ${label} — ${route.response.length} response key(s)`);
       continue;

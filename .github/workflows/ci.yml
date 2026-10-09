@@ -35,6 +35,14 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      # AFRICA-FIX H4: fail before deploying a web build that needs an API
+      # change the API's main doesn't have yet (7-9 Oct 2026: doc 52 shipped
+      # against an API without doc 51, every partner save was a 400). Checks
+      # scripts/contract-manifest.mjs against contract/api-main.openapi.json;
+      # see contract/README.md for bumping that snapshot.
+      - name: API contract (static, against the API's main)
+        run: npm run check:contract:spec
+
       # `ng test` builds the app under test first, so this is also the first
       # place a template type error or a broken import shows up.
       - name: Unit tests

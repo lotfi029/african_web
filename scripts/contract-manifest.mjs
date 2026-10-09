@@ -101,3 +101,151 @@ export const GOV_DOCUMENT_KEYS = ['id', 'categoryId', 'title', 'year', 'version'
 export const ADMIN_LOGIN_RESPONSE_KEYS = ['user', 'csrfToken'];
 export const ADMIN_USER_KEYS = ['id', 'name', 'email', 'role', 'isLocked', 'failedLogins', 'lastLoginAt', 'createdAt', 'updatedAt'];
 
+
+// ---------------------------------------------------------------------------
+// AFRICA-FIX H4: every method + path this app calls (after /api/v1, except
+// /health), and the request fields each write sends. Path parameters are
+// written as {name}; only their position matters. Built from a sweep of every
+// ApiService / AdminApiService / HttpClient call site and src/server.ts.
+// ---------------------------------------------------------------------------
+
+/** Kernel collections: the inline editor's FieldDef names (+ what a screen's `transform` adds). */
+export const KERNEL_WRITE_FIELDS = {
+  'about-items': ['titleAr', 'titleEn', 'bodyAr', 'bodyEn', 'isPublished', 'kind'],
+  bodies: ['nameAr', 'nameEn', 'descriptionAr', 'descriptionEn', 'introAr', 'introEn', 'coverAssetId', 'isPublished'],
+  beneficiaries: [
+    'titleAr', 'titleEn', 'excerptAr', 'excerptEn', 'bodyAr', 'bodyEn', 'personNameAr', 'personNameEn', 'personRoleAr', 'personRoleEn',
+    'countryAr', 'countryEn', 'programmeAr', 'programmeEn', 'rating', 'languageCode', 'publishedOn', 'coverAssetId', 'isFeatured', 'isPublished', 'slug',
+  ],
+  channels: ['type', 'labelAr', 'labelEn', 'value', 'url', 'icon', 'isPublished'],
+  documents: ['categoryId', 'titleAr', 'titleEn', 'year', 'version', 'effectiveOn', 'assetId', 'isPublished'],
+  languages: ['code', 'nameAr', 'nameEn', 'nativeName', 'url', 'direction', 'isPublished'],
+  library: [
+    'type', 'titleAr', 'titleEn', 'nativeTitle', 'descriptionAr', 'descriptionEn', 'languageCode', 'presenterAr', 'presenterEn',
+    'seriesAr', 'seriesEn', 'episodeNo', 'durationSeconds', 'publishedOn', 'coverAssetId', 'sourceUrl', 'isPublished',
+  ],
+  licences: ['titleAr', 'titleEn', 'number', 'issuerAr', 'issuerEn', 'issuedOn', 'expiresOn', 'assetId', 'isPublished'],
+  meetings: [
+    'bodyId', 'meetingNo', 'titleAr', 'titleEn', 'heldOn', 'venueAr', 'venueEn', 'attendeesCount', 'totalMembers',
+    'summaryAr', 'summaryEn', 'resolutionsAr', 'resolutionsEn', 'minutesAssetId', 'isPublished',
+  ],
+  members: [
+    'bodyId', 'nameAr', 'nameEn', 'roleAr', 'roleEn', 'termFromYear', 'photoAssetId', 'briefAr', 'briefEn', 'bodyAr', 'bodyEn', 'phone', 'email', 'isPublished',
+  ],
+  news: ['titleAr', 'titleEn', 'publishedOn', 'coverAssetId', 'excerptAr', 'excerptEn', 'bodyAr', 'bodyEn', 'isPublished'],
+  partners: ['nameAr', 'nameEn', 'slug', 'logoAssetId', 'url', 'briefAr', 'briefEn', 'bodyAr', 'bodyEn', 'isPublished', 'showOnHome', 'showOnPage'],
+  products: ['titleAr', 'titleEn', 'priceSar', 'imageAssetId', 'summaryAr', 'summaryEn', 'isPublished'],
+  stats: ['value', 'labelAr', 'labelEn', 'subAr', 'subEn', 'isPublished'],
+};
+/** Fields only an edit sends (the form shows them for an existing row only). */
+const UPDATE_ONLY = { partners: ['slug'], beneficiaries: ['slug'] };
+/** Collections the screens create rows in (bodies are edit-only). */
+const CREATABLE = Object.keys(KERNEL_WRITE_FIELDS).filter((c) => c !== 'bodies');
+const PUBLISHABLE = ['about-items', 'beneficiaries', 'channels', 'documents', 'languages', 'library', 'licences', 'meetings', 'members', 'news', 'partners', 'products', 'stats'];
+const SORTABLE = ['about-items', 'channels', 'documents', 'languages', 'library', 'licences', 'members', 'partners', 'products', 'stats'];
+const DELETABLE = PUBLISHABLE;
+
+const kernel = [];
+for (const c of Object.keys(KERNEL_WRITE_FIELDS)) kernel.push({ method: 'GET', path: `/admin/${c}` });
+for (const c of CREATABLE) kernel.push({ method: 'POST', path: `/admin/${c}`, body: KERNEL_WRITE_FIELDS[c].filter((f) => !(UPDATE_ONLY[c] ?? []).includes(f)) });
+for (const c of Object.keys(KERNEL_WRITE_FIELDS)) kernel.push({ method: 'PATCH', path: `/admin/${c}/{id}`, body: KERNEL_WRITE_FIELDS[c] });
+for (const c of PUBLISHABLE) kernel.push({ method: 'PATCH', path: `/admin/${c}/{id}/publish`, body: ['isPublished'] });
+for (const c of SORTABLE) kernel.push({ method: 'POST', path: `/admin/${c}/reorder` });
+for (const c of DELETABLE) kernel.push({ method: 'DELETE', path: `/admin/${c}/{id}` });
+
+export const ROUTES = [
+  // public
+  { method: 'GET', path: '/home', response: HOME_PAYLOAD_KEYS },
+  { method: 'GET', path: '/languages' },
+  { method: 'GET', path: '/library/{type}' },
+  { method: 'GET', path: '/news' },
+  { method: 'GET', path: '/news/{slug}', response: NEWS_DETAIL_KEYS },
+  { method: 'GET', path: '/beneficiaries' },
+  { method: 'GET', path: '/beneficiaries/{slug}' },
+  { method: 'GET', path: '/partners', response: PARTNERS_PAGE_KEYS },
+  { method: 'GET', path: '/partners/{slug}', response: PARTNER_DETAIL_KEYS },
+  { method: 'GET', path: '/governance/bodies/{slug}', response: BODY_HUB_KEYS },
+  { method: 'GET', path: '/governance/bodies/{slug}/members' },
+  { method: 'GET', path: '/governance/bodies/{slug}/meetings' },
+  { method: 'GET', path: '/governance/meetings/{id}' },
+  { method: 'GET', path: '/governance/documents/{slug}' },
+  { method: 'GET', path: '/governance/members/{id}', response: BODY_MEMBER_DETAIL_KEYS },
+  { method: 'GET', path: '/licences' },
+  { method: 'POST', path: '/contact', body: ['fullName', 'email', 'phone', 'messageType', 'message', 'website', 'formRenderedAt'] },
+  { method: 'POST', path: '/donations/intent', body: ['productId'] },
+  // src/server.ts (SSR)
+  { method: 'GET', path: '/redirects/resolve' },
+  { method: 'GET', path: '/beneficiaries/slugs' },
+  { method: 'GET', path: '/partners/slugs' },
+  { method: 'GET', path: '/governance/member-ids' },
+  { method: 'GET', path: '/health' },
+  // admin: auth and account
+  { method: 'POST', path: '/admin/auth/login', body: ['email', 'password'] },
+  { method: 'POST', path: '/admin/auth/logout' },
+  { method: 'GET', path: '/admin/me' },
+  { method: 'POST', path: '/admin/auth/forgot', body: ['email'] },
+  { method: 'POST', path: '/admin/auth/reset/{token}', body: ['password'] },
+  { method: 'POST', path: '/admin/auth/accept/{token}', body: ['password'] },
+  { method: 'PATCH', path: '/admin/auth/password', body: ['currentPassword', 'newPassword'] },
+  { method: 'GET', path: '/admin/auth/sessions' },
+  { method: 'DELETE', path: '/admin/auth/sessions/{id}' },
+  { method: 'DELETE', path: '/admin/auth/sessions' },
+  // admin: overview, submissions, audit, users
+  { method: 'GET', path: '/admin/overview' },
+  { method: 'GET', path: '/admin/submissions' },
+  { method: 'PATCH', path: '/admin/submissions/{id}/handle' },
+  { method: 'DELETE', path: '/admin/submissions/{id}' },
+  { method: 'GET', path: '/admin/audit' },
+  { method: 'GET', path: '/admin/users' },
+  { method: 'POST', path: '/admin/users' },
+  { method: 'PATCH', path: '/admin/users/{id}', body: ['name', 'email', 'role', 'isLocked'] },
+  { method: 'POST', path: '/admin/users/{id}/password', body: ['password', 'mustChangePassword', 'revokeSessions'] },
+  { method: 'POST', path: '/admin/users/{id}/resend-invite' },
+  { method: 'DELETE', path: '/admin/users/{id}' },
+  // admin: settings, mail, cache, preview
+  { method: 'GET', path: '/admin/settings' },
+  {
+    method: 'PUT',
+    path: '/admin/settings',
+    body: [
+      'heroTitleAr', 'heroTitleEn', 'taglineAr', 'taglineEn', 'ctaLabelAr', 'ctaLabelEn', 'ctaUrlAr', 'ctaUrlEn', 'videoTitleAr', 'videoTitleEn', 'introSourceUrl',
+      'gateTitleAr', 'gateTitleEn', 'gateLedeAr', 'gateLedeEn', 'licenceNo', 'authorityAr', 'authorityEn', 'foundedYear', 'location', 'donateNoteAr', 'donateNoteEn',
+      'partnersHomeLimit', 'partnersHomeStyle', 'partnersPageIntroAr', 'partnersPageIntroEn',
+    ],
+  },
+  { method: 'GET', path: '/admin/mail/settings' },
+  {
+    method: 'PUT',
+    path: '/admin/mail/settings',
+    body: ['isEnabled', 'driver', 'host', 'port', 'encryption', 'username', 'fromNameAr', 'fromNameEn', 'fromEmail', 'replyTo', 'notifyEmail', 'password'],
+  },
+  { method: 'POST', path: '/admin/mail/test', body: ['to'] },
+  { method: 'GET', path: '/admin/mail/templates' },
+  { method: 'PUT', path: '/admin/mail/templates/{key}', body: ['nameAr', 'nameEn', 'subjectAr', 'subjectEn', 'bodyAr', 'bodyEn', 'isEnabled'] },
+  { method: 'POST', path: '/admin/mail/templates/{key}/preview', body: ['vars', 'locale'] },
+  { method: 'GET', path: '/admin/mail/log' },
+  { method: 'POST', path: '/admin/mail/log/{id}/retry' },
+  { method: 'GET', path: '/admin/cache/stats' },
+  { method: 'DELETE', path: '/admin/cache' },
+  { method: 'GET', path: '/admin/preview-token' },
+  // admin: media
+  { method: 'GET', path: '/admin/media' },
+  { method: 'POST', path: '/admin/media' },
+  { method: 'PUT', path: '/admin/media/{id}/preview' },
+  { method: 'GET', path: '/admin/media/integrity' },
+  { method: 'PATCH', path: '/admin/media/{id}', body: ['altAr', 'altEn'] },
+  { method: 'DELETE', path: '/admin/media/{id}' },
+  // admin: bespoke writes
+  { method: 'POST', path: '/admin/library/{id}/refresh-cover' },
+  { method: 'GET', path: '/admin/library/{id}' },
+  { method: 'POST', path: '/admin/partners/home-order', body: ['ids'] },
+  { method: 'PATCH', path: '/admin/licences/{id}/primary' },
+  { method: 'GET', path: '/admin/doc-categories' },
+  { method: 'GET', path: '/admin/beneficiaries/{id}/attachments' },
+  { method: 'POST', path: '/admin/beneficiaries/{id}/attachments', body: ['assetId'] },
+  { method: 'PATCH', path: '/admin/beneficiaries/{id}/attachments/{attachmentId}', body: ['captionAr', 'captionEn'] },
+  { method: 'POST', path: '/admin/beneficiaries/{id}/attachments/reorder' },
+  { method: 'DELETE', path: '/admin/beneficiaries/{id}/attachments/{attachmentId}' },
+  // admin: the CRUD kernel
+  ...kernel,
+];
