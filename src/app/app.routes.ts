@@ -5,8 +5,6 @@ import { homeResolver } from './features/home/home.resolver';
 import { beneficiaryPostResolver } from './features/beneficiaries/beneficiary-post.resolver';
 import { newsPostResolver } from './features/news/news-post.resolver';
 import { memberProfileResolver } from './features/governance/member-profile.resolver';
-import { bodyHubResolver } from './features/governance/body-hub.resolver';
-import { partnerResolver } from './features/partners/partner.resolver';
 
 /**
  * A custom matcher, not `path: ':lang'` (plan L4/D9), because a plain
@@ -110,17 +108,6 @@ export const routes: Routes = [
         path: 'donate',
         loadComponent: () => import('./features/donate/donate.component').then((m) => m.DonateComponent),
       },
-      // Doc 52 §3.1: partner pages.
-      {
-        path: 'partners',
-        loadComponent: () => import('./features/partners/partners-list.component').then((m) => m.PartnersListComponent),
-      },
-      {
-        path: 'partners/:slug',
-        runGuardsAndResolvers: 'paramsOrQueryParamsChange',
-        resolve: { result: partnerResolver },
-        loadComponent: () => import('./features/partners/partner-detail.component').then((m) => m.PartnerDetailComponent),
-      },
       // Doc 50 §2: news as posts.
       {
         path: 'news',
@@ -152,14 +139,6 @@ export const routes: Routes = [
         runGuardsAndResolvers: 'paramsOrQueryParamsChange',
         resolve: { result: memberProfileResolver },
         loadComponent: () => import('./features/governance/member-profile.component').then((m) => m.MemberProfileComponent),
-      },
-      // Doc 52 §1.4: the General Assembly hub, before governance/:sub (which
-      // would otherwise read `general-assembly` as a page slug).
-      {
-        path: 'governance/general-assembly',
-        data: { bodySlug: 'assembly', sub: 'general-assembly' },
-        resolve: { result: bodyHubResolver },
-        loadComponent: () => import('./features/governance/body-hub.component').then((m) => m.BodyHubComponent),
       },
       {
         path: 'governance/:sub/:id',

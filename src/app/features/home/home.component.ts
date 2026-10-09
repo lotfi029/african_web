@@ -47,7 +47,7 @@ import type { HomePayload } from '../../core/api-types.public';
       <app-home-products [products]="p.products" [donationsEnabled]="p.features.donations" />
       <app-home-about [goals]="p.aboutItems.goal" [missions]="p.aboutItems.mission" [values]="p.aboutItems.value" />
       <app-home-features [features]="p.aboutItems.feature" />
-      <app-home-partners [partners]="p.partners" [meta]="p.partnersMeta" />
+      <app-home-partners [partners]="p.partners" />
       <app-home-contact [channels]="p.channels" />
     } @else if (payload() === null) {
       <div class="wrap state-pad">

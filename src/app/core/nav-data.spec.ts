@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DOCUMENT_CATEGORY_SLUGS, GOVERNANCE_NAV, MAIN_NAV, governanceItems, hubOf, targetFor } from './nav-data';
+import { MAIN_NAV, targetFor } from './nav-data';
 import type { Language } from './api-types.public';
 
 // docs/42 §5: a language chip opens that language's library, on the first
@@ -30,43 +30,12 @@ describe('targetFor', () => {
 
 describe('MAIN_NAV (doc 50 §7.1)', () => {
   it('is in the agreed order', () => {
-    expect(MAIN_NAV.map((e) => e.key)).toEqual(['home', 'about', 'library', 'governance', 'beneficiaries', 'partners', 'contact']);
+    expect(MAIN_NAV.map((e) => e.key)).toEqual(['home', 'about', 'library', 'governance', 'beneficiaries', 'contact']);
   });
 
   it('only fragment links go without an active state; Home matches exactly', () => {
     const links = MAIN_NAV.filter((e) => e.kind === 'link');
     expect(links.filter((e) => e.active === null).map((e) => e.key)).toEqual(['about']);
     expect(links.find((e) => e.key === 'home')?.active).toBe('exact');
-  });
-});
-
-// Doc 52 §1.1: the governance menu tree — one source for header, panel, footer and side nav.
-describe('GOVERNANCE_NAV', () => {
-  it('lists every governance page exactly once', () => {
-    const slugs = governanceItems().map((i) => i.slug);
-    expect(new Set(slugs).size).toBe(slugs.length);
-    expect(slugs).toHaveLength(14);
-  });
-
-  it('nests the assembly members and meetings under the hub', () => {
-    const hub = GOVERNANCE_NAV[0].nodes[0];
-    expect(hub.slug).toBe('general-assembly');
-    expect(hub.children).toEqual(['assembly-members', 'assembly-meetings']);
-    expect(governanceItems().filter((i) => i.sub).map((i) => i.slug)).toEqual(['assembly-members', 'assembly-meetings']);
-  });
-
-  it('orders the document pages like the register (doc 51 §1.1), licensing last', () => {
-    const docs = GOVERNANCE_NAV.find((g) => g.key === 'docs')!.nodes.map((n) => n.slug);
-    expect(docs).toEqual(['plans', 'strategic-plans', 'financial-reports', 'reports', 'policies', 'regulations', 'committees', 'governance', 'licensing']);
-    expect([...DOCUMENT_CATEGORY_SLUGS]).toEqual(docs.slice(0, 8));
-  });
-});
-
-describe('hubOf', () => {
-  it('maps a hub child to its hub and anything else to null', () => {
-    expect(hubOf('assembly-members')).toBe('general-assembly');
-    expect(hubOf('assembly-meetings')).toBe('general-assembly');
-    expect(hubOf('board-members')).toBeNull();
-    expect(hubOf('general-assembly')).toBeNull();
   });
 });

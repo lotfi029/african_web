@@ -30,7 +30,7 @@ describe('MemberCardComponent (doc 50 §3.2)', () => {
 
   it('renders name, job title, brief and ltr contact links', () => {
     const el = render({ ...BASE, brief: 'نبذة قصيرة', phone: '+966 50 123 4567', email: 'a@b.org', termFromYear: '2021' });
-    expect(el.querySelector('h3')?.textContent?.trim()).toBe('الدكتور عبدالرحمن العريفي');
+    expect(el.querySelector('h3')?.textContent).toBe('الدكتور عبدالرحمن العريفي');
     expect(el.querySelector('.mem-role')?.textContent).toBe('رئيس المجلس');
     expect(el.querySelector('.mem-brief')?.textContent).toBe('نبذة قصيرة');
     expect(el.querySelector('.mem-term')?.textContent).toContain('2021');
@@ -40,27 +40,12 @@ describe('MemberCardComponent (doc 50 §3.2)', () => {
     expect(mail.getAttribute('href')).toBe('mailto:a@b.org');
   });
 
-  // Doc 52 §2: every member has a profile page now.
-  it('always links to the profile, even with no brief or body (hasProfile false or missing)', () => {
-    for (const member of [BASE, { ...BASE, hasProfile: undefined }]) {
-      TestBed.resetTestingModule();
-      expect(render(member as BodyMember).querySelector('.mem-more')?.getAttribute('href')).toBe('/ar/governance/board-members/11');
-    }
-  });
-
-  it('links the photo and the name too, but keeps one focusable link', () => {
-    const el = render(BASE);
-    expect(el.querySelector('.mem-av-link')?.getAttribute('href')).toBe('/ar/governance/board-members/11');
-    expect(el.querySelector('h3 .mem-name-link')?.getAttribute('href')).toBe('/ar/governance/board-members/11');
-    const focusable = Array.from(el.querySelectorAll('a')).filter((a) => a.getAttribute('tabindex') !== '-1');
-    expect(focusable.map((a) => a.className)).toEqual(['mem-more']);
-    // The heading keeps an accessible name: its link is out of the tab order, not hidden.
-    expect(el.querySelector('h3 a')?.hasAttribute('aria-hidden')).toBe(false);
-    expect(el.querySelector('.mem-av-link')?.getAttribute('aria-hidden')).toBe('true');
+  it('hides the profile link without a profile', () => {
+    expect(render(BASE).querySelector('.mem-more')).toBeNull();
   });
 
   it('links to the profile with an accessible name', () => {
-    const link = render(BASE).querySelector('.mem-more');
+    const link = render({ ...BASE, hasProfile: true }).querySelector('.mem-more');
     expect(link?.getAttribute('href')).toBe('/ar/governance/board-members/11');
     expect(link?.getAttribute('aria-label')).toBe('الملف الشخصي لـ الدكتور عبدالرحمن العريفي');
   });

@@ -14,11 +14,11 @@ export const T = {
       prev: 'المنشور السابق (الأحدث)', next: 'المنشور التالي (الأقدم)', all: 'كل المستفيدين', ratingOf: 'التقييم {n} من 5', imageOf: '{i} / {n}', lbPrev: 'الصورة السابقة', lbNext: 'الصورة التالية', teaserT: 'آراء المستفيدين', teaserL: 'ماذا يقول من استفاد من برامجنا.', imagesN: 'صور', pdfN: 'ملفات PDF', newTab: '(يفتح في نافذة جديدة)',
     },
     theme: { dark: 'الوضع الداكن', label: 'المظهر', light: 'فاتح', darkMode: 'داكن', system: 'تلقائي (حسب الجهاز)' },
-    nav: { home: 'الرئيسية', donate: 'تبرع', library: 'المكتبة', governance: 'الحوكمة', about: 'من نحن', contact: 'تواصل معنا', gate: 'اختر لغتك', beneficiaries: 'المستفيدون', partners: 'الشركاء', admin: 'لوحة التحكم', menu: 'القائمة', skip: 'تخطَّ إلى المحتوى', store: 'المتجر', news: 'الأخبار' },
+    nav: { home: 'الرئيسية', donate: 'تبرع', library: 'المكتبة', governance: 'الحوكمة', about: 'من نحن', contact: 'تواصل معنا', gate: 'اختر لغتك', beneficiaries: 'المستفيدون', admin: 'لوحة التحكم', menu: 'القائمة', skip: 'تخطَّ إلى المحتوى', store: 'المتجر', news: 'الأخبار' },
     store: { title: 'المتجر', emptyT: 'المتجر قيد الإعداد', emptyP: 'سيتوفر قريبًا', backHome: 'العودة إلى الرئيسية' },
     lib: { audios: 'الصوتيات', videos: 'المرئيات', podcasts: 'البودكاست', images: 'الصور' },
-    gov: { 'assembly-members': 'أعضاء الجمعية العمومية', licensing: 'التراخيص', 'board-members': 'أعضاء مجلس الإدارة', 'assembly-meetings': 'اجتماعات الجمعية العمومية', 'board-meetings': 'اجتماعات مجلس الإدارة', plans: 'الخطة التشغيلية', reports: 'التقارير السنوية', policies: 'السياسات', governance: 'حوكمة', 'general-assembly': 'الجمعية العمومية', 'strategic-plans': 'الخطة الاستراتيجية', 'financial-reports': 'التقارير المالية', regulations: 'اللوائح', committees: 'اللجان' },
-    govGroups: { members: 'الأعضاء', meetings: 'الاجتماعات', docs: 'الوثائق', gov: 'الحوكمة', bodies: 'الهيئات' },
+    gov: { 'assembly-members': 'أعضاء الجمعية العمومية', licensing: 'التراخيص', 'board-members': 'أعضاء مجلس الإدارة', 'assembly-meetings': 'اجتماعات الجمعية العمومية', 'board-meetings': 'اجتماعات مجلس الإدارة', plans: 'الخطط التشغيلية', reports: 'التقارير السنوية', policies: 'اللوائح والسياسات', governance: 'حوكمة' },
+    govGroups: { members: 'الأعضاء', meetings: 'الاجتماعات', docs: 'الوثائق', gov: 'الحوكمة' },
     // Doc 46 F: licensing, contact and donate pages.
     lic: {
       title: 'التراخيص', lede: 'تراخيص الجمعية الرسمية ووثائقها، ورقم الترخيص المعتمد.', primaryEyebrow: 'الترخيص الأساسي', numberSr: 'رقم الترخيص:', issuer: 'جهة الإصدار', issued: 'تاريخ الإصدار', expires: 'تاريخ الانتهاء',
@@ -54,8 +54,6 @@ export const T = {
       noMembers: 'لم تتم إضافة أعضاء بعد.', noMeetings: 'لا توجد اجتماعات منشورة بعد.', noPlans: 'لم تتم إضافة خطط تشغيلية بعد.', noReports: 'لم تتم إضافة تقارير سنوية بعد.', noDocs: 'لا توجد وثائق منشورة بعد.', noArticles: 'لا توجد مقالات حالياً — سيتم إضافة محتوى جديد قريباً.',
       attend: 'الحضور', quorum: 'النصاب', decisions: 'القرارات', minutes: 'محضر الاجتماع', meetingNo: 'الاجتماع رقم', upcoming: 'قادم', docsT: 'الوثائق والملفات', articlesT: 'المقالات', licNo: 'رقم الترخيص', dlPdf: 'تحميل PDF', year: 'السنة',
       pendingNote: 'بعض الوثائق قيد الإضافة — ستتوفر ملفاتها قريباً.',
-      // Doc 52 §1.4: the assembly hub page; §1.5: by-year grouping.
-      viewAll: 'عرض الكل', latestMeetings: 'أحدث الاجتماعات', membersT: 'الأعضاء', soon: 'قريباً', hubError: 'تعذر تحميل الصفحة.', noYear: 'بدون سنة',
     },
     gatePage: { pick: 'اختر لغتك', go: 'ادخل', visit: 'زيارة الموقع', library: 'افتح مكتبتها' },
     prod: { price: 'قيمة المساهمة', flex: 'مبلغ حر', sar: 'ر.س' },
@@ -65,13 +63,7 @@ export const T = {
     // Doc 50 §3: member cards and profile pages.
     member: {
       profile: 'الملف الشخصي', profileOf: 'الملف الشخصي لـ {name}', since: 'منذ {year}', phone: 'الهاتف', email: 'البريد الإلكتروني',
-      noBio: 'لم تُضف نبذة بعد.', contactT: 'التواصل', bodyT: 'الجهة', termT: 'بداية العضوية', error: 'تعذر تحميل بيانات العضو.', previewNote: 'معاينة — هذا العضو غير منشور بعد.',
-    },
-    // Doc 52 §3: partner pages.
-    partners: {
-      title: 'شركاء النجاح', lede: 'الجهات التي تشاركنا رسالة الدعوة والتعليم.', all: 'عرض كل الشركاء', loadMore: 'تحميل المزيد', empty: 'لا يوجد شركاء منشورون بعد.',
-      error: 'تعذر تحميل الشركاء.', detailError: 'تعذر تحميل بيانات الشريك.', visit: 'زيارة موقع الشريك', prev: 'الشريك السابق', next: 'الشريك التالي', back: 'كل الشركاء',
-      previewNote: 'معاينة — هذا الشريك غير منشور بعد.', opensNew: '(يفتح في نافذة جديدة)',
+      noBio: 'لا توجد نبذة بعد', contactT: 'التواصل', bodyT: 'الجهة', termT: 'بداية العضوية', error: 'تعذر تحميل بيانات العضو.', previewNote: 'معاينة — هذا العضو غير منشور بعد.',
     },
     // Doc 50 §2: news as posts.
     news: {
@@ -92,20 +84,7 @@ export const T = {
         donateAr: 'طريقة التبرع (عربي)', donateEn: 'طريقة التبرع (English)', donateT: 'طريقة التبرع', managed: 'يُدار من التراخيص', managedLink: 'تعديل من التراخيص',
         type: 'النوع', allTypes: 'كل الأنواع', complaint: 'شكوى',
       },
-      // Doc 52 §3.4: the partners dashboard.
-      d52p: {
-        allT: 'كل الشركاء', allP: 'الترتيب هنا هو ترتيب صفحة الشركاء.', homeT: 'ترتيب الصفحة الرئيسية', homeP: 'الشركاء المعروضون في الصفحة الرئيسية فقط، بترتيب ظهورهم.', cutoff: 'يظهر أول {n} فقط',
-        settingsT: 'إعدادات القسم', settingsP: 'عدد الشركاء في الصفحة الرئيسية وشكل عرضهم، ومقدمة صفحة الشركاء.', settingsReadOnly: 'يعدّلها المدير فقط.', limit: 'عدد الشركاء في الصفحة الرئيسية (1–24)', style: 'شكل العرض', styleLogos: 'شعارات', styleCards: 'بطاقات',
-        introAr: 'مقدمة صفحة الشركاء (عربي)', introEn: 'مقدمة صفحة الشركاء (English)', colSlug: 'المعرّف', colHome: 'الرئيسية', colPage: 'صفحة الشركاء', onHome: 'إظهار في الرئيسية', offHome: 'إخفاء من الرئيسية', onPage: 'إظهار في صفحة الشركاء', offPage: 'إخفاء من صفحة الشركاء',
-        grpBasic: 'أساسي', grpBrief: 'النبذة', grpBody: 'الوصف', grpShow: 'الظهور', fSlug: 'المعرّف في الرابط', slugHint: 'يُنشأ تلقائياً من الاسم الإنجليزي.', fBodyAr: 'الوصف (عربي)', fBodyEn: 'الوصف (English)', fShowOnHome: 'يظهر في الصفحة الرئيسية', fShowOnPage: 'يظهر في صفحة الشركاء',
-        needLogo: 'أضف شعاراً أولاً — الشعار مطلوب لعرض الشريك في الصفحة الرئيسية.', badUrl: 'يجب أن يبدأ الرابط بـ http:// أو https://', badSlug: 'المعرّف: أحرف إنجليزية صغيرة وأرقام، تفصل بينها شرطة واحدة.', up: 'أعلى', down: 'أسفل', noneOnHome: 'لا يوجد شركاء معروضون في الصفحة الرئيسية.', orderSaved: 'تم حفظ الترتيب.',
-      },
-      // Doc 52 §1.6: the General Assembly hub screen.
-      d52: {
-        hubP: 'صفحة الجمعية العمومية: المقدمة وصورة الغلاف والوصف. الأعضاء والاجتماعات تُدار من شاشاتها.', fIntroAr: 'المقدمة (عربي)', fIntroEn: 'المقدمة (English)', fCover: 'صورة الغلاف', fDescAr: 'الوصف المختصر (عربي)', fDescEn: 'الوصف المختصر (English)',
-        manageMembers: 'إدارة الأعضاء', manageMeetings: 'إدارة الاجتماعات', unpublishedHint: 'الصفحة غير منشورة — انشرها أولاً لفتحها.', notFound: 'لم يُعثر على الجمعية العمومية.', showAllBodies: 'عرض كل الهيئات', grpBasic: 'أساسي', grpPage: 'الصفحة',
-      },
-      menu: { overview: 'نظرة عامة', licences: 'التراخيص', hero: 'الترويسة والفيديو', stats: 'أرقام وإحصائيات', news: 'آخر الأخبار', beneficiaries: 'المستفيدون', products: 'منتجاتنا', about: 'من نحن', features: 'مميزات الجمعية', partners: 'شركاء النجاح', contact: 'تواصل معنا', audios: 'الصوتيات', videos: 'المرئيات', podcasts: 'البودكاست', images: 'الصور', members: 'الأعضاء', meetings: 'الاجتماعات', plans: 'الخطة التشغيلية', reports: 'التقارير السنوية', govdocs: 'حوكمة', allDocs: 'كل الوثائق', assembly: 'الجمعية العمومية', strategicPlans: 'الخطة الاستراتيجية', financialReports: 'التقارير المالية', policies: 'السياسات', regulations: 'اللوائح', committees: 'اللجان', gate: 'اختر لغتك', media: 'مكتبة الملفات', submissions: 'الرسائل والتبرعات', settings: 'الإعدادات', audit: 'سجل التغييرات', editors: 'المستخدمون', mailSettings: 'إعدادات البريد', mailTemplates: 'قوالب البريد', mailLog: 'سجل البريد', sessions: 'الجلسات', cache: 'الذاكرة المؤقتة' },
+      menu: { overview: 'نظرة عامة', licences: 'التراخيص', hero: 'الترويسة والفيديو', stats: 'أرقام وإحصائيات', news: 'آخر الأخبار', beneficiaries: 'المستفيدون', products: 'منتجاتنا', about: 'من نحن', features: 'مميزات الجمعية', partners: 'شركاء النجاح', contact: 'تواصل معنا', audios: 'الصوتيات', videos: 'المرئيات', podcasts: 'البودكاست', images: 'الصور', members: 'الأعضاء', meetings: 'الاجتماعات', plans: 'الخطط التشغيلية', reports: 'التقارير السنوية', govdocs: 'وثائق الحوكمة', gate: 'اختر لغتك', media: 'مكتبة الملفات', submissions: 'الرسائل والتبرعات', settings: 'الإعدادات', audit: 'سجل التغييرات', editors: 'المستخدمون', mailSettings: 'إعدادات البريد', mailTemplates: 'قوالب البريد', mailLog: 'سجل البريد', sessions: 'الجلسات', cache: 'الذاكرة المؤقتة' },
       add: 'إضافة', save: 'حفظ', cancel: 'إلغاء', edit: 'تعديل', del: 'حذف', pub: 'منشور', draft: 'مسودة', preview: 'معاينة الموقع', open: 'فتح الصفحة',
       saved: 'تم الحفظ — التغيير ظاهر في الموقع الآن.', deleted: 'تم الحذف.',
       pubDone: 'نُشر', unpubDone: 'أُعيد إلى المسودة', undo: 'تراجع',
@@ -121,8 +100,8 @@ export const T = {
         lock: 'قفل الحساب', unlock: 'فتح الحساب', lockT: 'قفل الحساب؟', lockP: 'لن يتمكن المستخدم من الدخول حتى يُفتح حسابه، وتُنهى جلساته.', unlockT: 'فتح الحساب؟', unlockP: 'سيتمكن المستخدم من الدخول مجددًا.',
         locked: 'تم قفل الحساب.', unlocked: 'تم فتح الحساب.', pending: 'دعوة معلّقة', resend: 'إعادة إرسال الدعوة', resent: 'أُعيد إرسال الدعوة.', mustChangeBanner: 'يجب تغيير كلمة المرور قبل المتابعة.', status: 'الحالة',
       },
-      mGrpBasic: 'البيانات الأساسية', mPreviewProfile: 'معاينة الملف', mNoPhoto: 'بلا صورة', mNoBio: 'بلا نبذة', mGrpBrief: 'النبذة', mGrpProfile: 'الوصف', mGrpContact: 'التواصل (اختياري)', fJobAr: 'المسمى الوظيفي (عربي)', fJobEn: 'المسمى الوظيفي (English)', fJob: 'المسمى الوظيفي',
-      briefHint: 'تظهر على بطاقة العضو.', fProfileAr: 'الوصف (عربي)', fProfileEn: 'الوصف (English)', fPhone: 'الهاتف',
+      mGrpBasic: 'البيانات الأساسية', mGrpBrief: 'النبذة', mGrpProfile: 'الملف الشخصي', mGrpContact: 'التواصل (اختياري)', fJobAr: 'المسمى الوظيفي (عربي)', fJobEn: 'المسمى الوظيفي (English)', fJob: 'المسمى الوظيفي',
+      briefHint: 'تظهر على بطاقة العضو.', fProfileAr: 'الملف الشخصي (عربي)', fProfileEn: 'الملف الشخصي (English)', fPhone: 'الهاتف',
       contactWarn: 'سيظهر للعامة على صفحة العضو.', badPhone: 'رقم هاتف غير صالح — أرقام ومسافات و + ( ) - فقط، من 6 إلى 30 خانة.', badEmail: 'بريد إلكتروني غير صالح.', viewPage: 'عرض الصفحة',
       iconSearch: 'ابحث عن أيقونة…', iconNone: 'بدون أيقونة (أيقونة النوع)', iconSuggested: 'تم اقتراح الأيقونة من الرابط', footerPreview: 'معاينة التذييل', footerPreviewP: 'القنوات المنشورة كما ستظهر في تذييل الموقع، مع القناة التي تحررها.',
       valPhone: 'الرقم (دولي +…)', valWhatsapp: 'رقم واتساب (دولي +…)', valEmail: 'البريد الإلكتروني', valSocial: 'اسم الحساب', valAddress: 'العنوان', valHours: 'ساعات العمل', urlSocial: 'رابط الحساب',
@@ -156,11 +135,11 @@ export const T = {
       prev: 'Previous post (newer)', next: 'Next post (older)', all: 'All beneficiaries', ratingOf: 'Rated {n} out of 5', imageOf: '{i} / {n}', lbPrev: 'Previous image', lbNext: 'Next image', teaserT: 'What our beneficiaries say', teaserL: 'Feedback from the people our programmes serve.', imagesN: 'images', pdfN: 'PDFs', newTab: '(opens in a new tab)',
     },
     theme: { dark: 'Dark mode', label: 'Theme', light: 'Light', darkMode: 'Dark', system: 'Automatic (device)' },
-    nav: { home: 'Home', donate: 'Donate', library: 'Library', governance: 'Governance', about: 'About us', contact: 'Contact', gate: 'Choose your language', beneficiaries: 'Beneficiaries', partners: 'Partners', admin: 'Admin', menu: 'Menu', skip: 'Skip to content', store: 'Store', news: 'News' },
+    nav: { home: 'Home', donate: 'Donate', library: 'Library', governance: 'Governance', about: 'About us', contact: 'Contact', gate: 'Choose your language', beneficiaries: 'Beneficiaries', admin: 'Admin', menu: 'Menu', skip: 'Skip to content', store: 'Store', news: 'News' },
     store: { title: 'Store', emptyT: 'The store is being prepared', emptyP: 'Coming soon', backHome: 'Back to home' },
     lib: { audios: 'Audio', videos: 'Video', podcasts: 'Podcast', images: 'Photos' },
-    gov: { 'assembly-members': 'General assembly members', licensing: 'Licences', 'board-members': 'Board members', 'assembly-meetings': 'General assembly meetings', 'board-meetings': 'Board meetings', plans: 'Operating plan', reports: 'Annual reports', policies: 'Policies', governance: 'Governance', 'general-assembly': 'General assembly', 'strategic-plans': 'Strategic plan', 'financial-reports': 'Financial reports', regulations: 'Regulations', committees: 'Committees' },
-    govGroups: { members: 'Members', meetings: 'Meetings', docs: 'Documents', gov: 'Governance', bodies: 'Governing bodies' },
+    gov: { 'assembly-members': 'General assembly members', licensing: 'Licences', 'board-members': 'Board members', 'assembly-meetings': 'General assembly meetings', 'board-meetings': 'Board meetings', plans: 'Operational plans', reports: 'Annual reports', policies: 'Regulations & policies', governance: 'Governance' },
+    govGroups: { members: 'Members', meetings: 'Meetings', docs: 'Documents', gov: 'Governance' },
     // Doc 46 F: licensing, contact and donate pages.
     lic: {
       title: 'Licences', lede: "The association's official licences and their documents, and its registered licence number.", primaryEyebrow: 'Primary licence', numberSr: 'Licence number:', issuer: 'Issued by', issued: 'Issued on', expires: 'Expires on',
@@ -196,8 +175,6 @@ export const T = {
       noMembers: 'No members added yet.', noMeetings: 'No meetings published yet.', noPlans: 'No operational plans added yet.', noReports: 'No annual reports added yet.', noDocs: 'No published documents yet.', noArticles: 'No articles currently — new content will be added soon.',
       attend: 'Attendance', quorum: 'Quorum', decisions: 'Resolutions', minutes: 'Meeting minutes', meetingNo: 'Meeting no.', upcoming: 'Upcoming', docsT: 'Documents & files', articlesT: 'Articles', licNo: 'Licence no.', dlPdf: 'Download PDF', year: 'Year',
       pendingNote: 'Some documents are still being added — their files will be available soon.',
-      // Doc 52 §1.4: the assembly hub page; §1.5: by-year grouping.
-      viewAll: 'View all', latestMeetings: 'Latest meetings', membersT: 'Members', soon: 'Coming soon', hubError: 'The page could not be loaded.', noYear: 'No year',
     },
     gatePage: { pick: 'Choose your language', go: 'Enter', visit: 'Visit site', library: 'Open its library' },
     prod: { price: 'Contribution', flex: 'Any amount', sar: 'SAR' },
@@ -207,13 +184,7 @@ export const T = {
     // Doc 50 §3: member cards and profile pages.
     member: {
       profile: 'Profile', profileOf: 'Profile of {name}', since: 'Since {year}', phone: 'Phone', email: 'Email',
-      noBio: 'No bio has been added yet.', contactT: 'Contact', bodyT: 'Body', termT: 'Member since', error: "Couldn't load this member.", previewNote: 'Preview — this member is not published yet.',
-    },
-    // Doc 52 §3: partner pages.
-    partners: {
-      title: 'Success partners', lede: 'The organisations that share our mission of outreach and education.', all: 'View all partners', loadMore: 'Load more', empty: 'No partners published yet.',
-      error: "Couldn't load the partners.", detailError: "Couldn't load this partner.", visit: "Visit the partner's website", prev: 'Previous partner', next: 'Next partner', back: 'All partners',
-      previewNote: 'Preview — this partner is not published yet.', opensNew: '(opens in a new window)',
+      noBio: 'No biography yet', contactT: 'Contact', bodyT: 'Body', termT: 'Member since', error: "Couldn't load this member.", previewNote: 'Preview — this member is not published yet.',
     },
     // Doc 50 §2: news as posts.
     news: {
@@ -234,20 +205,7 @@ export const T = {
         donateAr: 'How to donate (Arabic)', donateEn: 'How to donate (English)', donateT: 'How to donate', managed: 'Managed by the licences', managedLink: 'Edit in Licences',
         type: 'Type', allTypes: 'All types', complaint: 'Complaint',
       },
-      // Doc 52 §3.4: the partners dashboard.
-      d52p: {
-        allT: 'All partners', allP: 'The order here is the partners page order.', homeT: 'Landing page order', homeP: 'Only the partners shown on the landing page, in the order they appear.', cutoff: 'Only the first {n} are shown',
-        settingsT: 'Section settings', settingsP: 'How many partners the landing page shows and how, and the partners page intro.', settingsReadOnly: 'Only an admin can change these.', limit: 'Partners on the landing page (1–24)', style: 'Display style', styleLogos: 'Logos', styleCards: 'Cards',
-        introAr: 'Partners page intro (Arabic)', introEn: 'Partners page intro (English)', colSlug: 'Slug', colHome: 'Landing page', colPage: 'Partners page', onHome: 'Show on the landing page', offHome: 'Hide from the landing page', onPage: 'Show on the partners page', offPage: 'Hide from the partners page',
-        grpBasic: 'Basic', grpBrief: 'Bio', grpBody: 'Description', grpShow: 'Visibility', fSlug: 'URL slug', slugHint: 'Generated from the English name.', fBodyAr: 'Description (Arabic)', fBodyEn: 'Description (English)', fShowOnHome: 'Shown on the landing page', fShowOnPage: 'Shown on the partners page',
-        needLogo: 'Add a logo first — a logo is required to show a partner on the landing page.', badUrl: 'The link must start with http:// or https://', badSlug: 'Slug: lowercase letters and digits, separated by single hyphens.', up: 'Up', down: 'Down', noneOnHome: 'No partners are shown on the landing page.', orderSaved: 'Order saved.',
-      },
-      // Doc 52 §1.6: the General Assembly hub screen.
-      d52: {
-        hubP: 'The General Assembly page: intro, cover image and summary. Members and meetings are managed on their own screens.', fIntroAr: 'Intro (Arabic)', fIntroEn: 'Intro (English)', fCover: 'Cover image', fDescAr: 'Summary (Arabic)', fDescEn: 'Summary (English)',
-        manageMembers: 'Manage members', manageMeetings: 'Manage meetings', unpublishedHint: 'The page is unpublished — publish it first to open it.', notFound: 'The General Assembly was not found.', showAllBodies: 'Show all bodies', grpBasic: 'Basic', grpPage: 'Page',
-      },
-      menu: { overview: 'Overview', licences: 'Licences', hero: 'Hero & video', stats: 'Numbers & statistics', news: 'Latest news', beneficiaries: 'Beneficiaries', products: 'Our products', about: 'About us', features: 'Association features', partners: 'Success partners', contact: 'Contact us', audios: 'Audio', videos: 'Video', podcasts: 'Podcast', images: 'Photos', members: 'Members', meetings: 'Meetings', plans: 'Operating plan', reports: 'Annual reports', govdocs: 'Governance', allDocs: 'All documents', assembly: 'General assembly', strategicPlans: 'Strategic plan', financialReports: 'Financial reports', policies: 'Policies', regulations: 'Regulations', committees: 'Committees', gate: 'Choose your language', media: 'File library', submissions: 'Messages & donations', settings: 'Settings', audit: 'Audit log', editors: 'Users', mailSettings: 'Mail settings', mailTemplates: 'Mail templates', mailLog: 'Mail log', sessions: 'Sessions', cache: 'Cache' },
+      menu: { overview: 'Overview', licences: 'Licences', hero: 'Hero & video', stats: 'Numbers & statistics', news: 'Latest news', beneficiaries: 'Beneficiaries', products: 'Our products', about: 'About us', features: 'Association features', partners: 'Success partners', contact: 'Contact us', audios: 'Audio', videos: 'Video', podcasts: 'Podcast', images: 'Photos', members: 'Members', meetings: 'Meetings', plans: 'Operational plans', reports: 'Annual reports', govdocs: 'Governance documents', gate: 'Choose your language', media: 'File library', submissions: 'Messages & donations', settings: 'Settings', audit: 'Audit log', editors: 'Users', mailSettings: 'Mail settings', mailTemplates: 'Mail templates', mailLog: 'Mail log', sessions: 'Sessions', cache: 'Cache' },
       add: 'Add', save: 'Save', cancel: 'Cancel', edit: 'Edit', del: 'Delete', pub: 'Published', draft: 'Draft', preview: 'Preview site', open: 'Open page',
       saved: 'Saved — the change is live on the site.', deleted: 'Deleted.',
       pubDone: 'Published', unpubDone: 'Reverted to draft', undo: 'Undo',
@@ -263,8 +221,8 @@ export const T = {
         lock: 'Lock account', unlock: 'Unlock account', lockT: 'Lock this account?', lockP: 'The user cannot sign in until it is unlocked, and their sessions end.', unlockT: 'Unlock this account?', unlockP: 'The user can sign in again.',
         locked: 'Account locked.', unlocked: 'Account unlocked.', pending: 'Invite pending', resend: 'Resend invite', resent: 'Invite resent.', mustChangeBanner: 'You must change your password before continuing.', status: 'Status',
       },
-      mGrpBasic: 'Basic details', mPreviewProfile: 'Preview profile', mNoPhoto: 'No photo', mNoBio: 'No bio', mGrpBrief: 'Bio', mGrpProfile: 'Description', mGrpContact: 'Contact (optional)', fJobAr: 'Job title (Arabic)', fJobEn: 'Job title (English)', fJob: 'Job title',
-      briefHint: "Shown on the member's card.", fProfileAr: 'Description (Arabic)', fProfileEn: 'Description (English)', fPhone: 'Phone',
+      mGrpBasic: 'Basic details', mGrpBrief: 'Brief', mGrpProfile: 'Profile', mGrpContact: 'Contact (optional)', fJobAr: 'Job title (Arabic)', fJobEn: 'Job title (English)', fJob: 'Job title',
+      briefHint: "Shown on the member's card.", fProfileAr: 'Profile (Arabic)', fProfileEn: 'Profile (English)', fPhone: 'Phone',
       contactWarn: "Shown publicly on the member's page.", badPhone: 'Invalid phone — digits, spaces, + ( ) - only, 6 to 30 characters.', badEmail: 'Invalid email address.', viewPage: 'View page',
       iconSearch: 'Search icons…', iconNone: "No icon (the type's own)", iconSuggested: 'Icon suggested from the link', footerPreview: 'Footer preview', footerPreviewP: 'The published channels as the site footer will show them, with the one you are editing.',
       valPhone: 'Number (international +…)', valWhatsapp: 'WhatsApp number (international +…)', valEmail: 'Email address', valSocial: 'Account name', valAddress: 'Address', valHours: 'Opening hours', urlSocial: 'Account link',

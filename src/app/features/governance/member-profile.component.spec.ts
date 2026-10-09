@@ -44,12 +44,7 @@ describe('MemberProfileComponent (doc 50 §3.3)', () => {
   it('falls back to the brief, then to the empty state', () => {
     expect(render({ member: { ...MEMBER, body: null } }).el.querySelector('.mem-lead')?.textContent).toBe('نبذة');
     TestBed.resetTestingModule();
-    // Doc 52 §2: a member with no bio still gets the page, with one neutral line.
-    const bare = render({ member: { ...MEMBER, body: null, brief: null } }).el;
-    expect(bare.querySelector('.mem-main .mem-nobio')?.textContent).toBe('لم تُضف نبذة بعد.');
-    expect(bare.querySelector('.mem-main app-empty-state')).toBeNull();
-    expect(bare.querySelector('h1')?.textContent).toBe('عبدالرحمن العريفي');
-    expect(bare.querySelector('.mem-aside .mem-contact a[href^="mailto:"]')).not.toBeNull();
+    expect(render({ member: { ...MEMBER, body: null, brief: null } }).el.querySelector('.mem-main app-empty-state')).not.toBeNull();
   });
 
   it('sets SEO with Person JSON-LD; noindex in preview', () => {

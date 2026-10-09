@@ -29,8 +29,6 @@ const ADMIN_SCREENS: {
   path: string[];
   icon: IconName;
   collection?: string;
-  /** Doc 52 §1.6: a document category slug — the count comes from `overview.documentsByCategory`. */
-  docCategory?: string;
 }[] = [
   { key: 'overview', group: null, path: [], icon: 'grid' },
   { key: 'hero', group: 'home', path: ['hero'], icon: 'video' },
@@ -46,19 +44,11 @@ const ADMIN_SCREENS: {
   { key: 'videos', group: 'library', path: ['library', 'videos'], icon: 'video' },
   { key: 'podcasts', group: 'library', path: ['library', 'podcasts'], icon: 'podcast' },
   { key: 'images', group: 'library', path: ['library', 'images'], icon: 'image' },
-  // Doc 52 §1.6: the assembly hub first, then one screen per document
-  // category, each counted from overview.documentsByCategory.
-  { key: 'assembly', group: 'gov', path: ['governance', 'assembly'], icon: 'scale' },
   { key: 'members', group: 'gov', path: ['governance', 'members'], icon: 'users', collection: 'body_members' },
   { key: 'meetings', group: 'gov', path: ['governance', 'meetings'], icon: 'cal', collection: 'meetings' },
-  { key: 'plans', group: 'gov', path: ['governance', 'docs', 'plans'], icon: 'plan', docCategory: 'plans' },
-  { key: 'strategicPlans', group: 'gov', path: ['governance', 'docs', 'strategic-plans'], icon: 'plan', docCategory: 'strategic-plans' },
-  { key: 'financialReports', group: 'gov', path: ['governance', 'docs', 'financial-reports'], icon: 'chart', docCategory: 'financial-reports' },
-  { key: 'reports', group: 'gov', path: ['governance', 'docs', 'reports'], icon: 'doc', docCategory: 'reports' },
-  { key: 'policies', group: 'gov', path: ['governance', 'docs', 'policies'], icon: 'doc', docCategory: 'policies' },
-  { key: 'regulations', group: 'gov', path: ['governance', 'docs', 'regulations'], icon: 'scale', docCategory: 'regulations' },
-  { key: 'committees', group: 'gov', path: ['governance', 'docs', 'committees'], icon: 'users', docCategory: 'committees' },
-  { key: 'govdocs', group: 'gov', path: ['governance', 'docs', 'governance'], icon: 'doc', docCategory: 'governance' },
+  { key: 'plans', group: 'gov', path: ['governance', 'plans'], icon: 'plan' },
+  { key: 'reports', group: 'gov', path: ['governance', 'reports'], icon: 'doc' },
+  { key: 'govdocs', group: 'gov', path: ['governance', 'govdocs'], icon: 'doc' },
   { key: 'licences', group: 'gov', path: ['licences'], icon: 'shield', collection: 'licences' },
   { key: 'gate', group: 'other', path: ['gate'], icon: 'globe', collection: 'languages' },
   { key: 'media', group: 'site', path: ['media'], icon: 'image' },
@@ -94,12 +84,9 @@ const ADMIN_ONLY_KEYS = new Set<keyof UiStrings['admin']['menu']>(['hero', 'gate
 /** `undefined` when `overview` hasn't loaded yet, or the screen has no
  * `collection` mapping — `SideNavEntry.count` is optional and the
  * template already renders nothing for it either way. */
-function countFor(screen: (typeof ADMIN_SCREENS)[number], overview: AdminOverview | null): number | undefined {
-  if (!overview) return undefined;
-  // `documentsByCategory` is optional: an API older than doc 51 PR E sends none.
-  if (screen.docCategory) return overview.documentsByCategory?.[screen.docCategory];
-  if (!screen.collection) return undefined;
-  return overview.collections.find((c) => c.collection === screen.collection)?.total;
+function countFor(collection: string | undefined, overview: AdminOverview | null): number | undefined {
+  if (!collection || !overview) return undefined;
+  return overview.collections.find((c) => c.collection === collection)?.total;
 }
 
 export function buildAdminNav(dict: UiStrings, isAdmin: boolean, overview: AdminOverview | null = null): SideNavEntry[] {
@@ -122,7 +109,7 @@ export function buildAdminNav(dict: UiStrings, isAdmin: boolean, overview: Admin
       groupKey: screen.group ?? undefined,
       groupIcon: groupLabel && screen.group ? GROUP_ICONS[screen.group] : undefined,
       icon: screen.icon,
-      count: countFor(screen, overview),
+      count: countFor(screen.collection, overview),
     });
   }
   return entries;

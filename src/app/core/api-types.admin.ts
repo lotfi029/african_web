@@ -112,10 +112,6 @@ export interface AdminGovernanceBody {
   nameEn: string | null;
   descriptionAr: string | null;
   descriptionEn: string | null;
-  /** Doc 51 §1.2: the hub page's intro (Markdown) and cover. */
-  introAr: string | null;
-  introEn: string | null;
-  coverAssetId: string | null;
   isPublished: boolean;
   sortOrder: number;
   createdAt: string;
@@ -294,13 +290,6 @@ export interface AdminPartner {
   briefEn: string | null;
   logoAssetId: string | null;
   url: string | null;
-  /** Doc 51 §3: the detail page slug (generated on create), its description and placement. */
-  slug: string;
-  bodyAr: string | null;
-  bodyEn: string | null;
-  showOnHome: boolean;
-  showOnPage: boolean;
-  homeSortOrder: number;
   isPublished: boolean;
   sortOrder: number;
   createdAt: string;
@@ -384,11 +373,6 @@ export interface AdminSiteSettings {
   donateNoteAr: string | null;
   donateNoteEn: string | null;
   updatedAt: string;
-  /** Doc 51 §3.1: the landing page's partners section (limit 1–24, style) and the partners page intro (Markdown). */
-  partnersHomeLimit?: number;
-  partnersHomeStyle?: 'logos' | 'cards';
-  partnersPageIntroAr?: string | null;
-  partnersPageIntroEn?: string | null;
 }
 
 export interface AdminSiteLocation {
@@ -638,7 +622,5 @@ export interface AdminOverviewActivity {
 
 export interface AdminOverview {
   collections: AdminOverviewCollectionCount[];
-  /** Doc 51 §1.4: every document (drafts included) per category slug. Optional: absent before API PR E. */
-  documentsByCategory?: Record<string, number>;
   recentActivity: AdminOverviewActivity[];
 }
