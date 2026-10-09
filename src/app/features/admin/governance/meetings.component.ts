@@ -1,7 +1,5 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
-import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, RouterLink } from '@angular/router';
-import { map } from 'rxjs';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { LocaleService } from '../../../core/locale.service';
 import { AdminApiService } from '../../../core/admin-api.service';
 import { ToastService } from '../../../shared/ui/toast/toast.service';
@@ -18,7 +16,7 @@ import { mintPreviewToken } from '../kernel/preview-link';
  * admin_meetingsCreateDto/UpdateDto in the reorder-capable set). */
 @Component({
   selector: 'app-admin-meetings',
-  imports: [RouterLink, CollectionTableComponent, InlineEditorComponent],
+  imports: [CollectionTableComponent, InlineEditorComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="adm-h">
@@ -39,11 +37,7 @@ import { mintPreviewToken } from '../kernel/preview-link';
       (saved)="onSaved()"
       (cancelled)="editing.set(null)"
     />
-    @if (bodyFilter()) {
-      <!-- Doc 52 §1.6: opened from the assembly screen with ?bodyId=. -->
-      <p class="adm-note"><a [routerLink]="[]" [queryParams]="{ bodyId: null }" queryParamsHandling="merge">{{ dict().admin.d52.showAllBodies }}</a></p>
-    }
-    @for (body of shownBodies(); track body.id) {
+    @for (body of bodies(); track body.id) {
       <div class="panel">
         <h3>{{ body.nameAr }} <span class="pill ok">{{ rows()[body.id]?.length ?? 0 }}</span></h3>
         <app-collection-table collection="meetings" [rows]="rows()[body.id] ?? []" [total]="totals()[body.id]" [columns]="columns()" [publishable]="true" [sortable]="false" (edit)="onEdit($event)" (changed)="load(body.id)" />
@@ -59,14 +53,6 @@ export class AdminMeetingsComponent {
 
   readonly dict = this.localeSvc.dict;
   readonly bodies = signal<AdminGovernanceBody[]>([]);
-  private readonly route = inject(ActivatedRoute);
-  /** Doc 52 §1.6: `?bodyId=` shows that body's panel only (the editor still offers every body). */
-  readonly bodyFilter = toSignal(this.route.queryParamMap.pipe(map((q) => q.get('bodyId'))), { initialValue: null });
-  readonly shownBodies = computed(() => {
-    const id = this.bodyFilter();
-    const all = this.bodies();
-    return id && all.some((b) => b.id === id) ? all.filter((b) => b.id === id) : all;
-  });
   readonly rows = signal<Record<string, AdminMeeting[]>>({});
   readonly totals = signal<Record<string, number>>({});
   readonly editing = signal<Record<string, unknown> | null>(null);
@@ -129,7 +115,7 @@ export class AdminMeetingsComponent {
   add(): void {
     this.isNew.set(true);
     this.editing.set({
-      bodyId: this.shownBodies()[0]?.id ?? '',
+      bodyId: this.bodies()[0]?.id ?? '',
       meetingNo: 1,
       titleAr: '',
       titleEn: '',

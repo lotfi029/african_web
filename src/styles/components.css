@@ -26,16 +26,6 @@
 .dd .menu a:hover{background:var(--surface-2);color:var(--accent)}
 .dd .menu a .ico{width:18px;height:18px;color:var(--sand-600);flex:none}
 .dd .menu .grp{font-size:.7rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);padding:10px 12px 4px;font-family:var(--fe)}
-/* Doc 52 §1.2: the governance menu — a hub row with its children indented
-   under it; two columns (bodies | documents) where the desktop nav shows,
-   and a height cap so a short window can still scroll to every link. */
-.dd .menu a.hub{font-weight:600}
-.dd .menu a.child{padding-inline-start:28px;font-size:.92rem;color:var(--text-2)}
-.dd .menu a.child:hover{padding-inline-start:32px}
-.dd .menu.mega{max-height:calc(100vh - 96px);overflow:auto}
-/* Anchored at the trigger's inline end, so the wide menu opens toward the
-   middle of the header row and never past the viewport edge (1000–1100px). */
-@media(min-width:1000px){.dd .menu.mega{display:grid;grid-template-columns:repeat(2,minmax(220px,1fr));column-gap:8px;min-width:520px;inset-inline-start:auto;inset-inline-end:0}}
 .acts{display:flex;align-items:center;gap:8px;margin-inline-start:auto}
 @media(min-width:1000px){.acts{margin-inline-start:14px}}
 .lang{font:inherit;font-family:var(--fe);font-size:.86rem;font-weight:600;background:none;border:1px solid var(--line);color:var(--text);padding:8px 13px;border-radius:var(--r);cursor:pointer;min-height:44px;min-width:44px}
@@ -57,12 +47,9 @@
 .btn.sm.store-btn svg{display:block;width:20px;height:20px;max-width:none}
 .store-btn .lbl{display:none}
 @media(min-width:1280px){.store-btn{width:auto;padding:0 14px}.store-btn .lbl{display:inline}}
-/* Doc 50 §7.4: the nav items plus theme, language and store must fit on one
-   row from the 1000px burger breakpoint up (English is the widest). Doc 52
-   §3.3 adds a seventh item (Partners), so the compact spacing now applies at
-   every desktop width — the header row is capped near 1120px, so a wider
-   window gives it no more room. */
-@media(min-width:1000px){
+/* Doc 50 §7.4: six nav items plus theme, language and store must fit on one
+   row from the 1000px burger breakpoint up (English is the widest). */
+@media(min-width:1000px) and (max-width:1279.98px){
   .hdr .wrap{gap:10px}
   .nav{gap:0}
   .nav>a,.nav>.dd>button{padding-inline:9px}
@@ -94,8 +81,6 @@
 .mnav .inner a{min-height:46px;border-bottom:0;padding-inline:16px 4px;font-size:.98rem;color:var(--text-2);border-radius:var(--r)}
 .mnav .inner a:hover,.mnav .inner a:active{background:var(--surface-2);color:var(--accent)}
 .mnav .sub{font-size:.78rem;color:var(--muted);padding:12px 16px 2px}
-.mnav .inner a.hub{font-weight:600;color:var(--text)}
-.mnav .inner a.child{padding-inline-start:34px;font-size:.94rem}
 .mnav .mnav-thm{margin-top:12px}
 .mnav .mnav-store app-icon{display:block;width:20px;height:20px;color:var(--muted)}
 .mnav .mnav-cta{margin-top:18px;justify-content:center;border:0;border-radius:var(--r);background:var(--teal);color:#fff;font-weight:600}
@@ -270,12 +255,16 @@ html[dir=rtl] .card.link:hover .go-i{transform:scaleX(-1) translateX(4px)}
 .prod .price{font-weight:600;color:var(--accent);font-variant-numeric:tabular-nums}
 
 /* ===== partners ===== */
-/* Doc 52 §3: the partner grid (home "cards" style and /partners); the card,
-   logo strip and partner page styles live with their components. */
-.pgrid{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
-@media(min-width:520px){.pgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(min-width:800px){.pgrid{grid-template-columns:repeat(3,minmax(0,1fr))}}
-@media(min-width:1100px){.pgrid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.parts{box-shadow:var(--sh-1);display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:var(--r2);overflow:hidden}
+@media(min-width:800px){.parts{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.parts div,.parts a{background:var(--surface);padding:26px 24px;display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;transition:background .3s var(--ease)}
+.parts a{text-decoration:none;color:inherit}
+.parts div:hover,.parts a:hover{background:var(--tint)}
+.parts .lg{transition:transform .4s var(--ease)}
+.parts div:hover .lg,.parts a:hover .lg{transform:translateY(-3px)}
+.parts .lg{width:56px;height:56px;background:var(--logo-plate);border-radius:var(--r);display:grid;place-items:center;overflow:hidden}
+.parts .lg svg,.parts .lg img{width:100%;height:100%;object-fit:contain}
+.parts b{font-weight:600;font-size:.95rem}
 
 /* ===== contact ===== */
 .contact{display:grid;grid-template-columns:minmax(0,1fr);gap:32px}
@@ -349,8 +338,6 @@ html[dir=rtl] .sidenav .grp{letter-spacing:0;text-transform:none;font-family:var
 html[dir=rtl] .sidenav a:hover{transform:translateX(-3px)}
 html[dir=ltr] .sidenav a:hover{transform:translateX(3px)}
 .sidenav a.on{background:var(--teal);color:#fff;font-weight:600;box-shadow:var(--sh-1)}
-/* Doc 52 §1.3: a child page indented under its parent (the assembly hub). */
-@media(min-width:900px){.sidenav a.indent{padding-inline-start:30px;font-size:.92rem}} /* below 900px the side nav is a chip row */
 .sidenav a .n{font-family:var(--fm);font-size:.76rem;opacity:.85}
 /* <900px: one swipeable row of chips. Scrollbar hidden, a short fade at
    both edges says "there's more", snap keeps a chip from stopping half
@@ -365,22 +352,6 @@ html[dir=ltr] .sidenav a:hover{transform:translateX(3px)}
 
 /* ===== documents / members / meetings ===== */
 .docs{border-top:1px solid var(--line)}
-/* Doc 52 §1.5: a by_year page's year headings. */
-.doc-year{font-size:1.05rem;margin:28px 0 10px;color:var(--text)}
-.doc-year:first-of-type{margin-top:4px}
-/* Doc 52 §1.4: a governance body's hub page. */
-.hub-cover{border-radius:var(--r2);overflow:hidden;margin-bottom:22px;aspect-ratio:16/7;background:var(--surface-2)}
-.hub-cover app-img,.hub-cover img{display:block;width:100%;height:100%;object-fit:cover}
-.hub-cards{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;margin-bottom:26px}
-@media(min-width:560px){.hub-cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.hub-card{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:72px;padding:18px 20px;border:1px solid var(--line);border-radius:var(--r2);background:var(--surface);box-shadow:var(--sh-1);color:var(--text);text-decoration:none;transition:border-color .25s var(--ease),transform .25s var(--ease)}
-.hub-card:hover{border-color:var(--accent-line);transform:translateY(-2px)}
-.hub-card b{font-size:1.05rem}
-.hub-card .n{font-size:.9rem;color:var(--muted);white-space:nowrap}
-.hub-intro{margin-bottom:30px}
-.hub-sec{margin-top:34px}
-.hub-sec-h{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px 16px;margin-bottom:14px}
-.hub-sec-h a{display:inline-flex;align-items:center;min-height:40px;color:var(--accent);text-decoration:none;font-weight:600}
 .gov-docs-note{margin-bottom:14px}
 .doc{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;gap:16px;align-items:center;padding:16px 4px;border-bottom:1px solid var(--line);text-decoration:none;color:inherit}
 .doc{border-radius:var(--r);transition:background .28s var(--ease)}
@@ -429,8 +400,6 @@ app-doc-thumb{display:contents}
    not just more metadata text. */
 .meet .mins{display:inline-flex;align-items:center;gap:5px;color:var(--accent)}
 .meet .mins svg{width:13px;height:13px}
-/* Doc 52 §1.4: the shared row's host is a block (in CSS, not a host style attribute — the CSP has no 'unsafe-inline'). */
-app-meeting-row{display:block}
 
 /* FR-V-08: the licence number, below the side nav — same data
    footer.component.ts already shows, added here per FR-V-08. */
@@ -824,6 +793,7 @@ footer p{font-size:.94rem;max-width:38ch}
 .person b,.person span,
 .mcard .sub,
 .stats .l,.stats .s,
+.parts b,
 .att .in,
 .vals span,
 .cbox dd,
@@ -878,10 +848,6 @@ a.ncard:hover h3{color:var(--accent)}
 .mem-av app-img,.mem-av img,.mem-av svg{display:block;width:100%;height:100%;object-fit:cover}
 .mem-av.ini{background:var(--teal);color:#fff;font-size:1.7rem;font-weight:700;line-height:1}
 .mem h3{margin:0;font-size:1.05rem;line-height:1.55;color:var(--heading);overflow-wrap:anywhere}
-/* Doc 52 §2: the photo and name link to the profile as well (tap target ≥40px). */
-.mem-av-link{display:block;border-radius:50%;text-decoration:none}
-.mem-name-link{display:flex;align-items:center;min-height:40px;color:inherit;text-decoration:none}
-.mem-name-link:hover{color:var(--accent)}
 .mem-role{margin:0;color:var(--accent);font-weight:600;font-size:.95rem;line-height:1.5;overflow-wrap:anywhere}
 .mem-term{margin:0;color:var(--muted);font-size:.85rem}
 .mem-brief{margin:4px 0 0;color:var(--text-2);font-size:.93rem;line-height:1.75;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
@@ -897,7 +863,6 @@ html[dir=rtl] .mem-more:hover .arr{transform:scaleX(-1) translateX(3px)}
 .mem-aside{display:grid;gap:14px;padding:22px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r2)}
 .mem-aside .mem-av{width:160px;height:160px;margin:0 auto 4px}
 .mem-aside .mem-av.ini{font-size:3.4rem}
-.mem-nobio{color:var(--muted);font-size:.98rem}
 .mem-aside dl{margin:0;display:grid;gap:10px}
 .mem-aside dt{font-size:.82rem;color:var(--muted)}
 .mem-aside dd{margin:0;font-weight:600;overflow-wrap:anywhere}

@@ -1,7 +1,8 @@
 import type { Language } from './api-types.public';
 
-// Fixed route shapes — not fetched from the API. Four library types and the
-// governance pages (GOVERNANCE_NAV below).
+// Fixed route shapes — not fetched from the API. Four library types, eight
+// governance pages in three families (matches 06-pages.js's PAGES.governance
+// dispatch and PAGES.library dispatch).
 export const LIBRARY_TYPES = ['audios', 'videos', 'podcasts', 'images'] as const;
 export type LibrarySlug = (typeof LIBRARY_TYPES)[number];
 
@@ -16,83 +17,36 @@ export const LIBRARY_TYPE_BY_SLUG: Record<LibrarySlug, 'audio' | 'video' | 'podc
   images: 'image',
 };
 
-/**
- * Doc 52 §1.1: every governance page's route segment (after
- * `/:lang/governance/`). `general-assembly` is the assembly's hub page;
- * licensing is its own page (doc 46 F1), routed before `governance/:sub`.
- */
+export type GovGroup = 'members' | 'meetings' | 'docs';
 export type GovSlug =
-  | 'general-assembly'
   | 'assembly-members'
-  | 'assembly-meetings'
   | 'board-members'
+  | 'assembly-meetings'
   | 'board-meetings'
   | 'plans'
-  | 'strategic-plans'
-  | 'financial-reports'
   | 'reports'
   | 'policies'
-  | 'regulations'
-  | 'committees'
   | 'governance'
+  // Doc 46 F1: its own page (features/governance/licensing), routed before
+  // `governance/:sub`, so it never reaches the governance page's data loading.
   | 'licensing';
 
-/** A page in the governance menu; `children` are shown indented under it. */
-export interface GovNavNode {
+export interface GovNavEntry {
   slug: GovSlug;
-  children?: GovSlug[];
+  group: GovGroup;
 }
 
-export interface GovNavGroup {
-  key: 'bodies' | 'docs';
-  nodes: GovNavNode[];
-}
-
-/**
- * Doc 52 §1.1: the one source the header dropdown, the phone panel, the
- * footer and the governance side nav all render, so they can't drift
- * apart. Bodies first (the assembly hub with its two pages), then the
- * document pages in the register's own order (doc 51 §1.1).
- */
-export const GOVERNANCE_NAV: readonly GovNavGroup[] = [
-  {
-    key: 'bodies',
-    nodes: [{ slug: 'general-assembly', children: ['assembly-members', 'assembly-meetings'] }, { slug: 'board-members' }, { slug: 'board-meetings' }],
-  },
-  {
-    key: 'docs',
-    nodes: [
-      { slug: 'plans' },
-      { slug: 'strategic-plans' },
-      { slug: 'financial-reports' },
-      { slug: 'reports' },
-      { slug: 'policies' },
-      { slug: 'regulations' },
-      { slug: 'committees' },
-      // Doc 51 D1: the old حوكمة category stays, last.
-      { slug: 'governance' },
-      { slug: 'licensing' },
-    ],
-  },
+export const GOVERNANCE_PAGES: GovNavEntry[] = [
+  { slug: 'assembly-members', group: 'members' },
+  { slug: 'board-members', group: 'members' },
+  { slug: 'assembly-meetings', group: 'meetings' },
+  { slug: 'board-meetings', group: 'meetings' },
+  { slug: 'plans', group: 'docs' },
+  { slug: 'reports', group: 'docs' },
+  { slug: 'policies', group: 'docs' },
+  { slug: 'governance', group: 'docs' },
+  { slug: 'licensing', group: 'docs' },
 ];
-
-/** One governance page in menu order, with whether it sits under a parent. */
-export interface GovNavItem {
-  slug: GovSlug;
-  group: GovNavGroup['key'];
-  /** True for a child (indented under its parent). */
-  sub: boolean;
-}
-
-/** GOVERNANCE_NAV flattened in display order: parent, then its children. */
-export function governanceItems(): GovNavItem[] {
-  return GOVERNANCE_NAV.flatMap((group) =>
-    group.nodes.flatMap((node) => [
-      { slug: node.slug, group: group.key, sub: false },
-      ...(node.children ?? []).map((slug) => ({ slug, group: group.key, sub: true })),
-    ]),
-  );
-}
 
 export const MEMBER_BODY_SLUGS: Record<string, 'assembly' | 'board'> = {
   'assembly-members': 'assembly',
@@ -102,25 +56,7 @@ export const MEETING_BODY_SLUGS: Record<string, 'assembly' | 'board'> = {
   'assembly-meetings': 'assembly',
   'board-meetings': 'board',
 };
-/** Doc 51 §1.1: the eight document pages — any of these loads /governance/documents/:slug. */
-export const DOCUMENT_CATEGORY_SLUGS = new Set<string>([
-  'plans',
-  'strategic-plans',
-  'financial-reports',
-  'reports',
-  'policies',
-  'regulations',
-  'committees',
-  'governance',
-]);
-/** Doc 52 §1.4: the hub page a child page sits under (assembly members/meetings → general-assembly), else null. */
-export function hubOf(slug: GovSlug): GovSlug | null {
-  for (const group of GOVERNANCE_NAV) for (const node of group.nodes) if (node.children?.includes(slug)) return node.slug;
-  return null;
-}
-
-/** Doc 52 §1.1: a hub page → the governance body (API slug) it shows. */
-export const BODY_HUB_SLUGS: Record<string, 'assembly' | 'board'> = { 'general-assembly': 'assembly' };
+export const DOCUMENT_CATEGORY_SLUGS = new Set(['plans', 'reports', 'policies', 'governance']);
 
 /**
  * Where a language chip (home strip, gate page, a Beneficiaries post's
@@ -142,10 +78,10 @@ export function targetFor(lang: Pick<Language, 'libraryCounts'>): LibrarySlug | 
  * Doc 50 §7.1: the main navigation, in order. The desktop nav and the
  * phone panel both render this one array, so the two can't drift apart.
  * The two dropdowns are placeholders here; their menus stay in the header
- * (LIBRARY_TYPES and GOVERNANCE_NAV above). Adding a top-level entry
+ * (LIBRARY_TYPES and GOVERNANCE_PAGES above). Adding a top-level entry
  * (News, later) is one line here plus its `nav.*` label.
  */
-export type MainNavKey = 'home' | 'about' | 'library' | 'governance' | 'beneficiaries' | 'partners' | 'contact';
+export type MainNavKey = 'home' | 'about' | 'library' | 'governance' | 'beneficiaries' | 'contact';
 
 export type MainNavEntry =
   | {
@@ -167,8 +103,6 @@ export const MAIN_NAV: readonly MainNavEntry[] = [
   // The existing Beneficiaries page (posts and attachments), not the
   // language gateway — that keeps its own `nav.gate` CTA in the phone panel.
   { key: 'beneficiaries', kind: 'link', path: ['beneficiaries'], active: 'prefix' },
-  // Doc 52 §3.3 (D6): partners get a top-level entry, after Beneficiaries.
-  { key: 'partners', kind: 'link', path: ['partners'], active: 'prefix' },
   // Doc 46 F2: a real page rather than the home page's #contact anchor.
   { key: 'contact', kind: 'link', path: ['contact'], active: 'prefix' },
 ];

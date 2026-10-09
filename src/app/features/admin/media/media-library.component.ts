@@ -24,7 +24,7 @@ type AssetUsage = AdminMediaUsage;
  * Library items and documents are resolved per row: the first by the item's
  * type, the second to the governance documents screen. */
 const OWNER_ROUTES: Record<string, string[]> = {
-  documents: ['/admin', 'governance', 'docs'],
+  documents: ['/admin', 'governance', 'govdocs'],
   meetings: ['/admin', 'governance', 'meetings'],
   meeting_attachments: ['/admin', 'governance', 'meetings'],
   posts: ['/admin', 'news'],

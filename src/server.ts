@@ -11,7 +11,6 @@ import { randomBytes } from 'node:crypto';
 import { join } from 'node:path';
 import { isMainThread } from 'node:worker_threads';
 import { environment } from './environments/environment';
-import { MEMBER_PAGE_OF } from './app/core/member';
 import { LEGACY_REDIRECTS, UNCONFIRMED_LEGACY_KEYS } from './redirect-map';
 
 const browserDistFolder = join(import.meta.dirname, '../browser');
@@ -477,23 +476,15 @@ const STATIC_ROUTES = [
   'library/videos',
   'library/podcasts',
   'library/images',
-  // Doc 52 §1.4: the assembly hub; §1.5: the eight document pages.
-  'governance/general-assembly',
   'governance/assembly-members',
   'governance/board-members',
   'governance/assembly-meetings',
   'governance/board-meetings',
   'governance/plans',
-  'governance/strategic-plans',
-  'governance/financial-reports',
   'governance/reports',
   'governance/policies',
-  'governance/regulations',
-  'governance/committees',
   'governance/governance',
   'beneficiaries',
-  // Doc 52 §3.1.
-  'partners',
   // Doc 46 F1–F3.
   'governance/licensing',
   'contact',
@@ -525,57 +516,24 @@ function sitemapEntry(route: string, lastmod: string): string[] {
   });
 }
 
-// docs/42 §5.4 / doc 52 §2: the sitemap's per-page URLs, each with its own
-// `updatedAt` as <lastmod>. Every fetch is bounded like resolveFromApi
-// (1.5s) and run in parallel; any failure (API down, slow, malformed) falls
-// back to the static list alone — a sitemap missing a few pages beats one
-// that errors.
-const SITEMAP_SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
-
-/** GET /api/v1<path> as an array of objects, or [] on any failure. */
-async function sitemapRows(path: string): Promise<Record<string, unknown>[]> {
+// docs/42 §5.4: one URL per published Beneficiaries post, with its own
+// `updatedAt` as <lastmod> — the first real per-page revision date this
+// sitemap has. Bounded like resolveFromApi (1.5s), and any failure (API
+// down, slow, malformed) falls back to the static list alone: a sitemap
+// missing a few pages beats one that errors.
+async function beneficiarySlugs(): Promise<{ slug: string; updatedAt: string }[]> {
   try {
-    const res = await fetch(`${API_ORIGIN}/api/v1${path}`, { signal: AbortSignal.timeout(1500) });
+    const res = await fetch(`${API_ORIGIN}/api/v1/beneficiaries/slugs`, { signal: AbortSignal.timeout(1500) });
     if (!res.ok) return [];
     const rows = (await res.json()) as unknown;
-    return Array.isArray(rows) ? rows.filter((r): r is Record<string, unknown> => !!r && typeof r === 'object') : [];
+    if (!Array.isArray(rows)) return [];
+    return rows.filter(
+      (r): r is { slug: string; updatedAt: string } =>
+        !!r && typeof r.slug === 'string' && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(r.slug) && typeof r.updatedAt === 'string',
+    );
   } catch {
     return [];
   }
-}
-
-/** A W3C datetime for <lastmod>, or null — an unparseable value is dropped, never written raw into the XML. */
-function lastmodOf(value: unknown): string | null {
-  if (typeof value !== 'string') return null;
-  const time = Date.parse(value);
-  return Number.isNaN(time) ? null : new Date(time).toISOString();
-}
-
-async function beneficiarySlugs(): Promise<{ slug: string; updatedAt: string }[]> {
-  return (await sitemapRows('/beneficiaries/slugs')).flatMap((r) => {
-    const updatedAt = lastmodOf(r['updatedAt']);
-    return typeof r['slug'] === 'string' && SITEMAP_SLUG_RE.test(r['slug']) && updatedAt ? [{ slug: r['slug'], updatedAt }] : [];
-  });
-}
-
-// Doc 52 §3.1: one URL per published partner (its page is reachable whatever
-// its placement flags). Same bounds and fallback as beneficiarySlugs.
-async function partnerSlugs(): Promise<{ slug: string; updatedAt: string }[]> {
-  return (await sitemapRows('/partners/slugs')).flatMap((r) => {
-    const updatedAt = lastmodOf(r['updatedAt']);
-    return typeof r['slug'] === 'string' && SITEMAP_SLUG_RE.test(r['slug']) && updatedAt ? [{ slug: r['slug'], updatedAt }] : [];
-  });
-}
-
-// Doc 52 §2: every published member's profile page, under its body's
-// members page (MEMBER_PAGE_OF, shared with the app).
-async function memberPages(): Promise<{ path: string; updatedAt: string }[]> {
-  return (await sitemapRows('/governance/member-ids')).flatMap((r) => {
-    const updatedAt = lastmodOf(r['updatedAt']);
-    const body = r['bodySlug'];
-    const ok = typeof r['id'] === 'string' && /^[1-9]\d{0,19}$/.test(r['id']) && typeof body === 'string' && Object.hasOwn(MEMBER_PAGE_OF, body) && updatedAt;
-    return ok ? [{ path: `governance/${MEMBER_PAGE_OF[body as keyof typeof MEMBER_PAGE_OF]}/${r['id']}`, updatedAt: updatedAt! }] : [];
-  });
 }
 
 app.get('/sitemap.xml', async (_req, res) => {
@@ -585,10 +543,7 @@ app.get('/sitemap.xml', async (_req, res) => {
   // to index off a box nobody has confirmed the domain for yet.
   if (SITE_STAGING) return res.status(404).end();
   const entries = STATIC_ROUTES.flatMap((route) => sitemapEntry(route, DEPLOY_TIME));
-  const [beneficiaries, partners, members] = await Promise.all([beneficiarySlugs(), partnerSlugs(), memberPages()]);
-  for (const row of beneficiaries) entries.push(...sitemapEntry(`beneficiaries/${row.slug}`, row.updatedAt));
-  for (const row of partners) entries.push(...sitemapEntry(`partners/${row.slug}`, row.updatedAt));
-  for (const row of members) entries.push(...sitemapEntry(row.path, row.updatedAt));
+  for (const row of await beneficiarySlugs()) entries.push(...sitemapEntry(`beneficiaries/${row.slug}`, row.updatedAt));
   const body = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${entries.join('\n')}\n</urlset>`;
   return res.type('application/xml').send(body);
 });
