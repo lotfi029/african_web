@@ -123,14 +123,46 @@ export interface Product {
   sortOrder: number;
 }
 
+/** Doc 51 §3.4: a partner card — on /home and GET /partners. */
 export interface Partner {
   id: string;
+  /** The detail page: /:lang/partners/:slug. */
+  slug: string;
   name: string;
   brief: string | null;
   logoAsset: MediaAsset | null;
+  /** The partner's own site (http/https). */
   url: string | null;
-  sortOrder: number;
+  /** Whether the detail page has a description to show. */
+  hasBody: boolean;
+  /**
+   * Kept by API G for one release; lists arrive already ordered.
+   * @deprecated
+   */
+  sortOrder?: number;
 }
+
+/** Doc 51 §3.4: a neighbour on the partners page. */
+export interface PartnerRef {
+  slug: string;
+  name: string;
+}
+
+/** Doc 51 §3.4: GET /partners/:slug. */
+export interface PartnerDetail extends Partner {
+  /** Sanitised HTML rendered from Markdown; null when empty. */
+  body: string | null;
+  prev: PartnerRef | null;
+  next: PartnerRef | null;
+}
+
+/** Doc 51 §3.4: GET /partners?page&limit — the page intro (site settings, sanitised HTML) plus one page of cards. */
+export interface PartnersPage extends Paginated<Partner> {
+  intro: string | null;
+}
+
+/** Doc 51 §3.5: how /home draws its partners section. */
+export type PartnersHomeStyle = 'logos' | 'cards';
 
 export type ChannelType = 'phone' | 'whatsapp' | 'email' | 'address' | 'hours' | 'social';
 export interface Channel {
@@ -195,6 +227,31 @@ export interface GovernanceBody {
   description: string | null;
 }
 
+/** Doc 51 §1.3: GET /governance/bodies/:slug — a body's hub page. */
+export interface GovernanceBodyDetail extends GovernanceBody {
+  /** Sanitised HTML rendered from Markdown; null when empty. */
+  intro: string | null;
+  coverAsset: MediaAsset | null;
+}
+
+export interface BodyHubResponse {
+  body: GovernanceBodyDetail;
+  /** Published members and meetings of this body. */
+  counts: { members: number; meetings: number };
+  /** The first 8 published members by sort order. */
+  members: BodyMember[];
+  /** The latest 3 published meetings. */
+  meetings: MeetingListItem[];
+}
+
+/** Doc 51 §1.3: GET /governance/categories — every published docs page with its count. */
+export interface GovDocCategoryItem {
+  slug: string;
+  name: string;
+  layout: DocCategoryLayout;
+  count: number;
+}
+
 export interface BodyMember {
   id: string;
   bodyId: string;
@@ -210,8 +267,12 @@ export interface BodyMember {
   /** Public because the admin entered them on the member's record. */
   phone: string | null;
   email: string | null;
-  /** True when there is a brief or a body: the card then links to the profile page. */
-  hasProfile: boolean;
+  /**
+   * Doc 51 §2: always true now — every member has a profile page. Optional
+   * because the API drops it in a later release; nothing reads it any more.
+   * @deprecated
+   */
+  hasProfile?: boolean;
 }
 
 /** `GET /governance/members/:id` (doc 49 §3.3) — the card plus the rendered body and its governance body. */
@@ -350,7 +411,8 @@ export interface NewsDetail extends NewsItem {
 // absent from the map rather than present at 0 (verified live: all four
 // happen to be present today, but nothing guarantees a fifth won't be
 // added without a corresponding document yet).
-export type GovDocCategorySlug = 'plans' | 'reports' | 'policies' | 'governance';
+/** Doc 51 §1.1: the eight document pages (migration 014). */
+export type GovDocCategorySlug = 'plans' | 'strategic-plans' | 'financial-reports' | 'reports' | 'policies' | 'regulations' | 'committees' | 'governance';
 
 export interface HomeGovernanceSummary {
   documents: { total: number; byCategory: Partial<Record<GovDocCategorySlug, number>> };
@@ -369,6 +431,8 @@ export interface HomePayload {
   news: NewsItem[];
   products: Product[];
   partners: Partner[];
+  /** Doc 51 §3.5: `total` = partners on the partners page (drives \"view all\"); `style` = logos or cards. Optional: absent before API PR G. */
+  partnersMeta?: { total: number; style: PartnersHomeStyle };
   channels: Channel[];
   languages: Language[];
   library: {
