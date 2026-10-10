@@ -13,8 +13,10 @@
   --nav-fg: var(--text-2);
   --nav-fg-2: var(--muted);
   --nav-hover: var(--line-2);
-  --nav-active-bg: var(--accent-bg);
-  --nav-active-fg: var(--accent);
+  /* AFRICA-FIX-9 (owner's option B): the current page is a solid teal pill.
+     --teal is the same in both themes; white on it is 8.9:1. */
+  --nav-active-bg: var(--teal);
+  --nav-active-fg: var(--on-accent);
   --nav-rail: var(--line);
 
   /* Undo the public `.sidenav` (sticky, align-self:start shrink-wraps the
@@ -54,10 +56,10 @@
   font: inherit;
   font-size: 0.88rem;
   background: var(--surface-2);
-  border: 1px solid var(--line);
-  border-radius: var(--r);
+  border: 1px solid transparent;
+  border-radius: 12px;
   color: var(--text);
-  min-height: 40px;
+  min-height: 42px;
   padding-block: 8px;
   padding-inline: 36px 40px;
 }
@@ -149,13 +151,13 @@
   box-sizing: border-box;
   margin: 0;
   border: 0;
-  border-radius: var(--r);
+  border-radius: 12px;
   text-align: start;
   text-decoration: none;
   white-space: normal;
   font: inherit;
   cursor: pointer;
-  transition: background 0.18s var(--ease), color 0.18s var(--ease);
+  transition: background 0.18s var(--ease), color 0.18s var(--ease), box-shadow 0.18s var(--ease);
 }
 .sidenav-adm .sidenav-grp-btn:focus-visible,
 .sidenav-adm .nv-link:focus-visible {
@@ -163,27 +165,31 @@
   outline-offset: -2px;
 }
 
-/* Group headings: small muted text — still the buttons that open/close. */
+/* Group headings: rows like any link (icon, label, chevron); an open one
+ * turns bold. Still the buttons that open/close. */
 .sidenav-adm .sidenav-grp-btn {
-  min-height: 40px;
+  min-height: 46px;
+  gap: 14px;
   padding: 0 12px;
   background: none;
-  color: var(--nav-fg-2);
-  font-size: 0.8rem;
-  font-weight: 600;
-}
-.sidenav-adm .sidenav-grp-btn:hover {
-  color: var(--heading);
+  color: var(--text);
+  font-size: 0.95rem;
+  font-weight: 500;
 }
 .sidenav-adm .sidenav-grp-btn:hover {
   background: var(--nav-hover);
+  color: var(--heading);
+}
+.sidenav-adm .sidenav-grp-btn[aria-expanded='true'] {
+  color: var(--heading);
+  font-weight: 700;
 }
 .sidenav-adm .gico {
   display: block;
-  width: 16px;
-  height: 16px;
+  width: 22px;
+  height: 22px;
   flex: none;
-  color: var(--nav-fg-2);
+  color: var(--heading);
 }
 .sidenav-adm .gl,
 .sidenav-adm .nl {
@@ -223,30 +229,25 @@
   display: flex;
   flex-direction: column;
   gap: 2px;
-  margin-inline-start: 19px;
+  /* Sub-pages sit under the heading's label, no rail line (option B). */
+  margin-inline-start: 36px;
   padding: 2px 0 6px;
-}
-.sidenav-adm .nv-items-in .nv-link {
-  position: relative;
-  border-start-start-radius: 0;
-  border-end-start-radius: 0;
-}
-.sidenav-adm .nv-items-in .nv-link::before {
-  content: '';
-  position: absolute;
-  inset-block: 0;
-  inset-inline-start: 0;
-  width: 2px;
-  background: var(--nav-rail);
 }
 
 .sidenav-adm .nv-link {
-  min-height: 40px;
+  min-height: 46px;
+  gap: 14px;
   padding: 0 12px;
   background: none;
-  color: var(--nav-fg);
-  font-size: 0.9rem;
+  color: var(--text);
+  font-size: 0.95rem;
+  font-weight: 500;
   justify-content: flex-start;
+}
+.sidenav-adm .nv-items-in .nv-link {
+  min-height: 42px;
+  padding: 0 14px;
+  color: var(--nav-fg);
 }
 @media (max-width: 999.98px), (pointer: coarse) {
   .sidenav-adm .nv-link {
@@ -261,10 +262,14 @@
 }
 .sidenav-adm .nv-link .ico {
   display: block;
-  width: 20px;
-  height: 20px;
+  width: 22px;
+  height: 22px;
   flex: none;
-  color: var(--nav-fg-2);
+  color: var(--heading);
+}
+/* Sub-pages show their label only; the heading's icon names the group. */
+.sidenav-adm .nv-items-in .nv-link .ico {
+  display: none;
 }
 /* Counts: a pill at the inline-end. */
 .sidenav-adm .nv-link .n {
@@ -285,24 +290,26 @@
   opacity: 1;
 }
 
-/* Active: tinted row, accent text, and a 3px accent bar in place of the hairline. */
-.sidenav-adm .nv-link.on {
-  position: relative;
+/* Active (option B): a solid teal pill with white text. */
+.sidenav-adm .nv-link.on,
+.sidenav-adm .nv-link.on:hover,
+.sidenav-adm .nv-items-in .nv-link.on {
   background: var(--nav-active-bg);
   color: var(--nav-active-fg);
   font-weight: 600;
-  box-shadow: none;
+  box-shadow: 0 8px 18px -10px rgba(27, 46, 46, 0.75);
 }
 .sidenav-adm .nv-link.on .ico {
   color: var(--nav-active-fg);
 }
-.sidenav-adm .nv-link.on::before {
-  content: '';
-  position: absolute;
-  inset-block: 0;
-  inset-inline-start: 0;
-  width: 3px;
-  background: var(--nav-active-fg);
+.sidenav-adm .nv-link.on .n {
+  background: rgba(255, 255, 255, 0.16);
+  border-color: transparent;
+  color: var(--nav-active-fg);
+}
+.sidenav-adm .nv-link.on mark {
+  color: inherit;
+  text-decoration: underline;
 }
 
 /* ---- search results ---- */
@@ -376,7 +383,8 @@
     padding: 0;
     border-radius: var(--r);
   }
-  .sidenav-adm .nv-items-in .nv-link:not(.on)::before {
-    display: none;
+  /* In the rail every item shows its icon, sub-pages included. */
+  .sidenav-adm .nv-items-in .nv-link .ico {
+    display: block;
   }
 }

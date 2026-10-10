@@ -110,17 +110,20 @@ describe('AdminShellComponent sidebar v2', () => {
     expect(el.querySelector('#adm-side app-theme-toggle')).toBeNull();
   });
 
-  // AFRICA-FIX-8: the sidebar holds navigation only; the account lives in the bar's menu.
-  it('has no account block in the sidebar', async () => {
+  // AFRICA-FIX-9: the account is the card at the top of the sidebar; the bar has none.
+  it('puts the account card first in the sidebar, and none in the bar', async () => {
     const { el } = await render();
-    expect(el.querySelector('.adm-side-foot')).toBeNull();
-    expect(el.querySelector('#adm-side .adm-logout')).toBeNull();
-    expect(el.querySelector('#adm-side a[href="/admin/account/password"]')).toBeNull();
+    expect(el.querySelector('.adm-bar .adm-user')).toBeNull();
+    const card = el.querySelector('#adm-side .adm-side-head button.adm-user')!;
+    expect(card).not.toBeNull();
+    expect(card.querySelector('.who-t b')?.textContent?.trim()).toBe('Admin');
+    expect(card.querySelector('.who-t span')?.textContent?.trim()).toBeTruthy();
+    expect(el.querySelector('#adm-side .adm-side-foot .adm-side-collapse')).not.toBeNull();
   });
 
-  it('the avatar opens a menu with the user, my account and sign out', async () => {
+  it('the account card opens a menu with my account and sign out', async () => {
     const { fixture, el } = await render();
-    const trigger = el.querySelector<HTMLButtonElement>('.adm-bar button.adm-user')!;
+    const trigger = el.querySelector<HTMLButtonElement>('#adm-side button.adm-user')!;
     expect(trigger.getAttribute('aria-expanded')).toBe('false');
     expect(el.querySelector('.adm-acct')).toBeNull();
 
@@ -129,7 +132,6 @@ describe('AdminShellComponent sidebar v2', () => {
     expect(trigger.getAttribute('aria-expanded')).toBe('true');
     const menu = el.querySelector('.adm-acct')!;
     expect(menu.getAttribute('role')).toBe('menu');
-    expect(menu.querySelector('.adm-acct-who b')?.textContent?.trim()).toBe('Admin');
     const items = [...menu.querySelectorAll('[role="menuitem"]')];
     expect(items.length).toBe(2);
     expect(items[0].getAttribute('href')).toBe('/admin/account/password');

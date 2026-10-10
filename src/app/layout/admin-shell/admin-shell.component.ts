@@ -87,47 +87,6 @@ const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), selec
         <span class="adm-bar-title">{{ currentLabel() }}</span>
         <div class="adm-bar-end">
           <app-theme-toggle />
-          <!-- AFRICA-FIX-8: the account menu (your account, sign out, and for
-               admins the running API version). It replaced the sidebar's
-               footer block, so the sidebar holds navigation only. -->
-          <div class="adm-acct-wrap" [class.open]="acctOpen()">
-            <button
-              #acctBtn
-              type="button"
-              class="adm-user"
-              aria-haspopup="menu"
-              aria-controls="adm-acct"
-              [attr.aria-expanded]="acctOpen()"
-              [attr.aria-label]="dict().admin.myAccount + ': ' + (auth.user()?.name ?? '')"
-              (click)="toggleAcct($event)"
-              (keydown)="onAcctTriggerKeydown($event)"
-            >
-              <span class="av" aria-hidden="true">{{ initial() }}</span>
-              <span class="nm">{{ auth.user()?.name }}</span>
-              <i class="car" aria-hidden="true"></i>
-            </button>
-            @if (acctOpen()) {
-              <div #acctMenu id="adm-acct" class="adm-acct" role="menu" [attr.aria-label]="dict().admin.myAccount" (keydown)="onAcctMenuKeydown($event)">
-                <div class="adm-acct-who">
-                  <span class="av" aria-hidden="true">{{ initial() }}</span>
-                  <div class="who-t">
-                    <b>{{ auth.user()?.name }}</b>
-                    <span>{{ auth.user()?.role === 'admin' ? dict().admin.roleAdmin : dict().admin.roleEditor }}</span>
-                  </div>
-                </div>
-                <a role="menuitem" class="adm-acct-item" routerLink="/admin/account/password" (click)="closeAcct()">
-                  <app-icon class="ico" name="user" /><span>{{ dict().admin.myAccount }}</span>
-                </a>
-                <button role="menuitem" type="button" class="adm-acct-item adm-logout" (click)="logout()" [disabled]="loggingOut()">
-                  <app-icon class="ico" name="logout" /><span>{{ dict().admin.logout }}</span>
-                </button>
-                @if (auth.isAdmin() && apiVersion(); as v) {
-                  <!-- AFRICA-FIX H5: the running API and its database's migration, admins only. -->
-                  <p class="adm-version" dir="ltr" [attr.title]="dict().admin.apiVersion">API {{ v.commit }} · {{ v.lastMigration ?? '—' }}</p>
-                }
-              </div>
-            }
-          </div>
         </div>
       </div>
       <!-- .rail: the ≥1280px collapse choice, applied only after hydration
@@ -148,7 +107,59 @@ const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), selec
           (wheel)="tip.set(null)"
         >
           <div class="adm-side-head">
-            <span class="adm-side-brand"><app-icon class="ico" name="grid" /><b>{{ dict().admin.title }}</b></span>
+            <!-- AFRICA-FIX-9: the account, as the card at the top of the
+                 sidebar (it was the avatar in the top bar). Same menu: your
+                 account, sign out, and for admins the running API version. -->
+            <div class="adm-acct-wrap" [class.open]="acctOpen()">
+              <button
+                #acctBtn
+                type="button"
+                class="adm-user"
+                aria-haspopup="menu"
+                aria-controls="adm-acct"
+                [attr.aria-expanded]="acctOpen()"
+                [attr.aria-label]="dict().admin.myAccount + ': ' + (auth.user()?.name ?? '')"
+                (click)="toggleAcct($event)"
+                (keydown)="onAcctTriggerKeydown($event)"
+              >
+                <span class="av" aria-hidden="true">{{ initial() }}</span>
+                <span class="who-t">
+                  <b>{{ auth.user()?.name }}</b>
+                  <span>{{ auth.user()?.role === 'admin' ? dict().admin.roleAdmin : dict().admin.roleEditor }}</span>
+                </span>
+                <i class="car" aria-hidden="true"></i>
+              </button>
+              @if (acctOpen()) {
+                <div
+                  #acctMenu
+                  id="adm-acct"
+                  class="adm-acct"
+                  role="menu"
+                  [attr.aria-label]="dict().admin.myAccount"
+                  [style.top.px]="acctPos()?.top"
+                  [style.left.px]="acctPos()?.left"
+                  [style.right.px]="acctPos()?.right"
+                  [style.width.px]="acctPos()?.width"
+                  (keydown)="onAcctMenuKeydown($event)"
+                >
+                  <a role="menuitem" class="adm-acct-item" routerLink="/admin/account/password" (click)="closeAcct()">
+                    <app-icon class="ico" name="user" /><span>{{ dict().admin.myAccount }}</span>
+                  </a>
+                  <button role="menuitem" type="button" class="adm-acct-item adm-logout" (click)="logout()" [disabled]="loggingOut()">
+                    <app-icon class="ico" name="logout" /><span>{{ dict().admin.logout }}</span>
+                  </button>
+                  @if (auth.isAdmin() && apiVersion(); as v) {
+                    <!-- AFRICA-FIX H5: the running API and its database's migration, admins only. -->
+                    <p class="adm-version" dir="ltr" [attr.title]="dict().admin.apiVersion">API {{ v.commit }} · {{ v.lastMigration ?? '—' }}</p>
+                  }
+                </div>
+              }
+            </div>
+            <button #closeBtn type="button" class="adm-side-x" (click)="closeNav()" [attr.aria-label]="dict().close">&times;</button>
+          </div>
+          <app-side-nav [entries]="navEntries()" [ariaLabel]="dict().admin.title" [collapsible]="true" [filterable]="true" storageKey="adm-nav" />
+          <!-- AFRICA-FIX-9: collapse / expand as the last row, like the reference design. -->
+          <div class="adm-side-foot">
             <button
               type="button"
               class="adm-side-tog adm-side-collapse"
@@ -158,7 +169,7 @@ const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), selec
               aria-controls="adm-side"
               (click)="toggleRail()"
             >
-              <app-icon class="ico" name="chevron" />
+              <app-icon class="ico" name="panel" /><span class="lbl">{{ rail() ? dict().admin.sideExpand : dict().admin.sideCollapse }}</span>
             </button>
             <button
               #expandBtn
@@ -169,11 +180,9 @@ const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), selec
               aria-controls="adm-side"
               (click)="toggleNav(expandBtn)"
             >
-              <app-icon class="ico" name="chevron" />
+              <app-icon class="ico" name="panel" /><span class="lbl">{{ dict().admin.sideExpand }}</span>
             </button>
-            <button #closeBtn type="button" class="adm-side-x" (click)="closeNav()" [attr.aria-label]="dict().close">&times;</button>
           </div>
-          <app-side-nav [entries]="navEntries()" [ariaLabel]="dict().admin.title" [collapsible]="true" [filterable]="true" storageKey="adm-nav" />
         </aside>
         <!-- The rail's labels (hover / keyboard focus). Outside the aside, so
              the nav list's own overflow can't clip it; aria-hidden because
@@ -245,6 +254,7 @@ export class AdminShellComponent {
   readonly loggingOut = signal(false);
   /** AFRICA-FIX-8: the account menu under the avatar in the bar. */
   readonly acctOpen = signal(false);
+  readonly acctPos = signal<{ top: number; width: number; left: number | null; right: number | null } | null>(null);
   private readonly acctBtn = viewChild<ElementRef<HTMLButtonElement>>('acctBtn');
   private readonly acctMenu = viewChild<ElementRef<HTMLElement>>('acctMenu');
   readonly initial = () => (this.auth.user()?.name ?? '?').trim().charAt(0).toUpperCase();
@@ -400,6 +410,26 @@ export class AdminShellComponent {
 
   // ---- AFRICA-FIX-8: the account menu ----
 
+  /**
+   * The menu is `position: fixed`, placed from the card's rectangle: under
+   * the card in the full sidebar, beside it in the 72px rail (the sidebar
+   * clips its overflow, so an absolutely placed menu would be cut off there).
+   */
+  private placeAcct(): void {
+    const btn = this.acctBtn()?.nativeElement;
+    if (!btn) return;
+    const r = btn.getBoundingClientRect();
+    const vw = this.document.documentElement.clientWidth;
+    const rtl = this.document.documentElement.dir === 'rtl';
+    const inRail = r.width < RAIL_MAX;
+    const width = Math.min(Math.max(r.width, 240), vw - 24);
+    if (inRail) {
+      this.acctPos.set({ top: r.top, width, left: rtl ? null : r.right + 8, right: rtl ? vw - r.left + 8 : null });
+    } else {
+      this.acctPos.set({ top: r.bottom + 6, width, left: rtl ? null : r.left, right: rtl ? vw - r.right : null });
+    }
+  }
+
   toggleAcct(event: Event): void {
     // Not stopPropagation: the document listener below ignores clicks inside the wrapper.
     event.preventDefault();
@@ -411,6 +441,12 @@ export class AdminShellComponent {
     if (!this.acctOpen()) return;
     this.acctOpen.set(false);
     if (restoreFocus) this.acctBtn()?.nativeElement.focus();
+  }
+
+  /** The menu is placed from the card's position; a resize would leave it adrift. */
+  @HostListener('window:resize')
+  onResize(): void {
+    this.closeAcct();
   }
 
   /** A click anywhere outside the menu and its button closes it. */
@@ -447,6 +483,7 @@ export class AdminShellComponent {
   }
 
   private openAcct(focusItem: boolean, index = 0): void {
+    this.placeAcct();
     this.acctOpen.set(true);
     if (!focusItem) return;
     afterNextRender(

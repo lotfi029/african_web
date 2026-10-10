@@ -98,39 +98,10 @@
   gap: 8px;
   flex: none;
 }
-.adm-user {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 44px;
-  min-width: 44px;
-  max-width: 220px;
-  box-sizing: border-box;
-  padding: 0 6px;
-  border-radius: var(--r);
-  color: var(--heading);
-  font-weight: 600;
-  font-size: 0.9rem;
-  text-decoration: none;
-}
-.adm-user:hover {
-  background: var(--line-2);
-}
-.adm-user .nm {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
 @media (max-width: 599.98px) {
   .adm-bar {
     padding-inline: 12px;
     gap: 8px;
-  }
-  .adm-user .nm {
-    display: none;
-  }
-  .adm-user {
-    justify-content: center;
   }
 }
 @media (min-width: 1000px) {
@@ -291,37 +262,16 @@
   }
 }
 
-/* ---- head: title + collapse / expand / close ---- */
+/* ---- head: the account card (+ the drawer's close button) ---- */
 .adm-side-head {
   display: flex;
   align-items: center;
   gap: 8px;
-  min-height: 44px;
-  padding: 0 2px 10px;
-  margin-bottom: 10px;
-  border-bottom: 1px solid var(--line);
+  padding: 0 0 12px;
 }
-.adm-side-brand {
+.adm-side-head .adm-acct-wrap {
   flex: 1;
   min-width: 0;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding-inline-start: 10px;
-  color: var(--heading);
-  font-size: 0.95rem;
-}
-.adm-side-brand .ico {
-  display: block;
-  width: 20px;
-  height: 20px;
-  flex: none;
-  color: var(--accent);
-}
-.adm-side-brand b {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 .adm-side-tog,
 .adm-side-x {
@@ -358,71 +308,128 @@
     height: 44px;
   }
 }
-.adm-side-tog .ico {
+/* ---- foot: collapse (≥1280) / expand (the 1000–1279 rail), as a row ---- */
+.adm-side-foot {
+  flex: none;
+  padding: 10px 0 12px;
+  border-top: 1px solid var(--line-2);
+}
+.adm-side-foot .adm-side-tog {
+  width: 100%;
+  height: auto;
+  min-height: 44px;
+  gap: 12px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--r);
+  color: var(--muted);
+  font-size: 0.92rem;
+  text-align: start;
+}
+.adm-side-foot .adm-side-tog:hover {
+  background: var(--line-2);
+  color: var(--heading);
+}
+.adm-side-foot .adm-side-tog .ico {
   display: block;
-  width: 18px;
-  height: 18px;
+  width: 22px;
+  height: 22px;
+  flex: none;
 }
-/* The chevron points to inline-start to collapse, to inline-end to expand
- * (its path points right). */
-.adm-side-tog .ico,
-html[dir='rtl'] .adm-side-tog.is-rail .ico {
-  transform: scaleX(-1);
-}
-.adm-side-tog.is-rail .ico,
-html[dir='rtl'] .adm-side-tog .ico {
-  transform: none;
+.adm-side-foot .adm-side-tog .lbl {
+  flex: 1;
 }
 @media (min-width: 1280px) {
   .adm-side-collapse {
-    display: grid;
+    display: flex;
   }
 }
 @media (min-width: 1000px) and (max-width: 1279.98px) {
   .adm-side:not(.open) .adm-side-expand {
-    display: grid;
+    display: flex;
+  }
+}
+/* Nothing to collapse in the drawer: no foot there. */
+@media (max-width: 999.98px) {
+  .adm-side-foot {
+    display: none;
   }
 }
 .adm-side.open .adm-side-x {
   display: grid;
 }
 
-/* ---- AFRICA-FIX-8: the account menu (avatar in the bar) ---- */
+/* ---- AFRICA-FIX-9: the account card at the top of the sidebar ---- */
 .adm-acct-wrap {
   position: relative;
 }
-.adm-user {
-  border: 0;
-  background: none;
-  font-family: inherit;
+.adm-side .adm-user {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  max-width: none;
+  min-height: 64px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r2);
+  background: var(--surface-2);
+  color: var(--heading);
+  font: inherit;
+  text-align: start;
   cursor: pointer;
+  transition: border-color 0.18s var(--ease);
+}
+.adm-side .adm-user:hover,
+.adm-acct-wrap.open .adm-user {
+  border-color: var(--accent-line);
+}
+.adm-side .adm-user .av {
+  width: 44px;
+  height: 44px;
+  font-size: 1.05rem;
+}
+.adm-side .adm-user .who-t {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  line-height: 1.35;
+}
+.adm-side .adm-user .who-t b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--heading);
+  font-size: 0.98rem;
+}
+.adm-side .adm-user .who-t span {
+  color: var(--muted);
+  font-size: 0.82rem;
+  font-weight: 400;
 }
 .adm-user .car {
-  width: 7px;
-  height: 7px;
-  border-inline-end: 1.8px solid currentColor;
-  border-bottom: 1.8px solid currentColor;
+  width: 8px;
+  height: 8px;
+  flex: none;
+  margin-inline: 4px;
+  /* Physical on purpose: right+bottom rotated 45° is a down chevron in either direction. */
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  opacity: 0.6;
   transform: translateY(-2px) rotate(45deg);
   transition: transform 0.18s var(--ease);
-  flex: none;
-  opacity: 0.7;
 }
 .adm-acct-wrap.open .adm-user .car {
   transform: translateY(2px) rotate(225deg);
 }
-/* inline-end is the left edge in RTL, so the same two borders need the mirror turn. */
-html[dir='rtl'] .adm-user .car {
-  transform: translateY(-2px) rotate(-45deg);
-}
-html[dir='rtl'] .adm-acct-wrap.open .adm-user .car {
-  transform: translateY(2px) rotate(-225deg);
-}
 .adm-acct {
-  position: absolute;
-  top: calc(100% + 6px);
-  inset-inline-end: 0;
-  z-index: 60;
-  min-width: 240px;
+  /* Placed by the shell from the card's rectangle (placeAcct): under the
+     card, or beside the 72px rail, never clipped by the sidebar. */
+  position: fixed;
+  z-index: 130;
+  min-width: 220px;
   max-width: min(320px, calc(100vw - 24px));
   padding: 8px;
   border: 1px solid var(--line);
@@ -520,12 +527,24 @@ html[dir='rtl'] .adm-acct-wrap.open .adm-user .car {
 
 /* ---- the rail (72px): icons only ---- */
 @container adm-side (max-width: 120px) {
-  .adm-side-brand {
-    display: none;
-  }
   .adm-side-head {
     justify-content: center;
-    padding-inline: 0;
+  }
+  .adm-side .adm-user {
+    justify-content: center;
+    min-height: 0;
+    padding: 4px;
+    border-color: transparent;
+    background: none;
+  }
+  .adm-side .adm-user .who-t,
+  .adm-side .adm-user .car,
+  .adm-side-foot .adm-side-tog .lbl {
+    display: none;
+  }
+  .adm-side-foot .adm-side-tog {
+    justify-content: center;
+    padding: 0;
   }
 }
 /* Its labels: the shell positions this beside the hovered/focused control. */
