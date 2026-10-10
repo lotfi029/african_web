@@ -374,6 +374,8 @@ export interface AdminSiteSettings {
   introSourceUrl: string | null;
   introSourceType: string | null;
   introEmbedUrl: string | null;
+  /** 016: the hero video's thumbnail (a media asset id), or null. */
+  introCoverAssetId?: string | null;
   gateTitleAr: string | null;
   gateTitleEn: string | null;
   gateLedeAr: string | null;

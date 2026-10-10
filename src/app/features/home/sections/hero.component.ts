@@ -4,12 +4,13 @@ import { DomSanitizer } from '@angular/platform-browser';
 import { LocaleService } from '../../../core/locale.service';
 import { DialogComponent } from '../../../shared/ui/dialog/dialog.component';
 import { IconComponent } from '../../../shared/ui/icon/icon.component';
+import { ImgComponent } from '../../../shared/ui/img/img.component';
 import type { HomeGovernanceSummary, SiteSettings } from '../../../core/api-types.public';
 import { safeEmbedUrl } from '../../../core/embed-url';
 
 @Component({
   selector: 'app-home-hero',
-  imports: [RouterLink, DialogComponent, IconComponent],
+  imports: [RouterLink, DialogComponent, IconComponent, ImgComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="hero">
@@ -42,7 +43,12 @@ import { safeEmbedUrl } from '../../../core/embed-url';
         </div>
         @if (settings().introEmbedUrl) {
           <div class="vid hin hin-3">
-            <button class="frame" type="button" (click)="videoOpen.set(true)" [attr.aria-label]="settings().videoTitle">
+            <button class="frame" [class.has-cover]="!!settings().introCoverAsset" type="button" (click)="videoOpen.set(true)" [attr.aria-label]="settings().videoTitle">
+              <!-- AFRICA-FIX-8: the video's thumbnail under the play button
+                   (decorative here: the button's label names the video). -->
+              @if (settings().introCoverAsset; as cover) {
+                <app-img class="cover" [publicId]="cover.publicId" alt="" sizes="(min-width: 980px) 45vw, 100vw" [priority]="true" />
+              }
               <span class="play"><span><app-icon name="play" /></span></span>
             </button>
             <div class="cap">

@@ -15,6 +15,7 @@ import type { AdminLibraryItem, AdminMediaAsset, AdminMediaIntegrity, AdminMedia
 import { AdminAuthService } from '../../../core/admin-auth.service';
 import { DialogComponent } from '../../../shared/ui/dialog/dialog.component';
 import { ImgComponent } from '../../../shared/ui/img/img.component';
+import { IconComponent } from '../../../shared/ui/icon/icon.component';
 import { AssetLookupService } from '../kernel/asset-lookup.service';
 import { PdfPreviewService } from '../kernel/pdf-preview.service';
 import { oversizeMessage, uploadErrorMessage, wasAlreadyInLibrary } from '../kernel/media-upload-feedback';
@@ -36,6 +37,8 @@ const OWNER_ROUTES: Record<string, string[]> = {
   beneficiary_posts: ['/admin', 'beneficiaries'],
   beneficiary_post_attachments: ['/admin', 'beneficiaries'],
   licences: ['/admin', 'licences'],
+  // 016: the hero video's thumbnail.
+  site_settings: ['/admin', 'hero'],
 };
 
 /**
@@ -46,7 +49,7 @@ const OWNER_ROUTES: Record<string, string[]> = {
  */
 @Component({
   selector: 'app-admin-media-library',
-  imports: [FormsModule, DialogComponent, ImgComponent],
+  imports: [FormsModule, DialogComponent, ImgComponent, IconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './media-library.component.css',
   template: `
@@ -111,18 +114,27 @@ const OWNER_ROUTES: Record<string, string[]> = {
     <div class="panel">
       <div class="mgrid">
         @for (asset of shownAssets(); track asset.id) {
-          <div class="masset is-static" [class.is-missing]="missingById().has(asset.id)" [class.is-new]="highlightId() === asset.id" [attr.data-asset-id]="asset.id" [title]="asset.originalName">
-            <span class="kb">{{ asset.kind === 'image' ? dict().admin.kindImage : dict().admin.kindPdf }}</span>
-            @if (missingById().has(asset.id)) {
-              <span class="missing">{{ m().fileMissing }}</span>
-            } @else if (asset.kind === 'image' && !asset.altAr?.trim()) {
-              <span class="noalt">{{ dict().admin.altMissing }}</span>
+          <div class="masset is-static ml-card" [class.is-missing]="missingById().has(asset.id)" [class.is-new]="highlightId() === asset.id" [attr.data-asset-id]="asset.id">
+            <!-- The whole preview opens the file: the lightbox for an image, a new tab for a PDF. -->
+            @if (asset.kind === 'image') {
+              <button type="button" class="pv" [attr.aria-label]="dict().admin.view + ': ' + asset.originalName" (click)="viewTarget.set(asset)">
+                <app-img [publicId]="asset.publicId" [alt]="asset.altAr" kind="generic" />
+              </button>
+            } @else {
+              <a class="pv pv-pdf" [href]="fileUrl(asset.publicId)" target="_blank" rel="noopener" [attr.aria-label]="dict().admin.view + ': ' + asset.originalName">
+                @if (asset.previewReady) {
+                  <app-img [publicId]="asset.publicId" [alt]="asset.altAr" kind="pdf" [version]="pdfPreview.versionFor(asset.id)" />
+                } @else {
+                  <span class="pv-ph">PDF</span>
+                }
+              </a>
             }
-            <span class="pv" [class.pv-pdf]="asset.kind === 'pdf'">
-              @if (asset.kind === 'image' || asset.previewReady) {
-                <app-img [publicId]="asset.publicId" [alt]="asset.altAr" [kind]="asset.kind === 'pdf' ? 'pdf' : 'generic'" [version]="pdfPreview.versionFor(asset.id)" />
-              } @else {
-                <span>PDF</span>
+            <span class="ml-badges">
+              <span class="kb">{{ asset.kind === 'image' ? dict().admin.kindImage : dict().admin.kindPdf }}</span>
+              @if (missingById().has(asset.id)) {
+                <span class="missing">{{ m().fileMissing }}</span>
+              } @else if (asset.kind === 'image' && !asset.altAr?.trim()) {
+                <span class="noalt">{{ dict().admin.altMissing }}</span>
               }
             </span>
             @if (missingById().get(asset.id); as missing) {
@@ -133,20 +145,16 @@ const OWNER_ROUTES: Record<string, string[]> = {
                 }
               </span>
             }
-            <span class="mt">
-              <span><bdi dir="ltr">{{ formatBytes(asset.sizeBytes) }}</bdi></span>
-              <span class="row g4 mt-6">
-                @if (asset.kind === 'image') {
-                  <button type="button" class="btn btn-quiet xs" (click)="viewTarget.set(asset)">{{ dict().admin.view }}</button>
-                } @else {
-                  <a class="btn btn-quiet xs" [href]="fileUrl(asset.publicId)" target="_blank" rel="noopener">{{ dict().admin.view }}</a>
-                }
-                @if (asset.kind === 'image') {
-                  <button type="button" class="btn btn-quiet xs" (click)="openAlt(asset)">{{ dict().admin.edit }}</button>
-                }
-                <button type="button" class="btn btn-danger xs" (click)="askDelete(asset)">{{ dict().admin.del }}</button>
-              </span>
-            </span>
+            <div class="ml-info">
+              <b class="ml-name" [title]="asset.originalName"><bdi>{{ asset.originalName }}</bdi></b>
+              <span class="ml-meta"><bdi dir="ltr">{{ formatBytes(asset.sizeBytes) }}@if (asset.widthPx && asset.heightPx) { · {{ asset.widthPx }}×{{ asset.heightPx }}}</bdi></span>
+            </div>
+            <div class="ml-actions">
+              @if (asset.kind === 'image') {
+                <button type="button" class="btn btn-quiet xs ml-act" (click)="openAlt(asset)"><app-icon name="edit" />{{ dict().admin.edit }}</button>
+              }
+              <button type="button" class="btn btn-quiet xs ml-act ml-del" (click)="askDelete(asset)"><app-icon name="trash" />{{ dict().admin.del }}</button>
+            </div>
           </div>
         }
       </div>

@@ -16,6 +16,9 @@ import { RouterLink } from '@angular/router';
 import { MdFieldComponent } from '../kernel/md-field.component';
 import { LocationCardComponent, type LocationChange } from './location-card.component';
 import type { FieldDef } from '../kernel/collection-config';
+import { AssetPickerComponent } from '../kernel/asset-picker.component';
+import { AssetLookupService } from '../kernel/asset-lookup.service';
+import { ImgComponent } from '../../../shared/ui/img/img.component';
 
 type Section = 'hero' | 'gate' | 'general';
 
@@ -39,7 +42,7 @@ type Section = 'hero' | 'gate' | 'general';
  */
 @Component({
   selector: 'app-admin-settings-form',
-  imports: [FormsModule, SaveBarComponent, RouterLink, MdFieldComponent, LocationCardComponent],
+  imports: [FormsModule, SaveBarComponent, RouterLink, MdFieldComponent, LocationCardComponent, AssetPickerComponent, ImgComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   // Doc 46 F4: the "edit in Licences" link is a real tap target.
   styles: `
@@ -72,6 +75,24 @@ type Section = 'hero' | 'gate' | 'general';
                 <span class="hint managed-hint" [id]="'s_' + field.name + '_m'">{{ dict().admin.f46.managed }} · <a routerLink="/admin/licences">{{ dict().admin.f46.managedLink }}</a></span>
               } @else if (field.kind === 'textarea') {
                 <textarea [id]="'s_' + field.name" [attr.dir]="field.dir ?? null" [ngModel]="draft()[field.name]" (ngModelChange)="set(field.name, $event)" [name]="field.name"></textarea>
+              } @else if (field.kind === 'asset') {
+                <!-- AFRICA-FIX-8: the hero video's thumbnail (filled from YouTube on save; replaceable). -->
+                <div class="row g12 center">
+                  <div class="thumb-box">
+                    @if (assetFor(field.name); as asset) {
+                      <app-img [publicId]="asset.publicId" [alt]="asset.altAr" />
+                    }
+                  </div>
+                  <div class="row g6 wrap">
+                    <button [id]="'s_' + field.name" type="button" class="btn btn-quiet xs" (click)="pickingField.set(field.name)">{{ draft()[field.name] ? dict().admin.replace : dict().admin.pick }}</button>
+                    @if (draft()[field.name]) {
+                      <button type="button" class="btn btn-danger xs" (click)="set(field.name, null)">{{ dict().admin.remove }}</button>
+                    }
+                    @if (field.name === 'introCoverAssetId' && draft()['introSourceType'] === 'youtube') {
+                      <button type="button" class="btn btn-quiet xs" [disabled]="refreshing()" (click)="refreshCover()">{{ dict().admin.fetchYoutubeThumb }}</button>
+                    }
+                  </div>
+                </div>
               } @else if (field.kind === 'readonly') {
                 <input type="text" [value]="draft()[field.name] ?? '—'" disabled dir="ltr" />
               } @else {
@@ -110,6 +131,7 @@ type Section = 'hero' | 'gate' | 'general';
           }
         </form>
       </div>
+      <app-asset-picker [open]="pickingField() !== null" kindFilter="image" (close)="pickingField.set(null)" (picked)="onPicked($event)" />
     }
   `,
 })
@@ -119,6 +141,7 @@ export class AdminSettingsFormComponent {
   private readonly api = inject(AdminApiService);
   private readonly toast = inject(ToastService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly lookup = inject(AssetLookupService);
 
   readonly dict = this.localeSvc.dict;
   readonly section = toSignal(this.route.data.pipe(map((d) => d['section'] as Section)), { initialValue: 'general' as Section });
@@ -136,6 +159,44 @@ export class AdminSettingsFormComponent {
   /** What the location card starts from (the loaded value, not the draft). */
   readonly loadedLocation = signal<AdminSiteLocation | null>(null);
   private readonly locationValid = signal(true);
+
+  /** The `kind:'asset'` field the picker dialog is open for, or null. */
+  readonly pickingField = signal<string | null>(null);
+  readonly refreshing = signal(false);
+
+  assetFor(name: string) {
+    return this.lookup.byId(this.draft()[name] as string | null | undefined);
+  }
+
+  onPicked(assetId: string | null): void {
+    const field = this.pickingField();
+    if (field) this.set(field, assetId);
+    this.pickingField.set(null);
+  }
+
+  /** Re-downloads the thumbnail of the SAVED YouTube link; only that one field changes. */
+  refreshCover(): void {
+    if (this.refreshing()) return;
+    this.refreshing.set(true);
+    this.api
+      .raw<AdminSiteSettings>('post', '/settings/intro-cover/refresh')
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (res) => {
+          this.refreshing.set(false);
+          const id = res.introCoverAssetId ?? null;
+          this.set('introCoverAssetId', id);
+          const snap = this.snapshot();
+          if (snap !== null) this.snapshot.set(stableStringify({ ...JSON.parse(snap), introCoverAssetId: id }));
+          this.lookup.refresh();
+          this.toast.show(this.dict().admin.saved);
+        },
+        error: (err: ApiError) => {
+          this.refreshing.set(false);
+          this.toast.show(err.uiMessage ?? messageFor(err.code, this.localeSvc.locale()), true);
+        },
+      });
+  }
 
   managed(name: string): boolean {
     return this.hasPrimaryLicence() && AdminSettingsFormComponent.MANAGED.has(name);
@@ -180,6 +241,7 @@ export class AdminSettingsFormComponent {
         { name: 'videoTitleEn', label: a.fTitleEn, kind: 'text', dir: 'ltr' },
         { name: 'introSourceUrl', label: a.fSourceUrl, kind: 'text', dir: 'ltr', hint: a.fEmbedNote, full: true },
         { name: 'introSourceType', label: a.fKind, kind: 'readonly' },
+        { name: 'introCoverAssetId', label: a.fVideoCover, kind: 'asset', assetKind: 'image', hint: a.fVideoCoverHint, full: true },
       ];
     }
     if (this.section() === 'gate') {
@@ -223,6 +285,7 @@ export class AdminSettingsFormComponent {
         this.fieldErrors.set(new Set());
         this.loaded.set(true);
       });
+    if (this.section() === 'hero') this.lookup.ensureLoaded();
   }
 
   set(name: string, value: unknown): void {
@@ -265,6 +328,8 @@ export class AdminSettingsFormComponent {
           this.draft.set({ ...res });
           this.snapshot.set(stableStringify(res));
           this.loadedLocation.set(res.location ?? null);
+          // A new YouTube link may have brought a new thumbnail asset.
+          if (this.section() === 'hero') this.lookup.refresh();
           this.toast.show(this.dict().admin.saved);
         },
         error: (err: ApiError) => {
