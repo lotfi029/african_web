@@ -37,6 +37,15 @@ export class AssetLookupService {
     });
   }
 
+  /**
+   * Puts an asset just returned by the API at the top of the cache at once,
+   * so a new upload shows without waiting for (or depending on) the
+   * `refresh()` that follows it.
+   */
+  upsert(asset: AdminMediaAsset): void {
+    this._assets.update((list) => [asset, ...list.filter((a) => a.id !== asset.id)]);
+  }
+
   byId(id: string | null | undefined): AdminMediaAsset | undefined {
     if (!id) return undefined;
     return this._assets().find((a) => a.id === id);
