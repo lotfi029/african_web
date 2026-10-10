@@ -17,6 +17,7 @@ import { DialogComponent } from '../../../shared/ui/dialog/dialog.component';
 import { ImgComponent } from '../../../shared/ui/img/img.component';
 import { AssetLookupService } from '../kernel/asset-lookup.service';
 import { PdfPreviewService } from '../kernel/pdf-preview.service';
+import { oversizeMessage, uploadErrorMessage, wasAlreadyInLibrary } from '../kernel/media-upload-feedback';
 
 type AssetUsage = AdminMediaUsage;
 
@@ -110,7 +111,7 @@ const OWNER_ROUTES: Record<string, string[]> = {
     <div class="panel">
       <div class="mgrid">
         @for (asset of shownAssets(); track asset.id) {
-          <div class="masset is-static" [class.is-missing]="missingById().has(asset.id)" [title]="asset.originalName">
+          <div class="masset is-static" [class.is-missing]="missingById().has(asset.id)" [class.is-new]="highlightId() === asset.id" [attr.data-asset-id]="asset.id" [title]="asset.originalName">
             <span class="kb">{{ asset.kind === 'image' ? dict().admin.kindImage : dict().admin.kindPdf }}</span>
             @if (missingById().has(asset.id)) {
               <span class="missing">{{ m().fileMissing }}</span>
@@ -232,6 +233,9 @@ export class AdminMediaLibraryComponent {
   readonly missingPreviewCount = computed(() => this.lookup.assets().filter((a) => a.kind === 'pdf' && !a.previewReady && !this.missingById().has(a.id)).length);
   readonly dragOver = signal(false);
   readonly uploading = signal(false);
+  /** The card the last upload landed on — new, or the one it duplicated. */
+  readonly highlightId = signal<string | null>(null);
+  private highlightTimer: ReturnType<typeof setTimeout> | undefined;
   /** 0-100, or null while nothing is uploading. */
   readonly progress = signal<number | null>(null);
 
@@ -397,7 +401,10 @@ export class AdminMediaLibraryComponent {
   }
 
   onFileInput(event: Event): void {
-    const file = (event.target as HTMLInputElement).files?.[0];
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    // Cleared so choosing the same file again still fires `change`.
+    input.value = '';
     if (file) this.upload(file);
   }
 
@@ -407,6 +414,12 @@ export class AdminMediaLibraryComponent {
       this.toast.show(this.dict().admin.svgReject, true);
       return;
     }
+    const tooBig = oversizeMessage(file, this.dict().admin);
+    if (tooBig) {
+      this.toast.show(tooBig, true);
+      return;
+    }
+    const knownIds = this.lookup.assets().map((a) => a.id);
     this.uploading.set(true);
     this.progress.set(0);
     this.api
@@ -420,8 +433,11 @@ export class AdminMediaLibraryComponent {
             this.uploading.set(false);
             this.progress.set(null);
             const asset = event.body as AdminMediaAsset;
+            const existed = wasAlreadyInLibrary(asset.id, knownIds, event.status);
+            this.lookup.upsert(asset);
             this.lookup.refresh();
-            this.toast.show(this.dict().admin.saved);
+            this.toast.show(existed ? this.m().alreadyInLibrary : this.m().uploaded);
+            this.showCard(asset.id);
             // Doc 46 C3: a PDF gets its first-page preview right away.
             this.pdfPreview.afterUpload(asset, file);
             // Re-uploading the bytes of a missing file restores it in place.
@@ -432,9 +448,18 @@ export class AdminMediaLibraryComponent {
         error: (err: ApiError) => {
           this.uploading.set(false);
           this.progress.set(null);
-          this.toast.show(err.uiMessage ?? messageFor(err.code, this.localeSvc.locale()), true);
+          this.toast.show(uploadErrorMessage(err, this.dict().admin, messageFor(err.code, this.localeSvc.locale())), true);
         },
       });
+  }
+
+  /** Scrolls the card into view and outlines it for a few seconds. */
+  private showCard(id: string): void {
+    this.missingOnly.set(false);
+    this.highlightId.set(id);
+    clearTimeout(this.highlightTimer);
+    this.highlightTimer = setTimeout(() => this.highlightId.set(null), 6000);
+    setTimeout(() => document.querySelector(`[data-asset-id="${CSS.escape(id)}"]`)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }));
   }
 
   openAlt(asset: AdminMediaAsset): void {
