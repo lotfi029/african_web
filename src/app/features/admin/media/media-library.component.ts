@@ -37,6 +37,8 @@ const OWNER_ROUTES: Record<string, string[]> = {
   beneficiary_posts: ['/admin', 'beneficiaries'],
   beneficiary_post_attachments: ['/admin', 'beneficiaries'],
   licences: ['/admin', 'licences'],
+  // 016: the hero video's thumbnail.
+  site_settings: ['/admin', 'hero'],
 };
 
 /**
