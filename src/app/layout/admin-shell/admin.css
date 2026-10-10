@@ -162,6 +162,12 @@
 .thumb-box{width:92px;height:62px;border-radius:var(--r);overflow:hidden;background:var(--surface-2);border:1px solid var(--line);flex:none}
 .file-badge{display:grid;place-items:center;height:100%;font-size:.7rem}
 .img-preview{max-width:260px;margin-bottom:16px;border-radius:var(--r);overflow:hidden}
+/* A portrait photo at 260px wide is ~350px tall, which pushed the alt dialog's
+   Save/Cancel below the fold (inside a scroll area with no visible scrollbar)
+   while the dialog made the rest of the page inert: the page looked frozen. */
+.img-preview img{display:block;width:auto;max-width:100%;max-height:min(28vh,220px);object-fit:contain}
+/* The dialog's actions stay in view at the bottom of its scrolling body. */
+.dlg-actions{position:sticky;bottom:-22px;margin:18px -22px -22px;padding:12px 22px;background:var(--surface);border-top:1px solid var(--line);z-index:1}
 .lightbox-img{max-width:100%;border-radius:var(--r2);overflow:hidden;text-align:center}
 .ul-indent{padding-inline-start:1.2em}
 
