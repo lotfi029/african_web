@@ -64,31 +64,6 @@ const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), selec
   styleUrls: ['./admin.css', './admin-shell.component.css'],
   template: `
     <div class="adm-page">
-      <app-header [attr.inert]="navOpen() ? '' : null" />
-      <!--
-        Sticky at every width (doc 50 §8): the menu button (<1000px only),
-        the name of the screen you're on, then the one theme toggle on the
-        admin and the signed-in user. The public header above scrolls away;
-        its own burger and theme toggle are hidden inside .adm-page, so
-        there is exactly one of each here.
-      -->
-      <div class="adm-bar" [attr.inert]="navOpen() ? '' : null">
-        <button
-          #menuBtn
-          type="button"
-          class="adm-bar-btn"
-          [attr.aria-expanded]="navOpen()"
-          aria-controls="adm-side"
-          (click)="toggleNav(menuBtn)"
-        >
-          <span class="bars" aria-hidden="true"><i></i><i></i><i></i></span>
-          {{ dict().nav.menu }}
-        </button>
-        <span class="adm-bar-title">{{ currentLabel() }}</span>
-        <div class="adm-bar-end">
-          <app-theme-toggle />
-        </div>
-      </div>
       <!-- .rail: the ≥1280px collapse choice, applied only after hydration
            (SSR always renders the expanded sidebar). 1000–1279px is a rail
            by CSS alone (admin-shell.component.css). -->
@@ -158,31 +133,6 @@ const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), selec
             <button #closeBtn type="button" class="adm-side-x" (click)="closeNav()" [attr.aria-label]="dict().close">&times;</button>
           </div>
           <app-side-nav [entries]="navEntries()" [ariaLabel]="dict().admin.title" [collapsible]="true" [filterable]="true" storageKey="adm-nav" />
-          <!-- AFRICA-FIX-9: collapse / expand as the last row, like the reference design. -->
-          <div class="adm-side-foot">
-            <button
-              type="button"
-              class="adm-side-tog adm-side-collapse"
-              [class.is-rail]="rail()"
-              [attr.aria-label]="rail() ? dict().admin.sideExpand : dict().admin.sideCollapse"
-              [attr.aria-expanded]="!rail()"
-              aria-controls="adm-side"
-              (click)="toggleRail()"
-            >
-              <app-icon class="ico" name="panel" /><span class="lbl">{{ rail() ? dict().admin.sideExpand : dict().admin.sideCollapse }}</span>
-            </button>
-            <button
-              #expandBtn
-              type="button"
-              class="adm-side-tog adm-side-expand is-rail"
-              [attr.aria-label]="dict().admin.sideExpand"
-              [attr.aria-expanded]="navOpen()"
-              aria-controls="adm-side"
-              (click)="toggleNav(expandBtn)"
-            >
-              <app-icon class="ico" name="panel" /><span class="lbl">{{ dict().admin.sideExpand }}</span>
-            </button>
-          </div>
         </aside>
         <!-- The rail's labels (hover / keyboard focus). Outside the aside, so
              the nav list's own overflow can't clip it; aria-hidden because
@@ -190,9 +140,42 @@ const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), selec
         @if (tip(); as t) {
           <div class="adm-tip" aria-hidden="true" [style.top.px]="t.top" [style.left.px]="t.left" [style.right.px]="t.right">{{ t.text }}</div>
         }
-        <main class="adm-main" [attr.inert]="navOpen() ? '' : null">
-          <router-outlet />
-        </main>
+        <!-- AFRICA-FIX-11: the sidebar runs the full height of the page; the
+             site header, the bar and the screen share the column beside it. -->
+        <div class="adm-col">
+          <app-header [attr.inert]="navOpen() ? '' : null" />
+          <!--
+            Sticky at every width (doc 50 §8): the menu button (<1000px only),
+            the name of the screen you're on, then the one theme toggle on the
+            admin and the signed-in user. The public header above scrolls away;
+            its own burger and theme toggle are hidden inside .adm-page, so
+            there is exactly one of each here.
+          -->
+          <div class="adm-bar" [attr.inert]="navOpen() ? '' : null">
+            <!-- AFRICA-FIX-11: the one sidebar toggle, at every width — ≥1280px it
+                 shrinks the sidebar to icons and back (remembered); 1000–1279px it
+                 opens the full sidebar over the icon rail; <1000px the drawer. -->
+            <button
+              #menuBtn
+              type="button"
+              class="adm-bar-btn"
+              [attr.aria-expanded]="wide() ? !rail() : navOpen()"
+              [attr.aria-label]="wide() ? (rail() ? dict().admin.sideExpand : dict().admin.sideCollapse) : dict().nav.menu"
+              aria-controls="adm-side"
+              (click)="onMenuBtn(menuBtn)"
+            >
+              <span class="bars" aria-hidden="true"><i></i><i></i><i></i></span>
+              <span class="lbl">{{ dict().nav.menu }}</span>
+            </button>
+            <span class="adm-bar-title">{{ currentLabel() }}</span>
+            <div class="adm-bar-end">
+              <app-theme-toggle />
+            </div>
+          </div>
+          <main class="adm-main" [attr.inert]="navOpen() ? '' : null">
+            <router-outlet />
+          </main>
+        </div>
       </div>
     </div>
   `,
@@ -294,7 +277,11 @@ export class AdminShellComponent {
       }
       const wide = this.document.defaultView?.matchMedia?.('(min-width: 1280px)');
       if (wide) {
-        const onChange = (e: MediaQueryListEvent) => e.matches && this.navOpen() && this.navOpen.set(false);
+        this.wide.set(wide.matches);
+        const onChange = (e: MediaQueryListEvent) => {
+          this.wide.set(e.matches);
+          if (e.matches && this.navOpen()) this.navOpen.set(false);
+        };
         wide.addEventListener('change', onChange);
         this.destroyRef.onDestroy(() => wide.removeEventListener('change', onChange));
       }
@@ -326,6 +313,14 @@ export class AdminShellComponent {
     this.destroyRef.onDestroy(() => {
       if (this.isBrowser) this.document.body.classList.remove('adm-lock');
     });
+  }
+
+  /** ≥1280px: the column (and the rail toggle); below that, the rail / drawer. */
+  readonly wide = signal(false);
+
+  onMenuBtn(opener: HTMLElement): void {
+    if (this.wide()) this.toggleRail();
+    else this.toggleNav(opener);
   }
 
   toggleNav(opener: HTMLElement): void {

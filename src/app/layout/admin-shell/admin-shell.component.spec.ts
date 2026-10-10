@@ -118,7 +118,41 @@ describe('AdminShellComponent sidebar v2', () => {
     expect(card).not.toBeNull();
     expect(card.querySelector('.who-t b')?.textContent?.trim()).toBe('Admin');
     expect(card.querySelector('.who-t span')?.textContent?.trim()).toBeTruthy();
-    expect(el.querySelector('#adm-side .adm-side-foot .adm-side-collapse')).not.toBeNull();
+  });
+
+  // AFRICA-FIX-11: the sidebar is the page's first column; header, bar and screen share the second.
+  it('puts the site header, the bar and the screen beside the sidebar', async () => {
+    const { el } = await render();
+    const col = el.querySelector('.adm > .adm-col')!;
+    expect(col).not.toBeNull();
+    expect(col.querySelector(':scope > app-header')).not.toBeNull();
+    expect(col.querySelector(':scope > .adm-bar')).not.toBeNull();
+    expect(col.querySelector(':scope > .adm-main')).not.toBeNull();
+    expect(el.querySelector('.adm > .adm-side')).not.toBeNull();
+    expect(el.querySelector('.adm-side-foot')).toBeNull();
+  });
+
+  it('the bar toggle shrinks the sidebar to icons on a wide screen, and opens the drawer otherwise', async () => {
+    const { fixture, el, shell } = await render();
+    const btn = el.querySelector<HTMLButtonElement>('.adm-bar-btn')!;
+    shell.wide.set(true);
+    fixture.detectChanges();
+    expect(btn.getAttribute('aria-expanded')).toBe('true');
+    btn.click();
+    fixture.detectChanges();
+    expect(shell.rail()).toBe(true);
+    expect(btn.getAttribute('aria-expanded')).toBe('false');
+    expect(shell.navOpen()).toBe(false);
+    btn.click();
+    fixture.detectChanges();
+    expect(shell.rail()).toBe(false);
+
+    shell.wide.set(false);
+    fixture.detectChanges();
+    btn.click();
+    fixture.detectChanges();
+    expect(shell.navOpen()).toBe(true);
+    shell.onEscape();
   });
 
   it('the account card opens a menu with my account and sign out', async () => {

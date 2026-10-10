@@ -4,20 +4,21 @@
  * Unencapsulated like admin.css (the shell's `ViewEncapsulation.None`), so
  * every selector here starts with an `adm-` class or `.adm-page`.
  *
- *   ≥1280px     264px sidebar column; the collapse button switches to the
+ *   ≥1280px     264px sidebar column; the bar's ☰ toggle switches to the
  *               72px rail (`.adm.rail`, the stored choice, applied by the
  *               shell after hydration).
- *   1000–1279   the 72px rail, by media query alone; its expand button
- *               opens the full sidebar as an overlay (`.adm-side.open`).
+ *   1000–1279   the 72px rail, by media query alone; the bar's ☰ opens the
+ *               full sidebar as an overlay (`.adm-side.open`).
  *   <1000px     an off-canvas drawer from the inline-start edge.
  *
  * Rail styling is written once, as a container query on the sidebar's own
  * width (`adm-side`), so the media-query rail and the chosen rail share it;
  * side-nav.component.css does the same for the nav rows.
  *
- * Window scroll stays the page's scroll. From 1000px the sidebar is sticky
- * under the bar, exactly one viewport tall minus the bar, and only the nav
- * list inside it scrolls (side-nav.component.css: `.nv-scroll`).
+ * Window scroll stays the page's scroll. From 1000px the sidebar is the
+ * first column, sticky at the very top and one viewport tall (AFRICA-FIX-11);
+ * the site header, the bar and the screen share the second column
+ * (`.adm-col`). Only the nav list inside the sidebar scrolls.
  */
 .adm-page {
   --adm-bar-h: 60px;
@@ -104,8 +105,15 @@
     gap: 8px;
   }
 }
+/* AFRICA-FIX-11: from 1000px the toggle is an icon-only square (the rail /
+ * collapse toggle); below, the labelled «القائمة» drawer button. */
 @media (min-width: 1000px) {
   .adm-bar-btn {
+    width: 44px;
+    padding: 0;
+    justify-content: center;
+  }
+  .adm-bar-btn .lbl {
     display: none;
   }
 }
@@ -126,8 +134,8 @@
 .adm {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  min-height: calc(100vh - var(--adm-bar-h));
-  min-height: calc(100dvh - var(--adm-bar-h));
+  min-height: 100vh;
+  min-height: 100dvh;
   background: var(--surface-2);
 }
 @media (min-width: 1000px) and (max-width: 1279.98px) {
@@ -141,8 +149,8 @@
   }
 }
 
-/* ---- sidebar: a flex column — head, then nav (the only scroller). The
- * account block moved to the bar's menu (AFRICA-FIX-8). ---- */
+/* ---- sidebar: a flex column — the account card, then the nav (the only
+ * scroller). From 1000px it is the page's first column, top to bottom. ---- */
 .adm-side {
   container: adm-side / inline-size;
   display: flex;
@@ -168,18 +176,20 @@
   .adm-side {
     grid-column: 1;
     grid-row: 1;
+    /* AFRICA-FIX-11: the full height of the window, from its very top. */
     position: sticky;
-    top: var(--adm-bar-h);
+    top: 0;
     align-self: start;
-    height: calc(100vh - var(--adm-bar-h));
-    height: calc(100dvh - var(--adm-bar-h));
+    height: 100vh;
+    height: 100dvh;
+    z-index: 45;
     overflow: hidden;
     padding: 12px 10px 0;
     border-inline-end: 1px solid var(--line);
   }
   /* Placed explicitly, so the overlay (position:fixed, out of the grid)
    * never lets the content slide into the rail's column. */
-  .adm-main {
+  .adm-col {
     grid-column: 2;
     grid-row: 1;
   }
@@ -273,7 +283,6 @@
   flex: 1;
   min-width: 0;
 }
-.adm-side-tog,
 .adm-side-x {
   display: none;
   place-items: center;
@@ -290,69 +299,19 @@
   line-height: 1;
   cursor: pointer;
 }
-.adm-side-tog:hover,
 .adm-side-x:hover {
   border-color: var(--accent);
   color: var(--accent);
 }
-.adm-side-tog:focus-visible,
 .adm-side-x:focus-visible,
 .adm-user:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: -2px;
 }
 @media (max-width: 999.98px), (pointer: coarse) {
-  .adm-side-tog,
   .adm-side-x {
     width: 44px;
     height: 44px;
-  }
-}
-/* ---- foot: collapse (≥1280) / expand (the 1000–1279 rail), as a row ---- */
-.adm-side-foot {
-  flex: none;
-  padding: 10px 0 12px;
-  border-top: 1px solid var(--line-2);
-}
-.adm-side-foot .adm-side-tog {
-  width: 100%;
-  height: auto;
-  min-height: 44px;
-  gap: 12px;
-  padding: 0 12px;
-  border: 0;
-  border-radius: var(--r);
-  color: var(--muted);
-  font-size: 0.92rem;
-  text-align: start;
-}
-.adm-side-foot .adm-side-tog:hover {
-  background: var(--line-2);
-  color: var(--heading);
-}
-.adm-side-foot .adm-side-tog .ico {
-  display: block;
-  width: 22px;
-  height: 22px;
-  flex: none;
-}
-.adm-side-foot .adm-side-tog .lbl {
-  flex: 1;
-}
-@media (min-width: 1280px) {
-  .adm-side-collapse {
-    display: flex;
-  }
-}
-@media (min-width: 1000px) and (max-width: 1279.98px) {
-  .adm-side:not(.open) .adm-side-expand {
-    display: flex;
-  }
-}
-/* Nothing to collapse in the drawer: no foot there. */
-@media (max-width: 999.98px) {
-  .adm-side-foot {
-    display: none;
   }
 }
 .adm-side.open .adm-side-x {
@@ -538,13 +497,8 @@
     background: none;
   }
   .adm-side .adm-user .who-t,
-  .adm-side .adm-user .car,
-  .adm-side-foot .adm-side-tog .lbl {
+  .adm-side .adm-user .car {
     display: none;
-  }
-  .adm-side-foot .adm-side-tog {
-    justify-content: center;
-    padding: 0;
   }
 }
 /* Its labels: the shell positions this beside the hovered/focused control. */
