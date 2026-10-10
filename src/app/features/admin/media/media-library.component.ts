@@ -167,13 +167,13 @@ const OWNER_ROUTES: Record<string, string[]> = {
         <div class="adm-note">{{ dict().admin.altReq }}</div>
         <div class="field">
           <label for="aar">{{ dict().admin.fAlt }} (عربي) *</label>
-          <input id="aar" [(ngModel)]="altAr" name="altAr" />
+          <input id="aar" [(ngModel)]="altAr" name="altAr" (keydown.enter)="saveAlt(asset)" />
         </div>
         <div class="field mt-12">
           <label for="aen">{{ dict().admin.fAlt }} (English)</label>
-          <input id="aen" dir="ltr" [(ngModel)]="altEn" name="altEn" />
+          <input id="aen" dir="ltr" [(ngModel)]="altEn" name="altEn" (keydown.enter)="saveAlt(asset)" />
         </div>
-        <div class="row mt-18">
+        <div class="row mt-18 dlg-actions">
           <button type="button" class="btn btn-primary sm" (click)="saveAlt(asset)">{{ dict().admin.save }}</button>
           <button type="button" class="btn btn-ghost sm" (click)="altTarget.set(null)">{{ dict().admin.cancel }}</button>
         </div>
