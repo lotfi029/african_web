@@ -59,6 +59,9 @@ export interface SiteSettings {
   introSourceUrl: string | null;
   introSourceType: ProviderSourceType | null;
   introEmbedUrl: string | null;
+  /** 016: the hero video's thumbnail (copied from YouTube, or picked in the dashboard), or null.
+   * Optional: an API from before 016 doesn't send it. */
+  introCoverAsset?: MediaAsset | null;
   gateTitle: string | null;
   gateLede: string | null;
   /** Doc 45 §E4: the contact page's map point (collapsed label), or null. */

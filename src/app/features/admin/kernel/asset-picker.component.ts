@@ -12,6 +12,7 @@ import { DialogComponent } from '../../../shared/ui/dialog/dialog.component';
 import { ImgComponent } from '../../../shared/ui/img/img.component';
 import { AssetLookupService } from './asset-lookup.service';
 import { PdfPreviewService } from './pdf-preview.service';
+import { oversizeMessage, uploadErrorMessage, wasAlreadyInLibrary } from './media-upload-feedback';
 
 /**
  * The picker every `kind:'asset'` field opens (plan B5, replacing the
@@ -86,13 +87,13 @@ import { PdfPreviewService } from './pdf-preview.service';
         <div class="adm-note">{{ dict().admin.altReq }}</div>
         <div class="field">
           <label for="paar">{{ dict().admin.fAlt }} (عربي) *</label>
-          <input id="paar" [(ngModel)]="altAr" name="altAr" />
+          <input id="paar" [(ngModel)]="altAr" name="altAr" (keydown.enter)="saveAlt(asset)" />
         </div>
         <div class="field mt-12">
           <label for="paen">{{ dict().admin.fAlt }} (English)</label>
-          <input id="paen" dir="ltr" [(ngModel)]="altEn" name="altEn" />
+          <input id="paen" dir="ltr" [(ngModel)]="altEn" name="altEn" (keydown.enter)="saveAlt(asset)" />
         </div>
-        <div class="row mt-18">
+        <div class="row mt-18 dlg-actions">
           <button type="button" class="btn btn-primary sm" (click)="saveAlt(asset)">{{ dict().admin.save }}</button>
           <button type="button" class="btn btn-ghost sm" (click)="altTarget.set(null)">{{ dict().admin.cancel }}</button>
         </div>
@@ -158,7 +159,10 @@ export class AssetPickerComponent {
   }
 
   onFileInput(event: Event): void {
-    const file = (event.target as HTMLInputElement).files?.[0];
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    // Cleared so choosing the same file again still fires `change`.
+    input.value = '';
     if (file) this.upload(file);
   }
 
@@ -168,6 +172,12 @@ export class AssetPickerComponent {
       this.toast.show(this.dict().admin.svgReject, true);
       return;
     }
+    const tooBig = oversizeMessage(file, this.dict().admin);
+    if (tooBig) {
+      this.toast.show(tooBig, true);
+      return;
+    }
+    const knownIds = this.lookup.assets().map((a) => a.id);
     this.uploading.set(true);
     this.api
       .upload<AdminMediaAsset>(file)
@@ -175,6 +185,8 @@ export class AssetPickerComponent {
       .subscribe({
         next: (asset) => {
           this.uploading.set(false);
+          if (wasAlreadyInLibrary(asset.id, knownIds)) this.toast.show(this.dict().admin.media46.alreadyInLibrary);
+          this.lookup.upsert(asset);
           this.lookup.refresh();
           // Doc 46 C3: a PDF gets its first-page preview right away.
           this.pdfPreview.afterUpload(asset, file);
@@ -190,7 +202,7 @@ export class AssetPickerComponent {
         },
         error: (err: ApiError) => {
           this.uploading.set(false);
-          this.toast.show(err.uiMessage ?? messageFor(err.code, this.localeSvc.locale()), true);
+          this.toast.show(uploadErrorMessage(err, this.dict().admin, messageFor(err.code, this.localeSvc.locale())), true);
         },
       });
   }

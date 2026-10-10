@@ -15,8 +15,10 @@ import type { AdminLibraryItem, AdminMediaAsset, AdminMediaIntegrity, AdminMedia
 import { AdminAuthService } from '../../../core/admin-auth.service';
 import { DialogComponent } from '../../../shared/ui/dialog/dialog.component';
 import { ImgComponent } from '../../../shared/ui/img/img.component';
+import { IconComponent } from '../../../shared/ui/icon/icon.component';
 import { AssetLookupService } from '../kernel/asset-lookup.service';
 import { PdfPreviewService } from '../kernel/pdf-preview.service';
+import { oversizeMessage, uploadErrorMessage, wasAlreadyInLibrary } from '../kernel/media-upload-feedback';
 
 type AssetUsage = AdminMediaUsage;
 
@@ -35,6 +37,8 @@ const OWNER_ROUTES: Record<string, string[]> = {
   beneficiary_posts: ['/admin', 'beneficiaries'],
   beneficiary_post_attachments: ['/admin', 'beneficiaries'],
   licences: ['/admin', 'licences'],
+  // 016: the hero video's thumbnail.
+  site_settings: ['/admin', 'hero'],
 };
 
 /**
@@ -45,7 +49,7 @@ const OWNER_ROUTES: Record<string, string[]> = {
  */
 @Component({
   selector: 'app-admin-media-library',
-  imports: [FormsModule, DialogComponent, ImgComponent],
+  imports: [FormsModule, DialogComponent, ImgComponent, IconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './media-library.component.css',
   template: `
@@ -110,18 +114,27 @@ const OWNER_ROUTES: Record<string, string[]> = {
     <div class="panel">
       <div class="mgrid">
         @for (asset of shownAssets(); track asset.id) {
-          <div class="masset is-static" [class.is-missing]="missingById().has(asset.id)" [title]="asset.originalName">
-            <span class="kb">{{ asset.kind === 'image' ? dict().admin.kindImage : dict().admin.kindPdf }}</span>
-            @if (missingById().has(asset.id)) {
-              <span class="missing">{{ m().fileMissing }}</span>
-            } @else if (asset.kind === 'image' && !asset.altAr?.trim()) {
-              <span class="noalt">{{ dict().admin.altMissing }}</span>
+          <div class="masset is-static ml-card" [class.is-missing]="missingById().has(asset.id)" [class.is-new]="highlightId() === asset.id" [attr.data-asset-id]="asset.id">
+            <!-- The whole preview opens the file: the lightbox for an image, a new tab for a PDF. -->
+            @if (asset.kind === 'image') {
+              <button type="button" class="pv" [attr.aria-label]="dict().admin.view + ': ' + asset.originalName" (click)="viewTarget.set(asset)">
+                <app-img [publicId]="asset.publicId" [alt]="asset.altAr" kind="generic" />
+              </button>
+            } @else {
+              <a class="pv pv-pdf" [href]="fileUrl(asset.publicId)" target="_blank" rel="noopener" [attr.aria-label]="dict().admin.view + ': ' + asset.originalName">
+                @if (asset.previewReady) {
+                  <app-img [publicId]="asset.publicId" [alt]="asset.altAr" kind="pdf" [version]="pdfPreview.versionFor(asset.id)" />
+                } @else {
+                  <span class="pv-ph">PDF</span>
+                }
+              </a>
             }
-            <span class="pv" [class.pv-pdf]="asset.kind === 'pdf'">
-              @if (asset.kind === 'image' || asset.previewReady) {
-                <app-img [publicId]="asset.publicId" [alt]="asset.altAr" [kind]="asset.kind === 'pdf' ? 'pdf' : 'generic'" [version]="pdfPreview.versionFor(asset.id)" />
-              } @else {
-                <span>PDF</span>
+            <span class="ml-badges">
+              <span class="kb">{{ asset.kind === 'image' ? dict().admin.kindImage : dict().admin.kindPdf }}</span>
+              @if (missingById().has(asset.id)) {
+                <span class="missing">{{ m().fileMissing }}</span>
+              } @else if (asset.kind === 'image' && !asset.altAr?.trim()) {
+                <span class="noalt">{{ dict().admin.altMissing }}</span>
               }
             </span>
             @if (missingById().get(asset.id); as missing) {
@@ -132,20 +145,16 @@ const OWNER_ROUTES: Record<string, string[]> = {
                 }
               </span>
             }
-            <span class="mt">
-              <span><bdi dir="ltr">{{ formatBytes(asset.sizeBytes) }}</bdi></span>
-              <span class="row g4 mt-6">
-                @if (asset.kind === 'image') {
-                  <button type="button" class="btn btn-quiet xs" (click)="viewTarget.set(asset)">{{ dict().admin.view }}</button>
-                } @else {
-                  <a class="btn btn-quiet xs" [href]="fileUrl(asset.publicId)" target="_blank" rel="noopener">{{ dict().admin.view }}</a>
-                }
-                @if (asset.kind === 'image') {
-                  <button type="button" class="btn btn-quiet xs" (click)="openAlt(asset)">{{ dict().admin.edit }}</button>
-                }
-                <button type="button" class="btn btn-danger xs" (click)="askDelete(asset)">{{ dict().admin.del }}</button>
-              </span>
-            </span>
+            <div class="ml-info">
+              <b class="ml-name" [title]="asset.originalName"><bdi>{{ asset.originalName }}</bdi></b>
+              <span class="ml-meta"><bdi dir="ltr">{{ formatBytes(asset.sizeBytes) }}@if (asset.widthPx && asset.heightPx) { · {{ asset.widthPx }}×{{ asset.heightPx }}}</bdi></span>
+            </div>
+            <div class="ml-actions">
+              @if (asset.kind === 'image') {
+                <button type="button" class="btn btn-quiet xs ml-act" (click)="openAlt(asset)"><app-icon name="edit" />{{ dict().admin.edit }}</button>
+              }
+              <button type="button" class="btn btn-quiet xs ml-act ml-del" (click)="askDelete(asset)"><app-icon name="trash" />{{ dict().admin.del }}</button>
+            </div>
           </div>
         }
       </div>
@@ -167,13 +176,13 @@ const OWNER_ROUTES: Record<string, string[]> = {
         <div class="adm-note">{{ dict().admin.altReq }}</div>
         <div class="field">
           <label for="aar">{{ dict().admin.fAlt }} (عربي) *</label>
-          <input id="aar" [(ngModel)]="altAr" name="altAr" />
+          <input id="aar" [(ngModel)]="altAr" name="altAr" (keydown.enter)="saveAlt(asset)" />
         </div>
         <div class="field mt-12">
           <label for="aen">{{ dict().admin.fAlt }} (English)</label>
-          <input id="aen" dir="ltr" [(ngModel)]="altEn" name="altEn" />
+          <input id="aen" dir="ltr" [(ngModel)]="altEn" name="altEn" (keydown.enter)="saveAlt(asset)" />
         </div>
-        <div class="row mt-18">
+        <div class="row mt-18 dlg-actions">
           <button type="button" class="btn btn-primary sm" (click)="saveAlt(asset)">{{ dict().admin.save }}</button>
           <button type="button" class="btn btn-ghost sm" (click)="altTarget.set(null)">{{ dict().admin.cancel }}</button>
         </div>
@@ -232,6 +241,9 @@ export class AdminMediaLibraryComponent {
   readonly missingPreviewCount = computed(() => this.lookup.assets().filter((a) => a.kind === 'pdf' && !a.previewReady && !this.missingById().has(a.id)).length);
   readonly dragOver = signal(false);
   readonly uploading = signal(false);
+  /** The card the last upload landed on — new, or the one it duplicated. */
+  readonly highlightId = signal<string | null>(null);
+  private highlightTimer: ReturnType<typeof setTimeout> | undefined;
   /** 0-100, or null while nothing is uploading. */
   readonly progress = signal<number | null>(null);
 
@@ -397,7 +409,10 @@ export class AdminMediaLibraryComponent {
   }
 
   onFileInput(event: Event): void {
-    const file = (event.target as HTMLInputElement).files?.[0];
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    // Cleared so choosing the same file again still fires `change`.
+    input.value = '';
     if (file) this.upload(file);
   }
 
@@ -407,6 +422,12 @@ export class AdminMediaLibraryComponent {
       this.toast.show(this.dict().admin.svgReject, true);
       return;
     }
+    const tooBig = oversizeMessage(file, this.dict().admin);
+    if (tooBig) {
+      this.toast.show(tooBig, true);
+      return;
+    }
+    const knownIds = this.lookup.assets().map((a) => a.id);
     this.uploading.set(true);
     this.progress.set(0);
     this.api
@@ -420,8 +441,11 @@ export class AdminMediaLibraryComponent {
             this.uploading.set(false);
             this.progress.set(null);
             const asset = event.body as AdminMediaAsset;
+            const existed = wasAlreadyInLibrary(asset.id, knownIds, event.status);
+            this.lookup.upsert(asset);
             this.lookup.refresh();
-            this.toast.show(this.dict().admin.saved);
+            this.toast.show(existed ? this.m().alreadyInLibrary : this.m().uploaded);
+            this.showCard(asset.id);
             // Doc 46 C3: a PDF gets its first-page preview right away.
             this.pdfPreview.afterUpload(asset, file);
             // Re-uploading the bytes of a missing file restores it in place.
@@ -432,9 +456,18 @@ export class AdminMediaLibraryComponent {
         error: (err: ApiError) => {
           this.uploading.set(false);
           this.progress.set(null);
-          this.toast.show(err.uiMessage ?? messageFor(err.code, this.localeSvc.locale()), true);
+          this.toast.show(uploadErrorMessage(err, this.dict().admin, messageFor(err.code, this.localeSvc.locale())), true);
         },
       });
+  }
+
+  /** Scrolls the card into view and outlines it for a few seconds. */
+  private showCard(id: string): void {
+    this.missingOnly.set(false);
+    this.highlightId.set(id);
+    clearTimeout(this.highlightTimer);
+    this.highlightTimer = setTimeout(() => this.highlightId.set(null), 6000);
+    setTimeout(() => document.querySelector(`[data-asset-id="${CSS.escape(id)}"]`)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }));
   }
 
   openAlt(asset: AdminMediaAsset): void {

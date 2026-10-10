@@ -4,20 +4,21 @@
  * Unencapsulated like admin.css (the shell's `ViewEncapsulation.None`), so
  * every selector here starts with an `adm-` class or `.adm-page`.
  *
- *   ≥1280px     264px sidebar column; the collapse button switches to the
+ *   ≥1280px     264px sidebar column; the bar's ☰ toggle switches to the
  *               72px rail (`.adm.rail`, the stored choice, applied by the
  *               shell after hydration).
- *   1000–1279   the 72px rail, by media query alone; its expand button
- *               opens the full sidebar as an overlay (`.adm-side.open`).
+ *   1000–1279   the 72px rail, by media query alone; the bar's ☰ opens the
+ *               full sidebar as an overlay (`.adm-side.open`).
  *   <1000px     an off-canvas drawer from the inline-start edge.
  *
  * Rail styling is written once, as a container query on the sidebar's own
  * width (`adm-side`), so the media-query rail and the chosen rail share it;
  * side-nav.component.css does the same for the nav rows.
  *
- * Window scroll stays the page's scroll. From 1000px the sidebar is sticky
- * under the bar, exactly one viewport tall minus the bar, and only the nav
- * list inside it scrolls (side-nav.component.css: `.nv-scroll`).
+ * Window scroll stays the page's scroll. From 1000px the sidebar is the
+ * first column, sticky at the very top and one viewport tall (AFRICA-FIX-11);
+ * the site header, the bar and the screen share the second column
+ * (`.adm-col`). Only the nav list inside the sidebar scrolls.
  */
 .adm-page {
   --adm-bar-h: 60px;
@@ -98,43 +99,21 @@
   gap: 8px;
   flex: none;
 }
-.adm-user {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 44px;
-  min-width: 44px;
-  max-width: 220px;
-  box-sizing: border-box;
-  padding: 0 6px;
-  border-radius: var(--r);
-  color: var(--heading);
-  font-weight: 600;
-  font-size: 0.9rem;
-  text-decoration: none;
-}
-.adm-user:hover {
-  background: var(--line-2);
-}
-.adm-user .nm {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
 @media (max-width: 599.98px) {
   .adm-bar {
     padding-inline: 12px;
     gap: 8px;
   }
-  .adm-user .nm {
-    display: none;
-  }
-  .adm-user {
-    justify-content: center;
-  }
 }
+/* AFRICA-FIX-11: from 1000px the toggle is an icon-only square (the rail /
+ * collapse toggle); below, the labelled «القائمة» drawer button. */
 @media (min-width: 1000px) {
   .adm-bar-btn {
+    width: 44px;
+    padding: 0;
+    justify-content: center;
+  }
+  .adm-bar-btn .lbl {
     display: none;
   }
 }
@@ -155,8 +134,8 @@
 .adm {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  min-height: calc(100vh - var(--adm-bar-h));
-  min-height: calc(100dvh - var(--adm-bar-h));
+  min-height: 100vh;
+  min-height: 100dvh;
   background: var(--surface-2);
 }
 @media (min-width: 1000px) and (max-width: 1279.98px) {
@@ -170,17 +149,18 @@
   }
 }
 
-/* ---- sidebar: a flex column — head, nav (the only scroller), foot ---- */
+/* ---- sidebar: a flex column — the account card, then the nav (the only
+ * scroller). From 1000px it is the page's first column, top to bottom. ---- */
 .adm-side {
   container: adm-side / inline-size;
   display: flex;
   flex-direction: column;
   box-sizing: border-box;
+  padding-bottom: env(safe-area-inset-bottom);
   background: var(--surface);
   color: var(--text-2);
 }
-.adm-side-head,
-.adm-side-foot {
+.adm-side-head {
   flex: none;
 }
 .adm-side app-side-nav {
@@ -196,18 +176,20 @@
   .adm-side {
     grid-column: 1;
     grid-row: 1;
+    /* AFRICA-FIX-11: the full height of the window, from its very top. */
     position: sticky;
-    top: var(--adm-bar-h);
+    top: 0;
     align-self: start;
-    height: calc(100vh - var(--adm-bar-h));
-    height: calc(100dvh - var(--adm-bar-h));
+    height: 100vh;
+    height: 100dvh;
+    z-index: 45;
     overflow: hidden;
     padding: 12px 10px 0;
     border-inline-end: 1px solid var(--line);
   }
   /* Placed explicitly, so the overlay (position:fixed, out of the grid)
    * never lets the content slide into the rail's column. */
-  .adm-main {
+  .adm-col {
     grid-column: 2;
     grid-row: 1;
   }
@@ -290,39 +272,17 @@
   }
 }
 
-/* ---- head: title + collapse / expand / close ---- */
+/* ---- head: the account card (+ the drawer's close button) ---- */
 .adm-side-head {
   display: flex;
   align-items: center;
   gap: 8px;
-  min-height: 44px;
-  padding: 0 2px 10px;
-  margin-bottom: 10px;
-  border-bottom: 1px solid var(--line);
+  padding: 0 0 12px;
 }
-.adm-side-brand {
+.adm-side-head .adm-acct-wrap {
   flex: 1;
   min-width: 0;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding-inline-start: 10px;
-  color: var(--heading);
-  font-size: 0.95rem;
 }
-.adm-side-brand .ico {
-  display: block;
-  width: 20px;
-  height: 20px;
-  flex: none;
-  color: var(--accent);
-}
-.adm-side-brand b {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.adm-side-tog,
 .adm-side-x {
   display: none;
   place-items: center;
@@ -339,74 +299,127 @@
   line-height: 1;
   cursor: pointer;
 }
-.adm-side-tog:hover,
 .adm-side-x:hover {
   border-color: var(--accent);
   color: var(--accent);
 }
-.adm-side-tog:focus-visible,
 .adm-side-x:focus-visible,
-.adm-foot-row:focus-visible,
 .adm-user:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: -2px;
 }
 @media (max-width: 999.98px), (pointer: coarse) {
-  .adm-side-tog,
   .adm-side-x {
     width: 44px;
     height: 44px;
-  }
-}
-.adm-side-tog .ico {
-  display: block;
-  width: 18px;
-  height: 18px;
-}
-/* The chevron points to inline-start to collapse, to inline-end to expand
- * (its path points right). */
-.adm-side-tog .ico,
-html[dir='rtl'] .adm-side-tog.is-rail .ico {
-  transform: scaleX(-1);
-}
-.adm-side-tog.is-rail .ico,
-html[dir='rtl'] .adm-side-tog .ico {
-  transform: none;
-}
-@media (min-width: 1280px) {
-  .adm-side-collapse {
-    display: grid;
-  }
-}
-@media (min-width: 1000px) and (max-width: 1279.98px) {
-  .adm-side:not(.open) .adm-side-expand {
-    display: grid;
   }
 }
 .adm-side.open .adm-side-x {
   display: grid;
 }
 
-/* ---- foot: who you are, your account, sign out ---- */
-.adm-side-foot {
+/* ---- AFRICA-FIX-9: the account card at the top of the sidebar ---- */
+.adm-acct-wrap {
+  position: relative;
+}
+.adm-side .adm-user {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  max-width: none;
+  min-height: 64px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r2);
+  background: var(--surface-2);
+  color: var(--heading);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  transition: border-color 0.18s var(--ease);
+}
+.adm-side .adm-user:hover,
+.adm-acct-wrap.open .adm-user {
+  border-color: var(--accent-line);
+}
+.adm-side .adm-user .av {
+  width: 44px;
+  height: 44px;
+  font-size: 1.05rem;
+}
+.adm-side .adm-user .who-t {
+  flex: 1;
+  min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  margin-top: auto;
-  padding: 10px 0 calc(10px + env(safe-area-inset-bottom));
-  border-top: 1px solid var(--line);
+  line-height: 1.35;
 }
-.adm-side-foot .who {
+.adm-side .adm-user .who-t b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--heading);
+  font-size: 0.98rem;
+}
+.adm-side .adm-user .who-t span {
+  color: var(--muted);
+  font-size: 0.82rem;
+  font-weight: 400;
+}
+.adm-user .car {
+  width: 8px;
+  height: 8px;
+  flex: none;
+  margin-inline: 4px;
+  /* Physical on purpose: right+bottom rotated 45° is a down chevron in either direction. */
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  opacity: 0.6;
+  transform: translateY(-2px) rotate(45deg);
+  transition: transform 0.18s var(--ease);
+}
+.adm-acct-wrap.open .adm-user .car {
+  transform: translateY(2px) rotate(225deg);
+}
+.adm-acct {
+  /* Placed by the shell from the card's rectangle (placeAcct): under the
+     card, or beside the 72px rail, never clipped by the sidebar. */
+  position: fixed;
+  z-index: 130;
+  min-width: 220px;
+  max-width: min(320px, calc(100vw - 24px));
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--r2);
+  background: var(--surface);
+  box-shadow: var(--sh-2);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .adm-acct {
+    animation: adm-acct-in 0.16s var(--ease);
+  }
+}
+@keyframes adm-acct-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+.adm-acct-who {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 2px 6px 8px;
+  padding: 6px 8px 10px;
+  margin-bottom: 6px;
+  border-bottom: 1px solid var(--line-2);
 }
-.adm-side-foot .who-t {
+.adm-acct-who .who-t {
   flex: 1;
   min-width: 0;
 }
-.adm-side-foot .who-t b {
+.adm-acct-who .who-t b {
   display: block;
   color: var(--heading);
   font-size: 0.92rem;
@@ -414,53 +427,56 @@ html[dir='rtl'] .adm-side-tog .ico {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.adm-side-foot .who-t span {
+.adm-acct-who .who-t span {
   font-size: 0.78rem;
   color: var(--muted);
 }
-.adm-foot-row {
+.adm-acct-item {
   display: flex;
   align-items: center;
   gap: 10px;
   width: 100%;
-  min-height: 40px;
+  min-height: 44px;
   box-sizing: border-box;
-  padding: 0 12px;
+  padding: 0 10px;
   border: 0;
   border-radius: var(--r);
   background: none;
   color: var(--text-2);
   font: inherit;
-  font-size: 0.9rem;
+  font-size: 0.92rem;
   text-align: start;
   text-decoration: none;
   cursor: pointer;
-  transition: background 0.18s var(--ease), color 0.18s var(--ease);
 }
-.adm-foot-row:hover {
+.adm-acct-item:hover,
+.adm-acct-item:focus-visible {
   background: var(--line-2);
   color: var(--heading);
 }
-.adm-foot-row:disabled {
+.adm-acct-item:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.adm-acct-item.adm-logout {
+  color: var(--danger-fg);
+}
+.adm-acct-item:disabled {
   opacity: 0.6;
   cursor: progress;
 }
-.adm-foot-row .ico {
+.adm-acct-item .ico {
   display: block;
   width: 20px;
   height: 20px;
   flex: none;
 }
-@media (max-width: 999.98px), (pointer: coarse) {
-  .adm-foot-row {
-    min-height: 44px;
-  }
-}
 
 /* AFRICA-FIX H5: which API build is running, for an admin. */
 .adm-version {
   margin: 6px 0 0;
-  padding-inline: 12px;
+  padding: 8px 10px 2px;
+  border-top: 1px solid var(--line-2);
   font-size: 12px;
   line-height: 1.4;
   color: var(--muted, inherit);
@@ -470,20 +486,19 @@ html[dir='rtl'] .adm-side-tog .ico {
 
 /* ---- the rail (72px): icons only ---- */
 @container adm-side (max-width: 120px) {
-  .adm-version,
-  .adm-side-brand,
-  .adm-side-foot .who-t,
-  .adm-foot-row .lbl {
+  .adm-side-head {
+    justify-content: center;
+  }
+  .adm-side .adm-user {
+    justify-content: center;
+    min-height: 0;
+    padding: 4px;
+    border-color: transparent;
+    background: none;
+  }
+  .adm-side .adm-user .who-t,
+  .adm-side .adm-user .car {
     display: none;
-  }
-  .adm-side-head,
-  .adm-side-foot .who {
-    justify-content: center;
-    padding-inline: 0;
-  }
-  .adm-foot-row {
-    justify-content: center;
-    padding: 0;
   }
 }
 /* Its labels: the shell positions this beside the hovered/focused control. */

@@ -43,7 +43,12 @@ export class PdfPreviewService {
   /** Renders page 1 of a PDF (a picked File, or a same-origin URL) to a PNG. */
   async render(source: Blob | string): Promise<Blob> {
     if (!this.isBrowser) throw new Error('PDF previews are rendered in the browser only');
-    const pdfjs = await import('pdfjs-dist');
+    // The legacy build, not the default one: pdf.js 6 calls
+    // Map.prototype.getOrInsertComputed, which current Chrome, Safari and
+    // Firefox releases don't all ship yet — rendering threw and no preview was
+    // ever made. The legacy build carries the polyfills (its worker too:
+    // angular.json copies it from legacy/build).
+    const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
     pdfjs.GlobalWorkerOptions.workerSrc = `${PDFJS_BASE}pdf.worker.min.mjs`;
     const task = pdfjs.getDocument({
       ...(typeof source === 'string' ? { url: source } : { data: new Uint8Array(await source.arrayBuffer()) }),

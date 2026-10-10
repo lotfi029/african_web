@@ -110,31 +110,134 @@ describe('AdminShellComponent sidebar v2', () => {
     expect(el.querySelector('#adm-side app-theme-toggle')).toBeNull();
   });
 
-  it('the sidebar foot holds the user, an account link and logout — nothing else', async () => {
+  // AFRICA-FIX-9: the account is the card at the top of the sidebar; the bar has none.
+  it('puts the account card first in the sidebar, and none in the bar', async () => {
     const { el } = await render();
-    const foot = el.querySelector('.adm-side-foot')!;
-    expect(foot.querySelector('.who b')?.textContent?.trim()).toBe('Admin');
-    const links = [...foot.querySelectorAll('a, button')];
-    expect(links.length).toBe(2);
-    expect(links[0].getAttribute('href')).toBe('/admin/account/password');
-    expect(links[1].classList.contains('adm-logout')).toBe(true);
+    expect(el.querySelector('.adm-bar .adm-user')).toBeNull();
+    const card = el.querySelector('#adm-side .adm-side-head button.adm-user')!;
+    expect(card).not.toBeNull();
+    expect(card.querySelector('.who-t b')?.textContent?.trim()).toBe('Admin');
+    expect(card.querySelector('.who-t span')?.textContent?.trim()).toBeTruthy();
   });
 
-  // AFRICA-FIX H5: the API build and its database migration, under the foot links, for an admin.
+  // AFRICA-FIX-11: the sidebar is the page's first column; header, bar and screen share the second.
+  it('puts the site header, the bar and the screen beside the sidebar', async () => {
+    const { el } = await render();
+    const col = el.querySelector('.adm > .adm-col')!;
+    expect(col).not.toBeNull();
+    expect(col.querySelector(':scope > app-header')).not.toBeNull();
+    expect(col.querySelector(':scope > .adm-bar')).not.toBeNull();
+    expect(col.querySelector(':scope > .adm-main')).not.toBeNull();
+    expect(el.querySelector('.adm > .adm-side')).not.toBeNull();
+    expect(el.querySelector('.adm-side-foot')).toBeNull();
+  });
+
+  it('the bar toggle shrinks the sidebar to icons on a wide screen, and opens the drawer otherwise', async () => {
+    const { fixture, el, shell } = await render();
+    const btn = el.querySelector<HTMLButtonElement>('.adm-bar-btn')!;
+    shell.wide.set(true);
+    fixture.detectChanges();
+    expect(btn.getAttribute('aria-expanded')).toBe('true');
+    btn.click();
+    fixture.detectChanges();
+    expect(shell.rail()).toBe(true);
+    expect(btn.getAttribute('aria-expanded')).toBe('false');
+    expect(shell.navOpen()).toBe(false);
+    btn.click();
+    fixture.detectChanges();
+    expect(shell.rail()).toBe(false);
+
+    shell.wide.set(false);
+    fixture.detectChanges();
+    btn.click();
+    fixture.detectChanges();
+    expect(shell.navOpen()).toBe(true);
+    shell.onEscape();
+  });
+
+  it('the account card opens a menu with my account and sign out', async () => {
+    const { fixture, el } = await render();
+    const trigger = el.querySelector<HTMLButtonElement>('#adm-side button.adm-user')!;
+    expect(trigger.getAttribute('aria-expanded')).toBe('false');
+    expect(el.querySelector('.adm-acct')).toBeNull();
+
+    trigger.click();
+    fixture.detectChanges();
+    expect(trigger.getAttribute('aria-expanded')).toBe('true');
+    const menu = el.querySelector('.adm-acct')!;
+    expect(menu.getAttribute('role')).toBe('menu');
+    const items = [...menu.querySelectorAll('[role="menuitem"]')];
+    expect(items.length).toBe(2);
+    expect(items[0].getAttribute('href')).toBe('/admin/account/password');
+    expect(items[1].classList.contains('adm-logout')).toBe(true);
+
+    trigger.click();
+    fixture.detectChanges();
+    expect(el.querySelector('.adm-acct')).toBeNull();
+  });
+
+  it('sign out in the menu calls logout()', async () => {
+    const { fixture, el, shell } = await render();
+    const spy = vi.spyOn(shell, 'logout').mockImplementation(() => {});
+    el.querySelector<HTMLButtonElement>('.adm-user')!.click();
+    fixture.detectChanges();
+    el.querySelector<HTMLButtonElement>('.adm-acct .adm-logout')!.click();
+    expect(spy).toHaveBeenCalledOnce();
+  });
+
+  it('closes on Escape (focus back on the avatar) and on a click outside', async () => {
+    const { fixture, el, shell } = await render();
+    const trigger = el.querySelector<HTMLButtonElement>('.adm-user')!;
+    trigger.click();
+    fixture.detectChanges();
+    shell.onEscape();
+    fixture.detectChanges();
+    expect(el.querySelector('.adm-acct')).toBeNull();
+    expect(document.activeElement).toBe(trigger);
+
+    trigger.click();
+    fixture.detectChanges();
+    document.body.click();
+    fixture.detectChanges();
+    expect(el.querySelector('.adm-acct')).toBeNull();
+  });
+
+  it('ArrowDown on the avatar opens the menu on its first item, and arrows cycle', async () => {
+    const { fixture, el } = await render();
+    const trigger = el.querySelector<HTMLButtonElement>('.adm-user')!;
+    trigger.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const items = [...el.querySelectorAll<HTMLElement>('.adm-acct [role="menuitem"]')];
+    expect(document.activeElement).toBe(items[0]);
+    items[0].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+    expect(document.activeElement).toBe(items[1]);
+    items[1].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+    expect(document.activeElement).toBe(items[0]);
+  });
+
+  // AFRICA-FIX H5: the API build and its database migration, in the account menu, for an admin.
   it('shows the API commit and last migration to an admin', async () => {
-    const { el } = await render(undefined, { commit: 'b8fe672', lastMigration: '015_partner_pages.sql' });
+    const { fixture, el } = await render(undefined, { commit: 'b8fe672', lastMigration: '015_partner_pages.sql' });
     expect(versionStub.load).toHaveBeenCalledOnce();
-    expect(el.querySelector('.adm-side-foot .adm-version')?.textContent?.trim()).toBe('API b8fe672 · 015_partner_pages.sql');
+    el.querySelector<HTMLButtonElement>('.adm-user')!.click();
+    fixture.detectChanges();
+    expect(el.querySelector('.adm-acct .adm-version')?.textContent?.trim()).toBe('API b8fe672 · 015_partner_pages.sql');
   });
 
   it('never shows it to an editor', async () => {
-    const { el } = await render({ name: 'Ed', role: 'editor' }, { commit: 'b8fe672', lastMigration: '015_partner_pages.sql' });
+    const { fixture, el } = await render({ name: 'Ed', role: 'editor' }, { commit: 'b8fe672', lastMigration: '015_partner_pages.sql' });
     expect(versionStub.load).not.toHaveBeenCalled();
+    el.querySelector<HTMLButtonElement>('.adm-user')!.click();
+    fixture.detectChanges();
+    expect(el.querySelector('.adm-acct')).not.toBeNull();
     expect(el.querySelector('.adm-version')).toBeNull();
   });
 
   it('shows no version line until /health has answered', async () => {
-    const { el } = await render();
+    const { fixture, el } = await render();
+    el.querySelector<HTMLButtonElement>('.adm-user')!.click();
+    fixture.detectChanges();
     expect(el.querySelector('.adm-version')).toBeNull();
   });
 

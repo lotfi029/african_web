@@ -146,3 +146,136 @@
   cursor: pointer;
   text-align: start;
 }
+
+/* ---- AFRICA-FIX-8: the library card ----
+   The preview is the "open" control (lightbox for an image, a new tab for a
+   PDF), the file name sits under it, and the two actions sit at the foot.
+   Scoped to this component: the asset picker's cards share `.masset`. */
+.ml-card {
+  display: flex;
+  flex-direction: column;
+  cursor: default;
+  border-radius: 14px;
+  transition:
+    box-shadow 0.18s var(--ease),
+    border-color 0.18s var(--ease);
+}
+.ml-card:hover,
+.ml-card:focus-within {
+  border-color: var(--accent-line);
+  box-shadow: var(--sh-2);
+}
+.ml-card .pv {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  padding: 0;
+  border: 0;
+  background: var(--surface-2);
+  color: var(--muted);
+  font: inherit;
+  cursor: zoom-in;
+  overflow: hidden;
+}
+.ml-card .pv-pdf {
+  cursor: pointer;
+}
+.ml-card .pv ::ng-deep img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  transition: transform 0.3s var(--ease);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ml-card .pv:hover ::ng-deep img {
+    transform: scale(1.04);
+  }
+}
+.ml-card .pv:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: -3px;
+}
+.pv-ph {
+  font-family: var(--fm);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+/* Both corner chips in one row, so they never overlap on a narrow card. */
+.ml-badges {
+  position: absolute;
+  top: 8px;
+  inset-inline: 8px;
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  pointer-events: none;
+  z-index: 1;
+}
+.ml-badges .kb,
+.ml-badges .noalt,
+.ml-badges .missing {
+  position: static;
+}
+
+.ml-info {
+  display: grid;
+  gap: 3px;
+  padding: 10px 12px 2px;
+  min-width: 0;
+}
+.ml-name {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  font-weight: 600;
+  font-size: 0.84rem;
+  line-height: 1.45;
+  color: var(--heading);
+}
+.ml-meta {
+  font-family: var(--fm);
+  font-size: 0.72rem;
+  color: var(--muted);
+}
+
+.ml-actions {
+  display: flex;
+  gap: 6px;
+  margin-top: auto;
+  padding: 10px 12px 12px;
+}
+.ml-act {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 36px;
+}
+.ml-act app-icon {
+  display: block;
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+.ml-act app-icon ::ng-deep svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.ml-del {
+  color: var(--danger-fg);
+}
+.ml-del:hover {
+  background: var(--danger-bg);
+}
+@media (pointer: coarse) {
+  .ml-act {
+    min-height: 44px;
+  }
+}

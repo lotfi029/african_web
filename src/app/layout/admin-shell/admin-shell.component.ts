@@ -64,35 +64,6 @@ const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), selec
   styleUrls: ['./admin.css', './admin-shell.component.css'],
   template: `
     <div class="adm-page">
-      <app-header [attr.inert]="navOpen() ? '' : null" />
-      <!--
-        Sticky at every width (doc 50 §8): the menu button (<1000px only),
-        the name of the screen you're on, then the one theme toggle on the
-        admin and the signed-in user. The public header above scrolls away;
-        its own burger and theme toggle are hidden inside .adm-page, so
-        there is exactly one of each here.
-      -->
-      <div class="adm-bar" [attr.inert]="navOpen() ? '' : null">
-        <button
-          #menuBtn
-          type="button"
-          class="adm-bar-btn"
-          [attr.aria-expanded]="navOpen()"
-          aria-controls="adm-side"
-          (click)="toggleNav(menuBtn)"
-        >
-          <span class="bars" aria-hidden="true"><i></i><i></i><i></i></span>
-          {{ dict().nav.menu }}
-        </button>
-        <span class="adm-bar-title">{{ currentLabel() }}</span>
-        <div class="adm-bar-end">
-          <app-theme-toggle />
-          <a class="adm-user" routerLink="/admin/account/password" [attr.aria-label]="dict().admin.myAccount + ': ' + (auth.user()?.name ?? '')">
-            <span class="av" aria-hidden="true">{{ initial() }}</span>
-            <span class="nm">{{ auth.user()?.name }}</span>
-          </a>
-        </div>
-      </div>
       <!-- .rail: the ≥1280px collapse choice, applied only after hydration
            (SSR always renders the expanded sidebar). 1000–1279px is a rail
            by CSS alone (admin-shell.component.css). -->
@@ -111,53 +82,57 @@ const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), selec
           (wheel)="tip.set(null)"
         >
           <div class="adm-side-head">
-            <span class="adm-side-brand"><app-icon class="ico" name="grid" /><b>{{ dict().admin.title }}</b></span>
-            <button
-              type="button"
-              class="adm-side-tog adm-side-collapse"
-              [class.is-rail]="rail()"
-              [attr.aria-label]="rail() ? dict().admin.sideExpand : dict().admin.sideCollapse"
-              [attr.aria-expanded]="!rail()"
-              aria-controls="adm-side"
-              (click)="toggleRail()"
-            >
-              <app-icon class="ico" name="chevron" />
-            </button>
-            <button
-              #expandBtn
-              type="button"
-              class="adm-side-tog adm-side-expand is-rail"
-              [attr.aria-label]="dict().admin.sideExpand"
-              [attr.aria-expanded]="navOpen()"
-              aria-controls="adm-side"
-              (click)="toggleNav(expandBtn)"
-            >
-              <app-icon class="ico" name="chevron" />
-            </button>
+            <!-- AFRICA-FIX-9: the account, as the card at the top of the
+                 sidebar (it was the avatar in the top bar). Same menu: your
+                 account, sign out, and for admins the running API version. -->
+            <div class="adm-acct-wrap" [class.open]="acctOpen()">
+              <button
+                #acctBtn
+                type="button"
+                class="adm-user"
+                aria-haspopup="menu"
+                aria-controls="adm-acct"
+                [attr.aria-expanded]="acctOpen()"
+                [attr.aria-label]="dict().admin.myAccount + ': ' + (auth.user()?.name ?? '')"
+                (click)="toggleAcct($event)"
+                (keydown)="onAcctTriggerKeydown($event)"
+              >
+                <span class="av" aria-hidden="true">{{ initial() }}</span>
+                <span class="who-t">
+                  <b>{{ auth.user()?.name }}</b>
+                  <span>{{ auth.user()?.role === 'admin' ? dict().admin.roleAdmin : dict().admin.roleEditor }}</span>
+                </span>
+                <i class="car" aria-hidden="true"></i>
+              </button>
+              @if (acctOpen()) {
+                <div
+                  #acctMenu
+                  id="adm-acct"
+                  class="adm-acct"
+                  role="menu"
+                  [attr.aria-label]="dict().admin.myAccount"
+                  [style.top.px]="acctPos()?.top"
+                  [style.left.px]="acctPos()?.left"
+                  [style.right.px]="acctPos()?.right"
+                  [style.width.px]="acctPos()?.width"
+                  (keydown)="onAcctMenuKeydown($event)"
+                >
+                  <a role="menuitem" class="adm-acct-item" routerLink="/admin/account/password" (click)="closeAcct()">
+                    <app-icon class="ico" name="user" /><span>{{ dict().admin.myAccount }}</span>
+                  </a>
+                  <button role="menuitem" type="button" class="adm-acct-item adm-logout" (click)="logout()" [disabled]="loggingOut()">
+                    <app-icon class="ico" name="logout" /><span>{{ dict().admin.logout }}</span>
+                  </button>
+                  @if (auth.isAdmin() && apiVersion(); as v) {
+                    <!-- AFRICA-FIX H5: the running API and its database's migration, admins only. -->
+                    <p class="adm-version" dir="ltr" [attr.title]="dict().admin.apiVersion">API {{ v.commit }} · {{ v.lastMigration ?? '—' }}</p>
+                  }
+                </div>
+              }
+            </div>
             <button #closeBtn type="button" class="adm-side-x" (click)="closeNav()" [attr.aria-label]="dict().close">&times;</button>
           </div>
           <app-side-nav [entries]="navEntries()" [ariaLabel]="dict().admin.title" [collapsible]="true" [filterable]="true" storageKey="adm-nav" />
-          <!-- Who you are, your account, sign out — nothing else (doc 50
-               §8.4). The theme toggle is in .adm-bar now. -->
-          <div class="adm-side-foot">
-            <div class="who">
-              <span class="av" aria-hidden="true">{{ initial() }}</span>
-              <div class="who-t">
-                <b>{{ auth.user()?.name }}</b>
-                <span>{{ auth.user()?.role === 'admin' ? dict().admin.roleAdmin : dict().admin.roleEditor }}</span>
-              </div>
-            </div>
-            <a class="adm-foot-row" routerLink="/admin/account/password" [attr.aria-label]="dict().admin.myAccount">
-              <app-icon class="ico" name="user" /><span class="lbl">{{ dict().admin.myAccount }}</span>
-            </a>
-            <button type="button" class="adm-foot-row adm-logout" [attr.aria-label]="dict().admin.logout" (click)="logout()" [disabled]="loggingOut()">
-              <app-icon class="ico" name="logout" /><span class="lbl">{{ dict().admin.logout }}</span>
-            </button>
-            @if (auth.isAdmin() && apiVersion(); as v) {
-              <!-- AFRICA-FIX H5: the running API and its database's migration, admins only. -->
-              <p class="adm-version" dir="ltr" [attr.title]="dict().admin.apiVersion">API {{ v.commit }} · {{ v.lastMigration ?? '—' }}</p>
-            }
-          </div>
         </aside>
         <!-- The rail's labels (hover / keyboard focus). Outside the aside, so
              the nav list's own overflow can't clip it; aria-hidden because
@@ -165,9 +140,42 @@ const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), selec
         @if (tip(); as t) {
           <div class="adm-tip" aria-hidden="true" [style.top.px]="t.top" [style.left.px]="t.left" [style.right.px]="t.right">{{ t.text }}</div>
         }
-        <main class="adm-main" [attr.inert]="navOpen() ? '' : null">
-          <router-outlet />
-        </main>
+        <!-- AFRICA-FIX-11: the sidebar runs the full height of the page; the
+             site header, the bar and the screen share the column beside it. -->
+        <div class="adm-col">
+          <app-header [attr.inert]="navOpen() ? '' : null" />
+          <!--
+            Sticky at every width (doc 50 §8): the menu button (<1000px only),
+            the name of the screen you're on, then the one theme toggle on the
+            admin and the signed-in user. The public header above scrolls away;
+            its own burger and theme toggle are hidden inside .adm-page, so
+            there is exactly one of each here.
+          -->
+          <div class="adm-bar" [attr.inert]="navOpen() ? '' : null">
+            <!-- AFRICA-FIX-11: the one sidebar toggle, at every width — ≥1280px it
+                 shrinks the sidebar to icons and back (remembered); 1000–1279px it
+                 opens the full sidebar over the icon rail; <1000px the drawer. -->
+            <button
+              #menuBtn
+              type="button"
+              class="adm-bar-btn"
+              [attr.aria-expanded]="wide() ? !rail() : navOpen()"
+              [attr.aria-label]="wide() ? (rail() ? dict().admin.sideExpand : dict().admin.sideCollapse) : dict().nav.menu"
+              aria-controls="adm-side"
+              (click)="onMenuBtn(menuBtn)"
+            >
+              <span class="bars" aria-hidden="true"><i></i><i></i><i></i></span>
+              <span class="lbl">{{ dict().nav.menu }}</span>
+            </button>
+            <span class="adm-bar-title">{{ currentLabel() }}</span>
+            <div class="adm-bar-end">
+              <app-theme-toggle />
+            </div>
+          </div>
+          <main class="adm-main" [attr.inert]="navOpen() ? '' : null">
+            <router-outlet />
+          </main>
+        </div>
       </div>
     </div>
   `,
@@ -227,6 +235,11 @@ export class AdminShellComponent {
   // `currentLabel` read it.
   readonly navEntries = computed(() => buildAdminNav(this.dict(), this.auth.isAdmin(), this.overview.data()));
   readonly loggingOut = signal(false);
+  /** AFRICA-FIX-8: the account menu under the avatar in the bar. */
+  readonly acctOpen = signal(false);
+  readonly acctPos = signal<{ top: number; width: number; left: number | null; right: number | null } | null>(null);
+  private readonly acctBtn = viewChild<ElementRef<HTMLButtonElement>>('acctBtn');
+  private readonly acctMenu = viewChild<ElementRef<HTMLElement>>('acctMenu');
   readonly initial = () => (this.auth.user()?.name ?? '?').trim().charAt(0).toUpperCase();
 
   constructor() {
@@ -247,7 +260,10 @@ export class AdminShellComponent {
 
     // Close the drawer/overlay on every navigation, so picking a screen
     // doesn't leave it open over that screen.
-    this.router.events.pipe(filter((e) => e instanceof NavigationEnd), takeUntilDestroyed(this.destroyRef)).subscribe(() => this.closeNav());
+    this.router.events.pipe(filter((e) => e instanceof NavigationEnd), takeUntilDestroyed(this.destroyRef)).subscribe(() => {
+      this.closeNav();
+      this.closeAcct();
+    });
 
     // Browser-only, after hydration: the stored ≥1280px choice (SSR always
     // renders the expanded markup, so the server and the first client render
@@ -261,7 +277,11 @@ export class AdminShellComponent {
       }
       const wide = this.document.defaultView?.matchMedia?.('(min-width: 1280px)');
       if (wide) {
-        const onChange = (e: MediaQueryListEvent) => e.matches && this.navOpen() && this.navOpen.set(false);
+        this.wide.set(wide.matches);
+        const onChange = (e: MediaQueryListEvent) => {
+          this.wide.set(e.matches);
+          if (e.matches && this.navOpen()) this.navOpen.set(false);
+        };
         wide.addEventListener('change', onChange);
         this.destroyRef.onDestroy(() => wide.removeEventListener('change', onChange));
       }
@@ -293,6 +313,14 @@ export class AdminShellComponent {
     this.destroyRef.onDestroy(() => {
       if (this.isBrowser) this.document.body.classList.remove('adm-lock');
     });
+  }
+
+  /** ≥1280px: the column (and the rail toggle); below that, the rail / drawer. */
+  readonly wide = signal(false);
+
+  onMenuBtn(opener: HTMLElement): void {
+    if (this.wide()) this.toggleRail();
+    else this.toggleNav(opener);
   }
 
   toggleNav(opener: HTMLElement): void {
@@ -367,8 +395,104 @@ export class AdminShellComponent {
 
   @HostListener('document:keydown.escape')
   onEscape(): void {
+    if (this.acctOpen()) {
+      this.closeAcct(true);
+      return;
+    }
     this.closeNav();
     this.tip.set(null);
+  }
+
+  // ---- AFRICA-FIX-8: the account menu ----
+
+  /**
+   * The menu is `position: fixed`, placed from the card's rectangle: under
+   * the card in the full sidebar, beside it in the 72px rail (the sidebar
+   * clips its overflow, so an absolutely placed menu would be cut off there).
+   */
+  private placeAcct(): void {
+    const btn = this.acctBtn()?.nativeElement;
+    if (!btn) return;
+    const r = btn.getBoundingClientRect();
+    const vw = this.document.documentElement.clientWidth;
+    const rtl = this.document.documentElement.dir === 'rtl';
+    const inRail = r.width < RAIL_MAX;
+    const width = Math.min(Math.max(r.width, 240), vw - 24);
+    if (inRail) {
+      this.acctPos.set({ top: r.top, width, left: rtl ? null : r.right + 8, right: rtl ? vw - r.left + 8 : null });
+    } else {
+      this.acctPos.set({ top: r.bottom + 6, width, left: rtl ? null : r.left, right: rtl ? vw - r.right : null });
+    }
+  }
+
+  toggleAcct(event: Event): void {
+    // Not stopPropagation: the document listener below ignores clicks inside the wrapper.
+    event.preventDefault();
+    if (this.acctOpen()) this.closeAcct();
+    else this.openAcct(false);
+  }
+
+  closeAcct(restoreFocus = false): void {
+    if (!this.acctOpen()) return;
+    this.acctOpen.set(false);
+    if (restoreFocus) this.acctBtn()?.nativeElement.focus();
+  }
+
+  /** The menu is placed from the card's position; a resize would leave it adrift. */
+  @HostListener('window:resize')
+  onResize(): void {
+    this.closeAcct();
+  }
+
+  /** A click anywhere outside the menu and its button closes it. */
+  @HostListener('document:click', ['$event'])
+  onDocumentClick(event: MouseEvent): void {
+    if (!this.acctOpen()) return;
+    const target = event.target as Node | null;
+    const wrap = this.acctBtn()?.nativeElement.parentElement;
+    if (target && wrap?.contains(target)) return;
+    this.closeAcct();
+  }
+
+  onAcctTriggerKeydown(event: KeyboardEvent): void {
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      this.openAcct(true, event.key === 'ArrowUp' ? -1 : 0);
+    }
+  }
+
+  onAcctMenuKeydown(event: KeyboardEvent): void {
+    const items = this.acctItems();
+    if (!items.length) return;
+    const at = items.indexOf(this.document.activeElement as HTMLElement);
+    let next: number | null = null;
+    if (event.key === 'ArrowDown') next = (at + 1) % items.length;
+    else if (event.key === 'ArrowUp') next = (at - 1 + items.length) % items.length;
+    else if (event.key === 'Home') next = 0;
+    else if (event.key === 'End') next = items.length - 1;
+    else if (event.key === 'Tab') this.closeAcct();
+    if (next !== null) {
+      event.preventDefault();
+      items[next].focus();
+    }
+  }
+
+  private openAcct(focusItem: boolean, index = 0): void {
+    this.placeAcct();
+    this.acctOpen.set(true);
+    if (!focusItem) return;
+    afterNextRender(
+      () => {
+        const items = this.acctItems();
+        items.at(index)?.focus();
+      },
+      { injector: this.injector },
+    );
+  }
+
+  private acctItems(): HTMLElement[] {
+    const menu = this.acctMenu()?.nativeElement;
+    return menu ? [...menu.querySelectorAll<HTMLElement>('[role="menuitem"]:not([disabled])')] : [];
   }
 
   // The locale toggle itself now lives on `<app-header>` (plan P2.2), whose
