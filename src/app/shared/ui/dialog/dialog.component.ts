@@ -93,7 +93,15 @@ export class DialogComponent {
         // the fix when something did — cheaper and more robust than
         // trying to have every ancestor dialog predict which siblings
         // might open later and skip them.
-        this.box()?.nativeElement.closest('.modal')?.removeAttribute('inert');
+        //
+        // AFRICA-FIX-8: the WHOLE path up to <body>, not only `.modal`. The
+        // outer walk marks siblings of every ancestor, so what it inerted
+        // here is usually this dialog's host (`<app-dialog>`, the sibling of
+        // the picker's own), one level above `.modal` — clearing `.modal`
+        // alone left the picker's alt-text dialog dead to every click.
+        for (let el = this.box()?.nativeElement ?? null; el && el !== document.body; el = el.parentElement) {
+          el.removeAttribute('inert');
+        }
         // Captured before moving focus into the dialog, so closing it can
         // put focus back exactly where the visitor triggered it from.
         this.restoreFocusTo = document.activeElement as HTMLElement | null;
