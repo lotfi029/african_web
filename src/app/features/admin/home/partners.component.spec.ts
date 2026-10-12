@@ -70,6 +70,21 @@ describe('AdminPartnersComponent', () => {
     return { fixture, http, c: fixture.componentInstance, toast: vi.spyOn(TestBed.inject(ToastService), 'show') };
   }
 
+  it('opens the editor on the full row, fetched by id (the list may leave out the body)', () => {
+    const { c, http } = setup();
+    c.onEdit(partner('3'));
+    expect(c.editing()).toBeNull();
+    http.expectOne('/api/v1/admin/partners/3').flush(partner('3', { bodyAr: 'نص طويل' }));
+    expect(c.editing()?.['bodyAr']).toBe('نص طويل');
+  });
+
+  it('still opens the list row if the full read fails', () => {
+    const { c, http } = setup();
+    c.onEdit(partner('3'));
+    http.expectOne('/api/v1/admin/partners/3').flush({}, { status: 500, statusText: 'Error' });
+    expect(c.editing()?.['id']).toBe('3');
+  });
+
   it('a placement toggle PATCHes that one flag', () => {
     const { http, c } = setup();
     c.setPlacement(partner('3'), { showOnPage: false });

@@ -121,10 +121,15 @@ export function swapSortOrder<T extends KernelRow>(siblings: T[], rowId: string,
  * allow-list per plan B3's gotcha ("never a shallow spread of the fetched
  * row"), since every write DTO is `.strict()` and a stray field like
  * `createdAt` or `slug` would 400. `readonly`-kind fields are never sent. */
-export function buildBody(draft: Record<string, unknown>, fields: FieldDef[]): Record<string, unknown> {
+export function buildBody(draft: Record<string, unknown>, fields: FieldDef[], opts: { partial?: boolean } = {}): Record<string, unknown> {
   const body: Record<string, unknown> = {};
   for (const field of fields) {
     if (field.kind === 'readonly') continue;
+    // AFRICA-PERF-2.6: on an edit (a PATCH), a field the draft never had is
+    // left out, never sent as null — a draft built from a list row that
+    // lacks a long text column must not erase it. A field the editor cleared
+    // is '' (or null), not missing, and still clears.
+    if (opts.partial && !(field.name in draft)) continue;
     const raw = draft[field.name];
     if (field.kind === 'number') {
       body[field.name] = raw === '' || raw === null || raw === undefined ? undefined : Number(raw);

@@ -397,7 +397,7 @@ export class InlineEditorComponent {
       return;
     }
 
-    let body = buildBody(this.draft(), this.fields());
+    let body = buildBody(this.draft(), this.fields(), { partial: !this.isNew() && !!this.draft()['id'] });
     const transform = this.transform();
     if (transform) body = transform(body);
 
