@@ -210,7 +210,13 @@ export class AdminMembersComponent {
 
   onEdit(row: AdminBodyMember): void {
     this.isNew.set(false);
-    this.editing.set({ ...row });
+    // AFRICA-PERF-2.6: the list may leave out long text; edit the full row.
+    // If that read fails the list row still opens: buildBody never sends a
+    // field the draft lacks, so nothing is erased.
+    this.api.get<AdminBodyMember>('members', row.id).subscribe({
+      next: (full) => this.editing.set({ ...full }),
+      error: () => this.editing.set({ ...row }),
+    });
   }
 
   onSaved(): void {
