@@ -1,7 +1,7 @@
-import { DOCUMENT } from '@angular/common';
-import { Component, DestroyRef, inject } from '@angular/core';
+import { DOCUMENT, isPlatformBrowser } from '@angular/common';
+import { Component, DestroyRef, PLATFORM_ID, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, RouterOutlet } from '@angular/router';
+import { ActivatedRoute, NavigationCancel, NavigationEnd, NavigationError, NavigationStart, Router, RouterOutlet } from '@angular/router';
 import { HeaderComponent } from '../header/header.component';
 import { FooterComponent } from '../footer/footer.component';
 import { LocaleService, dirFor, normalizeLocale } from '../../core/locale.service';
@@ -10,6 +10,7 @@ import { LocaleService, dirFor, normalizeLocale } from '../../core/locale.servic
   selector: 'app-shell',
   imports: [RouterOutlet, HeaderComponent, FooterComponent],
   template: `
+    <div class="route-bar" [class.on]="navigating()" aria-hidden="true"></div>
     <a class="sr" href="#main" (click)="skipToMain($event)">{{ dict().nav.skip }}</a>
     <app-header />
     <main id="main" tabindex="-1">
@@ -29,6 +30,9 @@ export class ShellComponent {
   // needing `dict()`.
   readonly dict = this.localeSvc.dict;
 
+  /** A navigation has been pending for >150ms (resolvers waiting on the API). */
+  readonly navigating = signal(false);
+
   constructor() {
     // Applied synchronously during construction so it lands in the
     // server-rendered HTML on first paint, not after hydration (Trap 2).
@@ -37,6 +41,21 @@ export class ShellComponent {
     this.route.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
       this.apply(params.get('lang'));
     });
+
+    if (!isPlatformBrowser(inject(PLATFORM_ID))) return;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    inject(Router)
+      .events.pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((e) => {
+        if (e instanceof NavigationStart) {
+          clearTimeout(timer);
+          timer = setTimeout(() => this.navigating.set(true), 150);
+        } else if (e instanceof NavigationEnd || e instanceof NavigationCancel || e instanceof NavigationError) {
+          clearTimeout(timer);
+          this.navigating.set(false);
+        }
+      });
+    this.destroyRef.onDestroy(() => clearTimeout(timer));
   }
 
   private apply(rawLang: string | null): void {

@@ -1,10 +1,10 @@
 import { CommonModule, DOCUMENT, isPlatformBrowser } from '@angular/common';
-import { ChangeDetectionStrategy, Component, ElementRef, HostListener, PLATFORM_ID, effect, inject, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, HostListener, PLATFORM_ID, afterNextRender, effect, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { filter } from 'rxjs';
 import { LocaleService, dirFor } from '../../core/locale.service';
-import { LIBRARY_TYPES, GOVERNANCE_NAV, MAIN_NAV, STORE_PATH, type MainNavEntry } from '../../core/nav-data';
+import { LIBRARY_TYPES, GOVERNANCE_NAV, MAIN_NAV, type MainNavEntry } from '../../core/nav-data';
 import { IconComponent } from '../../shared/ui/icon/icon.component';
 import { LogoComponent } from '../../shared/ui/logo/logo.component';
 import { ThemeToggleComponent } from '../../shared/ui/theme-toggle/theme-toggle.component';
@@ -37,7 +37,7 @@ export function sectionOf(url: string): DropdownName | null {
                 <a [routerLink]="linkFor(l)" [fragment]="l.fragment">{{ dict().nav[l.key] }}</a>
               }
             } @else if (item.key === 'library') {
-              <div class="dd" [class.open]="openDropdown() === 'library'">
+              <div class="dd" [class.open]="openDropdown() === 'library'" [class.hold]="hold() === 'library'" (mouseleave)="releaseHold('library')">
                 <button
                   [class.on]="section() === 'library'"
                   type="button"
@@ -49,14 +49,14 @@ export function sectionOf(url: string): DropdownName | null {
                 >
                   {{ dict().nav.library }}<i class="car"></i>
                 </button>
-                <div class="menu" id="dd-library-menu" (keydown)="onMenuKeydown($event)" (click)="closeDropdown()">
+                <div class="menu" id="dd-library-menu" (keydown)="onMenuKeydown($event)" (click)="onMenuClick('library', $event)">
                   @for (type of libraryTypes; track type) {
                     <a [routerLink]="['/', locale(), 'library', type]">{{ dict().lib[type] }}</a>
                   }
                 </div>
               </div>
             } @else {
-              <div class="dd" [class.open]="openDropdown() === 'governance'">
+              <div class="dd" [class.open]="openDropdown() === 'governance'" [class.hold]="hold() === 'governance'" (mouseleave)="releaseHold('governance')">
                 <button
                   [class.on]="section() === 'governance'"
                   type="button"
@@ -71,7 +71,7 @@ export function sectionOf(url: string): DropdownName | null {
                 <!-- Doc 52 §1.2: rendered from GOVERNANCE_NAV — bodies, then documents;
                      two columns from 1000px. Children stay plain <a>s inside .menu,
                      so onMenuKeydown's arrow keys walk them in DOM order. -->
-                <div class="menu mega" id="dd-governance-menu" (keydown)="onMenuKeydown($event)" (click)="closeDropdown()">
+                <div class="menu mega" id="dd-governance-menu" (keydown)="onMenuKeydown($event)" (click)="onMenuClick('governance', $event)">
                   @for (group of governanceNav; track group.key) {
                     <div class="col">
                       <div class="grp">{{ dict().govGroups[group.key] }}</div>
@@ -92,9 +92,10 @@ export function sectionOf(url: string): DropdownName | null {
           <!-- docs/42 §4.4: the theme toggle, next to EN/عربي. -->
           <app-theme-toggle />
           <button class="lang" type="button" (click)="switchLocale()">{{ locale() === 'ar' ? 'EN' : 'عربي' }}</button>
-          <!-- Doc 50 §7.2: next to the language button; text from 1280, icon-only (with aria-label) below. -->
-          <a class="btn btn-ghost sm store-btn" [routerLink]="['/', locale(), storePath]" routerLinkActive="on" [attr.aria-label]="dict().nav.store">
-            <app-icon name="bag" aria-hidden="true" /><span class="lbl">{{ dict().nav.store }}</span>
+          <!-- Doc 50 §7.2 slot, now the donate button (was the store): next to
+               the language button; text from 1280, icon-only (with aria-label) below. -->
+          <a class="btn btn-ghost sm store-btn donate-btn" [routerLink]="['/', locale(), 'donate']" routerLinkActive="on" [attr.aria-label]="dict().nav.donate">
+            <app-icon name="heart" aria-hidden="true" /><span class="lbl">{{ dict().nav.donate }}</span>
           </a>
           <button
             #burger
@@ -151,8 +152,7 @@ export function sectionOf(url: string): DropdownName | null {
             </details>
           }
         }
-        <a [routerLink]="['/', locale(), 'donate']">{{ dict().nav.donate }}</a>
-        <a class="mnav-store" [routerLink]="['/', locale(), storePath]">{{ dict().nav.store }}<app-icon name="bag" aria-hidden="true" /></a>
+        <a class="mnav-store mnav-donate" [routerLink]="['/', locale(), 'donate']">{{ dict().nav.donate }}<app-icon name="heart" aria-hidden="true" /></a>
         <a class="mnav-cta" [routerLink]="['/', locale(), 'gate']">{{ dict().nav.gate }}</a>
         <app-theme-toggle class="mnav-thm" variant="row" />
       </nav>
@@ -165,7 +165,6 @@ export class HeaderComponent {
 
   readonly libraryTypes = LIBRARY_TYPES;
   readonly mainNav = MAIN_NAV;
-  readonly storePath = STORE_PATH;
   readonly governanceNav = GOVERNANCE_NAV;
   readonly locale = this.localeSvc.locale;
   readonly dict = this.localeSvc.dict;
@@ -186,6 +185,8 @@ export class HeaderComponent {
 
   constructor() {
     const isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
+    const destroyRef = inject(DestroyRef);
+    afterNextRender(() => this.watchScroll(destroyRef));
 
     // Close the phone menu after every completed navigation — including
     // fragment-only ones (#about, #contact) — so it never stays open over
@@ -234,12 +235,33 @@ export class HeaderComponent {
     // would otherwise close the dropdown in the same tick it just opened.
     event.stopPropagation();
     const trigger = event.currentTarget as HTMLElement;
+    this.hold.set(null);
     if (this.openDropdown() === name) {
       this.closeDropdown();
     } else {
       this.openDropdown.set(name);
       this.openDropdownTrigger = trigger;
     }
+  }
+
+  /**
+   * A dropdown the visitor just picked a link from. The menu also opens on
+   * :hover (components.css), so closing `openDropdown` alone left it on
+   * screen under the still-hovering pointer — and the clicked link kept
+   * focus, so :focus-within held it open too. `.hold` suppresses the hover
+   * rule until the pointer leaves the dropdown.
+   */
+  readonly hold = signal<DropdownName | null>(null);
+
+  onMenuClick(name: DropdownName, event: Event): void {
+    if (!(event.target as HTMLElement | null)?.closest('a')) return;
+    this.closeDropdown();
+    this.hold.set(name);
+    (this.document.activeElement as HTMLElement | null)?.blur?.();
+  }
+
+  releaseHold(name: DropdownName): void {
+    if (this.hold() === name) this.hold.set(null);
   }
 
   closeDropdown(restoreFocus = false): void {
@@ -294,9 +316,18 @@ export class HeaderComponent {
     return typeof document === 'undefined' ? null : document.querySelector<HTMLElement>(`#dd-${name}-menu a`);
   }
 
-  @HostListener('window:scroll')
-  onScroll(): void {
-    this.scrolled.set((typeof window !== 'undefined' ? window.scrollY : 0) > 8);
+  // A passive native listener, not @HostListener('window:scroll'): in a
+  // zoneless app every Angular-bound listener marks the view dirty and
+  // schedules a full change-detection pass — on *every* scroll event, which
+  // was a steady source of jank. The signal only changes at the 8px line.
+  private watchScroll(destroyRef: DestroyRef): void {
+    const onScroll = () => {
+      const next = window.scrollY > 8;
+      if (next !== this.scrolled()) this.scrolled.set(next);
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
+    destroyRef.onDestroy(() => window.removeEventListener('scroll', onScroll));
   }
 
   // FR-G-04 (plan W4-4): only rewrote `pathname`, so a language switch from

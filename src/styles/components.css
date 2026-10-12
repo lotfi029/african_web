@@ -17,9 +17,14 @@
 .dd{position:relative}
 /* physical borders: with border-inline-end the chevron pointed sideways in RTL */
 .dd .car{width:7px;height:7px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);margin-top:-4px;transition:transform .2s}
-.dd:hover .car,.dd:focus-within .car,.dd.open .car{transform:rotate(225deg);margin-top:2px}
-.dd .menu{position:absolute;top:calc(100% + 4px);inset-inline-start:0;background:var(--menu-bg);backdrop-filter:blur(12px);border:1px solid var(--line);border-radius:var(--r2);padding:8px;min-width:252px;opacity:0;visibility:hidden;transform:translateY(8px) scale(.985);transform-origin:top;transition:opacity .24s var(--ease),transform .3s var(--ease),visibility .24s;box-shadow:var(--sh-2)}
-.dd:hover .menu,.dd:focus-within .menu,.dd.open .menu{opacity:1;visibility:visible;transform:none}
+.dd:not(.hold):hover .car,.dd:not(.hold):focus-within .car,.dd.open .car{transform:rotate(225deg);margin-top:2px}
+.dd .menu{position:absolute;top:calc(100% + 4px);inset-inline-start:0;background:var(--surface);border:1px solid var(--line);border-radius:var(--r2);padding:8px;min-width:252px;opacity:0;visibility:hidden;transform:translateY(8px) scale(.985);transform-origin:top;transition:opacity .24s var(--ease),transform .3s var(--ease),visibility .24s;box-shadow:var(--sh-2)}
+/* `.hold` (header.component.ts onMenuClick): set right after a link is picked, so the
+   still-hovering pointer doesn't keep the menu open over the page it just opened.
+   No backdrop-filter on the menu: nested inside the header's own blur it was an
+   expensive extra compositing layer on every open and hover. */
+.dd:not(.hold):hover .menu,.dd:not(.hold):focus-within .menu,.dd.open .menu{opacity:1;visibility:visible;transform:none}
+.dd.hold .menu{transition:none}
 .dd .menu a{transition:background .2s var(--ease),color .2s var(--ease),padding-inline-start .25s var(--ease)}
 .dd .menu a:hover{padding-inline-start:16px}
 .dd .menu a{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:var(--r);text-decoration:none;color:var(--text);font-size:.96rem}
@@ -32,7 +37,8 @@
 .dd .menu a.hub{font-weight:600}
 .dd .menu a.child{padding-inline-start:28px;font-size:.92rem;color:var(--text-2)}
 .dd .menu a.child:hover{padding-inline-start:32px}
-.dd .menu.mega{max-height:calc(100vh - 96px);overflow:auto}
+.dd .menu.mega{max-height:calc(100vh - 96px);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.dd .menu.mega a{padding-block:7px}
 /* Anchored at the trigger's inline end, so the wide menu opens toward the
    middle of the header row and never past the viewport edge (1000–1100px). */
 @media(min-width:1000px){.dd .menu.mega{display:grid;grid-template-columns:repeat(2,minmax(220px,1fr));column-gap:8px;min-width:520px;inset-inline-start:auto;inset-inline-end:0}}
@@ -57,6 +63,11 @@
 .btn.sm.store-btn svg{display:block;width:20px;height:20px;max-width:none}
 .store-btn .lbl{display:none}
 @media(min-width:1280px){.store-btn{width:auto;padding:0 14px}.store-btn .lbl{display:inline}}
+/* The header's donate button (it replaced the store button): filled, so it reads as the one call to action. */
+.donate-btn{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.donate-btn:hover,.donate-btn.on{background:var(--teal-800);border-color:var(--teal-800);color:var(--on-accent)}
+:root[data-theme="dark"] .donate-btn{color:var(--teal-900)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]) .donate-btn{color:var(--teal-900)}}
 /* Doc 50 §7.4: the nav items plus theme, language and store must fit on one
    row from the 1000px burger breakpoint up (English is the widest). Doc 52
    §3.3 adds a seventh item (Partners), so the compact spacing now applies at
@@ -911,3 +922,22 @@ html[dir=rtl] .mem-more:hover .arr{transform:scaleX(-1) translateX(3px)}
 .mem-main .prose{margin:0}
 .mem-main .mem-lead{font-size:1.08rem;line-height:1.9;margin:0}
 .ph .mem-ph-role{color:var(--accent);font-weight:600;margin:6px 0 0}
+
+/* ===== governance pages: rail + content, and in-place loading =====
+   .gov-rail holds the side nav and the licence line as ONE grid cell of
+   .page (they used to be two cells, which pushed the content into the
+   narrow rail column). .is-busy dims the previous sub-page while the next
+   one loads instead of blanking it. */
+.gov-rail{min-width:0}
+.gov-main{min-width:0;transition:opacity .2s var(--ease)}
+.gov-main.is-busy{opacity:.45;pointer-events:none}
+
+/* ===== route progress bar (shell.component.ts) =====
+   Shown only when a navigation takes longer than ~150ms, so a slow API
+   response reads as "loading" instead of "the click didn't work". */
+.route-bar{position:fixed;inset-inline:0;top:0;height:3px;z-index:200;pointer-events:none;overflow:hidden;opacity:0;transition:opacity .2s}
+.route-bar.on{opacity:1}
+.route-bar::before{content:"";position:absolute;inset-block:0;inset-inline-start:0;width:40%;background:var(--sand);border-radius:0 3px 3px 0;animation:route-bar 1.1s var(--ease-2) infinite}
+@keyframes route-bar{from{transform:translateX(-100%)}to{transform:translateX(260%)}}
+html[dir=rtl] .route-bar::before{animation-name:route-bar-rtl}
+@keyframes route-bar-rtl{from{transform:translateX(100%)}to{transform:translateX(-260%)}}

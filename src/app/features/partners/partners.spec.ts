@@ -53,6 +53,26 @@ describe('home PartnersComponent', () => {
     expect(el.querySelector('app-partner-card')).toBeNull();
   });
 
+  it('turns the logos into a moving belt when motion is allowed, with the copies hidden from screen readers and keyboards', () => {
+    vi.stubGlobal('matchMedia', (q: string) => ({ matches: false, media: q, addEventListener() {}, removeEventListener() {} }));
+    TestBed.configureTestingModule({ providers: [provideRouter([])] });
+    const fixture = TestBed.createComponent(PartnersComponent);
+    fixture.componentRef.setInput('partners', [P('1'), P('2')]);
+    fixture.componentRef.setInput('meta', { total: 2, style: 'logos' });
+    fixture.detectChanges();
+    TestBed.tick();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('.pbelt')?.classList).toContain('is-live');
+    const items = Array.from(el.querySelectorAll('.pbelt-track > li'));
+    expect(items).toHaveLength(20); // two halves of ≥10 tiles
+    const real = items.filter((li) => !li.hasAttribute('aria-hidden'));
+    expect(real).toHaveLength(2);
+    for (const li of items.slice(2)) {
+      expect(li.getAttribute('aria-hidden')).toBe('true');
+      expect(li.querySelector('a')?.getAttribute('tabindex')).toBe('-1');
+    }
+  });
+
   it('shows "view all" whenever the partners page lists anyone', () => {
     expect(render([P('1')], { total: 0, style: 'cards' }).textContent).not.toContain('عرض كل الشركاء');
     TestBed.resetTestingModule();

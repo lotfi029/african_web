@@ -95,11 +95,17 @@ export function groupDocuments(documents: GovDocument[], layout: DocCategoryLayo
     </div>
     <div class="wrap wrap-pad">
       <div class="page">
-        <app-side-nav [entries]="sideNavEntries()" [ariaLabel]="dict().govPage.rail" />
-        @if (licenceNo(); as lic) {
-          <p class="side-lic">{{ dict().govPage.licNo }}: {{ lic }}</p>
-        }
-        <div>
+        <!-- One grid cell for the rail and the licence line. The licence <p>
+             used to be its own child of the two-column .page grid, so it took
+             the content column and pushed the content into the narrow rail
+             column on the next row (documents squeezed to ~190px). -->
+        <aside class="gov-rail">
+          <app-side-nav [entries]="sideNavEntries()" [ariaLabel]="dict().govPage.rail" />
+          @if (licenceNo(); as lic) {
+            <p class="side-lic">{{ dict().govPage.licNo }}: {{ lic }}</p>
+          }
+        </aside>
+        <div class="gov-main" [class.is-busy]="busy()" [attr.aria-busy]="busy()">
           @switch (loaded().kind) {
             @case ('members') {
               @let d = asMembers(loaded());
@@ -286,8 +292,17 @@ export class GovernanceComponent {
     });
   }
 
+  /** True while a sub-page is loading over the previous one's content. */
+  readonly busy = signal(false);
+
   private load(sub: GovSlug, meetingId: string | null): void {
-    this.loaded.set({ kind: 'loading' });
+    // Keep the previous page on screen (dimmed) while the next one loads,
+    // instead of blanking to "…" — the blank flash made every rail/menu
+    // click feel like the page broke. First load and error states still
+    // show the loading placeholder.
+    const k = this.loaded().kind;
+    if (k === 'loading' || k === 'error' || k === 'not-found') this.loaded.set({ kind: 'loading' });
+    else this.busy.set(true);
 
     // This component is reused (not destroyed) across every /governance/:sub
     // route on the same config, so a slower response for a sub-page the
@@ -306,7 +321,7 @@ export class GovernanceComponent {
         .subscribe({
           next: (data) => {
             if (sub !== this.sub() || meetingId !== this.meetingId()) return;
-            this.loaded.set({ kind: 'members', data });
+            this.done({ kind: 'members', data });
           },
           error: (err: ApiError) => {
             if (sub !== this.sub() || meetingId !== this.meetingId()) return;
@@ -328,7 +343,7 @@ export class GovernanceComponent {
           .subscribe({
             next: (data) => {
               if (sub !== this.sub() || meetingId !== this.meetingId()) return;
-              this.loaded.set({ kind: 'meeting-detail', data });
+              this.done({ kind: 'meeting-detail', data });
               const dict = this.dict();
               this.seo.set({
                 title: `${data.meeting.title} — ${dict.short}`,
@@ -350,7 +365,7 @@ export class GovernanceComponent {
           .subscribe({
             next: (data) => {
               if (sub !== this.sub() || meetingId !== this.meetingId()) return;
-              this.loaded.set({ kind: 'meetings', data });
+              this.done({ kind: 'meetings', data });
             },
             error: (err: ApiError) => {
               if (sub !== this.sub() || meetingId !== this.meetingId()) return;
@@ -369,7 +384,7 @@ export class GovernanceComponent {
         .subscribe({
           next: (data) => {
             if (sub !== this.sub() || meetingId !== this.meetingId()) return;
-            this.loaded.set({ kind: 'documents', data });
+            this.done({ kind: 'documents', data });
           },
           error: (err: ApiError) => {
             if (sub !== this.sub() || meetingId !== this.meetingId()) return;
@@ -380,14 +395,19 @@ export class GovernanceComponent {
       return;
     }
 
-    this.loaded.set({ kind: 'not-found' });
+    this.done({ kind: 'not-found' });
+  }
+
+  private done(next: Loaded): void {
+    this.busy.set(false);
+    this.loaded.set(next);
   }
 
   // Every failure lands here rather than leaving `loaded()` stuck at
   // `{kind:'loading'}` forever (plan W0-2) — the previous behaviour on any
   // 4xx/5xx from these five endpoints.
   private setLoadError(err: ApiError): void {
-    this.loaded.set({ kind: 'error', message: err.uiMessage ?? messageFor(undefined, this.locale()) });
+    this.done({ kind: 'error', message: err.uiMessage ?? messageFor(undefined, this.locale()) });
   }
 
   private setSeo(sub: GovSlug): void {

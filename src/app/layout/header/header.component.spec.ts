@@ -25,18 +25,20 @@ describe('HeaderComponent (doc 50 §7)', () => {
     expect(phone).toEqual(desktop);
   });
 
-  it('puts the store button between the language button and the burger', () => {
+  it('puts the donate button (formerly the store) between the language button and the burger', () => {
     const acts = Array.from(render().querySelector('.acts')!.children);
-    const store = acts.findIndex((c) => c.classList.contains('store-btn'));
-    expect(acts[store - 1].classList.contains('lang')).toBe(true);
-    expect(acts[store + 1].classList.contains('burger')).toBe(true);
-    expect(acts[store].getAttribute('href')).toBe('/ar/store');
-    expect(acts[store].getAttribute('aria-label')).toBe('المتجر');
+    const donate = acts.findIndex((c) => c.classList.contains('donate-btn'));
+    expect(acts[donate - 1].classList.contains('lang')).toBe(true);
+    expect(acts[donate + 1].classList.contains('burger')).toBe(true);
+    expect(acts[donate].getAttribute('href')).toBe('/ar/donate');
+    expect(acts[donate].getAttribute('aria-label')).toBe('تبرع');
   });
 
-  it('lists the store in the phone panel too, and keeps the gate CTA', () => {
+  it('lists donate once in the phone panel, no store link, and keeps the gate CTA', () => {
     const el = render();
-    expect(el.querySelector('.mnav .mnav-store')?.getAttribute('href')).toBe('/ar/store');
+    expect(el.querySelector('.mnav .mnav-donate')?.getAttribute('href')).toBe('/ar/donate');
+    expect(el.querySelectorAll('.mnav a[href="/ar/donate"]')).toHaveLength(1);
+    expect(el.querySelector('.mnav a[href="/ar/store"]')).toBeNull();
     expect(el.querySelector('.mnav .mnav-cta')?.getAttribute('href')).toBe('/ar/gate');
   });
 });
