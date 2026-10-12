@@ -5,6 +5,7 @@ import { map } from 'rxjs';
 import { LocaleService } from '../../core/locale.service';
 import { ApiService } from '../../core/api.service';
 import { SeoService } from '../../core/seo.service';
+import { PageLoadingService } from '../../core/page-loading.service';
 import { MEMBER_BODY_SLUGS, MEETING_BODY_SLUGS, DOCUMENT_CATEGORY_SLUGS, hubOf, type GovSlug } from '../../core/nav-data';
 import { governanceSideNav } from './governance-nav';
 import { EmptyStateComponent } from '../../shared/ui/empty-state/empty-state.component';
@@ -235,6 +236,7 @@ export class GovernanceComponent {
   private readonly api = inject(ApiService);
   private readonly seo = inject(SeoService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly pageLoading = inject(PageLoadingService);
 
   readonly dict = this.localeSvc.dict;
   readonly locale = this.localeSvc.locale;
@@ -290,10 +292,19 @@ export class GovernanceComponent {
       const id = this.meetingId();
       untracked(() => this.load(sub, id));
     });
+    // Leaving governance mid-load must not leave the shell's bar running.
+    this.destroyRef.onDestroy(() => this.pageLoading.busy.set(false));
   }
 
   /** True while a sub-page is loading over the previous one's content. */
   readonly busy = signal(false);
+
+  // Mirrored to the shell's route bar: the router has already finished by
+  // the time this fetch starts, so its own events never show the bar.
+  private setBusy(value: boolean): void {
+    this.busy.set(value);
+    this.pageLoading.busy.set(value);
+  }
 
   private load(sub: GovSlug, meetingId: string | null): void {
     // Keep the previous page on screen (dimmed) while the next one loads,
@@ -302,7 +313,7 @@ export class GovernanceComponent {
     // show the loading placeholder.
     const k = this.loaded().kind;
     if (k === 'loading' || k === 'error' || k === 'not-found') this.loaded.set({ kind: 'loading' });
-    else this.busy.set(true);
+    else this.setBusy(true);
 
     // This component is reused (not destroyed) across every /governance/:sub
     // route on the same config, so a slower response for a sub-page the
@@ -399,7 +410,7 @@ export class GovernanceComponent {
   }
 
   private done(next: Loaded): void {
-    this.busy.set(false);
+    this.setBusy(false);
     this.loaded.set(next);
   }
 
