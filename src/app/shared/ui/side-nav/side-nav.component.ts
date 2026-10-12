@@ -450,7 +450,8 @@ export class SideNavComponent {
   }
 
   /** Brings the active row into view without ever scrolling the page. The
-   * public chip row: centred horizontally. The admin list: `block:'nearest'`
+   * public chip row: centred horizontally. The admin list and the
+   * governance rail (which scrolls on its own from 900px): `block:'nearest'`
    * inside the nearest scroll box within the sidebar — `.nv-scroll` from
    * 1000px, the drawer itself below. Not `scrollIntoView()`, which also
    * scrolls the window whenever the row sits below the fold (the sticky
@@ -461,7 +462,9 @@ export class SideNavComponent {
     const active = nav?.querySelector<HTMLElement>('a.on');
     if (!nav || !active) return;
     if (getComputedStyle(nav).flexDirection !== 'row') {
-      if (nav.classList.contains('sidenav-adm')) this.revealInList(active);
+      // The admin list, and the governance rail, which scrolls on its own
+      // from 900px (a no-op where nothing around the list scrolls).
+      this.revealInList(active);
       return;
     }
     const navBox = nav.getBoundingClientRect();
@@ -477,7 +480,9 @@ export class SideNavComponent {
       const overflowY = getComputedStyle(box).overflowY;
       if ((overflowY === 'auto' || overflowY === 'scroll') && box.scrollHeight > box.clientHeight) {
         const top = box.getBoundingClientRect().top + box.clientTop;
-        const bottom = top + box.clientHeight;
+        // Before the page has scrolled, the sticky governance rail can reach
+        // past the window: count only the part on screen.
+        const bottom = Math.min(top + box.clientHeight, window.innerHeight);
         const row = active.getBoundingClientRect();
         if (row.top < top) box.scrollTop -= top - row.top;
         else if (row.bottom > bottom) box.scrollTop += row.bottom - bottom;
