@@ -52,9 +52,10 @@ export function licenceStatus(expiresOn: string | null | undefined, today: strin
     </div>
     <div class="wrap wrap-pad">
       <div class="page">
-        <div>
+        <!-- The same rail block as the other governance pages (sticky, scrolls on its own). -->
+        <aside class="gov-rail">
           <app-side-nav [entries]="sideNav()" [ariaLabel]="dict().govPage.rail" />
-        </div>
+        </aside>
         <div>
           @switch (state().kind) {
             @case ('loading') {

@@ -972,8 +972,14 @@ html[dir=rtl] .mem-more:hover .arr{transform:scaleX(-1) translateX(3px)}
    one loads instead of blanking it. */
 .gov-rail{min-width:0}
 /* The rail sticks as one block. .sidenav's own sticky slid the nav down the
-   rail on scroll while the licence line stayed put, so the nav covered it. */
-@media(min-width:900px){.gov-rail{position:sticky;top:100px;align-self:start}.gov-rail .sidenav{position:static}}
+   rail on scroll while the licence line stayed put, so the nav covered it.
+   Taller than the window (14 links + the licence), it scrolls on its own;
+   overscroll stays in it. The 4px padding (cancelled by the margin) keeps the
+   hover nudge and the focus ring from being clipped by the scroll box. */
+@media(min-width:900px){
+  .gov-rail{position:sticky;top:100px;align-self:start;max-height:calc(100vh - 116px);overflow-y:auto;overscroll-behavior:contain;padding:4px;margin:-4px;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+  .gov-rail .sidenav{position:static}
+}
 .gov-main{min-width:0;transition:opacity .2s var(--ease)}
 .gov-main.is-busy{opacity:.45;pointer-events:none}
 

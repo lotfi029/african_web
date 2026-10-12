@@ -42,7 +42,9 @@ import type { BodyHubResult } from './body-hub.resolver';
       </div>
       <div class="wrap wrap-pad">
         <div class="page">
-          <app-side-nav [entries]="sideNavEntries()" [ariaLabel]="dict().govPage.rail" />
+          <aside class="gov-rail">
+            <app-side-nav [entries]="sideNavEntries()" [ariaLabel]="dict().govPage.rail" />
+          </aside>
           <div class="hub">
             @if (h.body.coverAsset; as cover) {
               <div class="hub-cover">
