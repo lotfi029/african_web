@@ -205,7 +205,7 @@ export function sectionsFrom(entries: SideNavEntry[]): Section[] {
             }
             {{ entry.label }}
             @if (entry.count !== undefined) {
-              <span class="n">{{ entry.count }}</span>
+              <span class="n" [class.zero]="entry.count === 0">{{ entry.count }}</span>
             }
           </a>
         }
