@@ -70,7 +70,7 @@ describe('GovernanceComponent documents (plan §7.2)', () => {
     expect(rows.map((r) => r.querySelector('.ix')?.textContent?.trim())).toEqual(['1', '2', '3']);
     expect(el.querySelector('.tl')).toBeNull();
     const view = rows[0].querySelector<HTMLAnchorElement>('.racts a.btn-ghost')!;
-    expect(view.getAttribute('href')).toBe('/files/p1/full');
+    expect(view.getAttribute('href')).toBe('/files/p1?inline=1');
     expect(view.getAttribute('target')).toBe('_blank');
     expect(view.getAttribute('rel')).toBe('noopener');
     expect(rows[0].querySelector('.racts a.btn-quiet')?.getAttribute('href')).toBe(`/files/p1?download=1&name=${encodeURIComponent('لائحة أ')}`);
