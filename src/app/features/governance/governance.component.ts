@@ -1,7 +1,9 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { NgTemplateOutlet } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { map } from 'rxjs';
+import { matchesSearch } from '../../core/text-search';
 import { LocaleService } from '../../core/locale.service';
 import { ApiService } from '../../core/api.service';
 import { SeoService } from '../../core/seo.service';
@@ -70,9 +72,21 @@ export function groupDocuments(documents: GovDocument[], layout: DocCategoryLayo
     .map(([year, docs]) => ({ year, heading: year || noYearLabel, documents: docs }));
 }
 
+/** Plan §7.2: the head chip's "last updated" year — the newest `year` or `effectiveOn` year, or null when no document has either. */
+export function latestDocumentYear(documents: GovDocument[]): number | null {
+  let latest: number | null = null;
+  for (const doc of documents) {
+    for (const y of [doc.year, doc.effectiveOn?.slice(0, 4)]) {
+      const n = y ? parseInt(y, 10) : NaN;
+      if (!Number.isNaN(n) && (latest === null || n > latest)) latest = n;
+    }
+  }
+  return latest;
+}
+
 @Component({
   selector: 'app-governance',
-  imports: [EmptyStateComponent, SideNavComponent, ImgComponent, IconComponent, RouterLink, DocThumbComponent, MemberCardComponent, MeetingRowComponent],
+  imports: [EmptyStateComponent, SideNavComponent, ImgComponent, IconComponent, RouterLink, NgTemplateOutlet, DocThumbComponent, MemberCardComponent, MeetingRowComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="ph">
@@ -92,6 +106,15 @@ export function groupDocuments(documents: GovDocument[], layout: DocCategoryLayo
         </nav>
         <h1>{{ pageHeading() }}</h1>
         <p>{{ pageLede() }}</p>
+        @if (docChips(); as chips) {
+          <ul class="ph-chips">
+            <li>{{ dict().govPage.docCount }}: <b>{{ chips.count }}</b></li>
+            @if (chips.year) {
+              <li>{{ dict().govPage.lastUpdate }}: <b>{{ chips.year }}</b></li>
+            }
+            <li>{{ dict().govPage.pdfFormat }}</li>
+          </ul>
+        }
       </div>
     </div>
     <div class="wrap wrap-pad">
@@ -103,7 +126,7 @@ export function groupDocuments(documents: GovDocument[], layout: DocCategoryLayo
         <aside class="gov-rail">
           <app-side-nav [entries]="sideNavEntries()" [ariaLabel]="dict().govPage.rail" />
           @if (licenceNo(); as lic) {
-            <p class="side-lic">{{ dict().govPage.licNo }}: {{ lic }}</p>
+            <p class="side-lic"><span>{{ dict().govPage.licNo }}</span><span class="lic-n">{{ lic }}</span></p>
           }
         </aside>
         <div class="gov-main" [class.is-busy]="busy()" [attr.aria-busy]="busy()">
@@ -173,43 +196,71 @@ export function groupDocuments(documents: GovDocument[], layout: DocCategoryLayo
                 @if (hasPendingDocuments(d.documents)) {
                   <p class="text-muted-sm gov-docs-note">{{ dict().govPage.pendingNote }}</p>
                 }
-                <!-- Doc 52 §1.5: a by_year page groups its documents under year
-                     headings, newest first; a by_order page is one list. -->
-                @for (group of documentGroups(d); track group.year) {
-                  @if (group.heading) {
-                    <h2 class="h3 doc-year">{{ group.heading }}</h2>
-                  }
-                  <div class="docs">
-                    @for (doc of group.documents; track doc.id; let i = $index) {
-                      @if (doc.asset; as asset) {
-                        <a class="doc" [href]="fileUrl(asset.publicId)" target="_blank" rel="noopener">
-                          <span class="ix">{{ i + 1 }}</span>
-                          <app-doc-thumb [asset]="asset" />
-                          <span>
-                            <span class="t">{{ doc.title }}</span>
-                            <span class="m">{{ doc.effectiveOn ? formatDate(doc.effectiveOn) : (doc.year ?? doc.version ?? '') }} · {{ formatBytes(asset.sizeBytes) }}</span>
-                          </span>
-                          <span class="dl">{{ dict().govPage.dlPdf }} ↓</span>
-                        </a>
-                      } @else {
-                        <!-- A4 (docs/39 P1 item 4): kept in the list, not
-                             hidden -- the register itself is the governance
-                             disclosure -- but with no per-row "قريباً"
-                             anymore; hasPendingDocuments() above already
-                             says so once, for the whole list. -->
-                        <span class="doc pending">
-                          <span class="ix">{{ i + 1 }}</span>
-                          <span class="ic"><app-icon name="doc" /></span>
-                          <span>
-                            <span class="t">{{ doc.title }}</span>
-                            <span class="m">{{ doc.effectiveOn ? formatDate(doc.effectiveOn) : (doc.year ?? doc.version ?? '') }}</span>
-                          </span>
-                        </span>
-                      }
+                <input
+                  type="search"
+                  class="gov-q"
+                  [placeholder]="dict().govPage.searchDocs"
+                  [attr.aria-label]="dict().govPage.searchDocs"
+                  [value]="query()"
+                  (input)="query.set($any($event.target).value)"
+                />
+                @let shown = filterDocuments(d.documents, query());
+                @if (!shown.length) {
+                  <app-empty-state [title]="dict().govPage.noMatch" />
+                } @else if (d.category.layout === 'by_year') {
+                  <!-- Plan §7.2 variant C: a by_year category is a timeline —
+                       one dot per year on a rail, newest first, undated last. -->
+                  <div class="tl">
+                    @for (group of documentGroups(d, shown); track group.year) {
+                      <section class="tl-grp">
+                        <h2 class="tl-y">{{ group.heading }}</h2>
+                        <ul class="tl-list">
+                          @for (doc of group.documents; track doc.id) {
+                            <ng-container *ngTemplateOutlet="docRow; context: { $implicit: doc, n: null }" />
+                          }
+                        </ul>
+                      </section>
                     }
                   </div>
+                } @else {
+                  <!-- Plan §7.2 variant A: a by_order category is a numbered
+                       register. The number is the document's place in the
+                       whole register, so it stays put while searching. -->
+                  <ol class="reg">
+                    @for (doc of shown; track doc.id) {
+                      <ng-container *ngTemplateOutlet="docRow; context: { $implicit: doc, n: d.documents.indexOf(doc) + 1 }" />
+                    }
+                  </ol>
                 }
               }
+              <ng-template #docRow let-doc let-n="n">
+                <li class="rrow" [class.pending]="!doc.asset">
+                  @if (n) {
+                    <span class="ix">{{ n }}</span>
+                  }
+                  @if (doc.asset; as asset) {
+                    <app-doc-thumb [asset]="asset" />
+                  } @else {
+                    <!-- A4 (docs/39 P1 item 4): a pending row stays in the
+                         register — hasPendingDocuments() says so once above. -->
+                    <span class="ic"><app-icon name="doc" /></span>
+                  }
+                  <span class="rb">
+                    <span class="t">{{ doc.title }}</span>
+                    <span class="m">{{ docMeta(doc) }}</span>
+                  </span>
+                  @if (doc.asset; as asset) {
+                    <span class="racts">
+                      <a class="btn btn-ghost sm" [href]="fileUrl(asset.publicId)" target="_blank" rel="noopener">
+                        {{ dict().govPage.view }}<span class="sr"> — {{ doc.title }} {{ dict().govPage.newWindow }}</span>
+                      </a>
+                      <a class="btn btn-quiet sm" [href]="downloadUrl(asset.publicId, doc.title)">
+                        {{ dict().govPage.dlPdf }} <span aria-hidden="true">↓</span><span class="sr"> — {{ doc.title }}</span>
+                      </a>
+                    </span>
+                  }
+                </li>
+              </ng-template>
               <div class="mt-40">
                 <h2 class="h2 h2-compact">{{ dict().govPage.articlesT }}</h2>
                 <app-empty-state [title]="dict().govPage.noArticles" />
@@ -259,6 +310,17 @@ export class GovernanceComponent {
 
   readonly loaded = signal<Loaded>({ kind: 'loading' });
 
+  /** Plan §7.2: the documents page's title filter. */
+  readonly query = signal('');
+  private querySub: GovSlug | null = null;
+
+  /** Plan §7.2: the head chips under the lede — documents pages only. */
+  readonly docChips = computed(() => {
+    const l = this.loaded();
+    if (l.kind !== 'documents' || !l.data.documents.length) return null;
+    return { count: l.data.documents.length, year: latestDocumentYear(l.data.documents) };
+  });
+
   // Plan L3: a single `<h1>{{ dict().gov[sub()] }}` used to serve every
   // case including meeting-detail, so the meeting's own title was never
   // a heading anywhere on the page — even though the SEO title (setSeo,
@@ -290,7 +352,12 @@ export class GovernanceComponent {
     effect(() => {
       const sub = this.sub();
       const id = this.meetingId();
-      untracked(() => this.load(sub, id));
+      untracked(() => {
+        // A search typed on one category shouldn't carry over to the next.
+        if (sub !== this.querySub) this.query.set('');
+        this.querySub = sub;
+        this.load(sub, id);
+      });
     });
     // Leaving governance mid-load must not leave the shell's bar running.
     this.destroyRef.onDestroy(() => this.pageLoading.busy.set(false));
@@ -453,8 +520,24 @@ export class GovernanceComponent {
   }
 
   /** Doc 52 §1.5: a by_year category's documents grouped by year, newest first, undated last; one ungrouped list otherwise. */
-  documentGroups(d: DocumentsResponse): DocumentGroup[] {
-    return groupDocuments(d.documents, d.category.layout, this.dict().govPage.noYear);
+  documentGroups(d: DocumentsResponse, documents: GovDocument[] = d.documents): DocumentGroup[] {
+    return groupDocuments(documents, d.category.layout, this.dict().govPage.noYear);
+  }
+
+  /** Title search with the same Arabic folding (أ/إ/آ→ا, ة→ه…) as the API's own search. */
+  filterDocuments(documents: GovDocument[], query: string): GovDocument[] {
+    return query.trim() ? documents.filter((doc) => matchesSearch(doc.title, query)) : documents;
+  }
+
+  /** A row's meta line: date (or year/version) · size, skipping whichever is missing. */
+  docMeta(doc: GovDocument): string {
+    const when = doc.effectiveOn ? this.formatDate(doc.effectiveOn) : (doc.year ?? doc.version ?? '');
+    return [when, doc.asset ? formatBytes(doc.asset.sizeBytes) : ''].filter(Boolean).join(' · ');
+  }
+
+  /** Same attachment link the licensing page uses (`?download=1&name=`, doc 45 §E2). */
+  downloadUrl(publicId: string, title: string): string {
+    return `/files/${publicId}?download=1&name=${encodeURIComponent(title)}`;
   }
 
   // A4: one notice above the whole list, rather than the "قريباً" every

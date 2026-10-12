@@ -61,6 +61,14 @@ describe('SideNavComponent', () => {
     return fixture;
   }
 
+  it('the public rail marks a zero count (faded pill, plan §7.2)', () => {
+    const fixture = TestBed.createComponent(SideNavComponent);
+    fixture.componentRef.setInput('entries', [{ routerLink: ['/a'], label: 'A', count: 0 }, { routerLink: ['/b'], label: 'B', count: 3 }]);
+    fixture.detectChanges();
+    const pills = Array.from(fixture.nativeElement.querySelectorAll('.sidenav a .n')) as HTMLElement[];
+    expect(pills.map((p) => p.classList.contains('zero'))).toEqual([true, false]);
+  });
+
   it('when collapsible and filterable are both false, every group is open (the @else branch has no concept of closed)', () => {
     const fixture = setup({ collapsible: false, filterable: false });
     expect(fixture.componentInstance.isOpen('home')).toBe(true);
