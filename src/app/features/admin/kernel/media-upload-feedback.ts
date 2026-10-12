@@ -6,6 +6,7 @@ export const MAX_PDF_BYTES = 10 * 1024 * 1024;
 
 interface UploadDict {
   tooBig: string;
+  tooManyPx: string;
   badType: string;
   dropHint: string;
 }
@@ -26,6 +27,8 @@ export function oversizeMessage(file: File, d: UploadDict): string | null {
  */
 export function uploadErrorMessage(err: ApiError, d: UploadDict, fallback: string): string {
   const title = typeof err.error === 'object' && err.error ? String((err.error as { title?: unknown }).title ?? '') : '';
+  // AFRICA-PERF-1.1: the pixel cap (24 MP) is about dimensions, not bytes — «up to 5 MB» would mislead.
+  if (/megapixel/i.test(title)) return d.tooManyPx;
   if (err.status === 413 || /exceeds|limit|pixels/i.test(title)) return `${d.tooBig} ${d.dropHint}`;
   if (/unsupported file type/i.test(title)) return d.badType;
   return err.uiMessage ?? fallback;

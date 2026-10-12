@@ -36,6 +36,8 @@ export const ERROR_MESSAGES: Record<string, Record<Locale, string>> = {
   // Doc 45 §E: licences and the settings they manage.
   PRIMARY_REQUIRED: { ar: 'يجب أن يبقى ترخيص أساسي؛ اجعل ترخيصاً آخر أساسياً أولاً.', en: 'There must be a primary licence; make another licence primary first.' },
   MANAGED_BY_LICENCE: { ar: 'هذه القيمة تأتي من الترخيص الأساسي؛ عدّلها من صفحة التراخيص.', en: 'This value comes from the primary licence; edit it in Licences.' },
+  // AFRICA-PERF-1.1: the API's image queue is full (503); retrying shortly works.
+  SERVICE_BUSY: { ar: 'المعالجة مشغولة، أعد المحاولة بعد لحظات.', en: 'Processing is busy — try again in a moment.' },
   INTERNAL_ERROR: { ar: 'حدث خطأ في الخادم. حاول لاحقاً.', en: 'A server error occurred. Please try again later.' },
   UNKNOWN: { ar: 'حدث خطأ غير متوقع.', en: 'An unexpected error occurred.' },
 };
