@@ -55,6 +55,8 @@ describe('home PartnersComponent', () => {
 
   it('turns the logos into a moving belt when motion is allowed, with the copies hidden from screen readers and keyboards', () => {
     vi.stubGlobal('matchMedia', (q: string) => ({ matches: false, media: q, addEventListener() {}, removeEventListener() {} }));
+    // With motion allowed the section's reveal-on-scroll directive needs one; jsdom has none.
+    vi.stubGlobal('IntersectionObserver', class { observe() {} unobserve() {} disconnect() {} });
     TestBed.configureTestingModule({ providers: [provideRouter([])] });
     const fixture = TestBed.createComponent(PartnersComponent);
     fixture.componentRef.setInput('partners', [P('1'), P('2')]);
