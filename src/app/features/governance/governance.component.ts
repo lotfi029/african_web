@@ -166,7 +166,7 @@ export function latestDocumentYear(documents: GovDocument[]): number | null {
                 <div class="prose" [innerHTML]="d.meeting.resolutions"></div>
               }
               @if (d.meeting.minutesAsset; as asset) {
-                <p class="mt-16"><a class="doc dl" [href]="fileUrl(asset.publicId)">{{ dict().govPage.dlPdf }}</a></p>
+                <p class="mt-16"><a class="doc dl" [href]="pdfUrl(asset.publicId)">{{ dict().govPage.dlPdf }}</a></p>
               }
               @if (d.attachments.length) {
                 <div class="atts mt-16">
@@ -251,7 +251,7 @@ export function latestDocumentYear(documents: GovDocument[]): number | null {
                   </span>
                   @if (doc.asset; as asset) {
                     <span class="racts">
-                      <a class="btn btn-ghost sm" [href]="fileUrl(asset.publicId)" target="_blank" rel="noopener">
+                      <a class="btn btn-ghost sm" [href]="viewUrl(asset.publicId)" target="_blank" rel="noopener">
                         {{ dict().govPage.view }}<span class="sr"> — {{ doc.title }} {{ dict().govPage.newWindow }}</span>
                       </a>
                       <a class="btn btn-quiet sm" [href]="downloadUrl(asset.publicId, doc.title)">
@@ -497,8 +497,16 @@ export class GovernanceComponent {
     return meeting.totalMembers ? Math.round((meeting.attendeesCount / meeting.totalMembers) * 100) : 0;
   }
 
-  fileUrl(publicId: string): string {
-    return this.api.fileUrl(publicId, 'full');
+  // Not ApiService.fileUrl(id, 'full'): for a PDF that is the WebP preview of
+  // page 1, so «عرض» opened a picture and «تحميل PDF» downloaded an image.
+  /** The PDF itself, shown in the browser's viewer (files.controller.ts `?inline=1`). */
+  viewUrl(publicId: string): string {
+    return `/files/${publicId}?inline=1`;
+  }
+
+  /** The PDF itself; a PDF downloads by default. */
+  pdfUrl(publicId: string): string {
+    return `/files/${publicId}`;
   }
 
 
