@@ -1,10 +1,11 @@
 import { DOCUMENT, isPlatformBrowser } from '@angular/common';
-import { Component, DestroyRef, PLATFORM_ID, inject, signal } from '@angular/core';
+import { Component, DestroyRef, PLATFORM_ID, effect, inject, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, NavigationCancel, NavigationEnd, NavigationError, NavigationStart, Router, RouterOutlet } from '@angular/router';
 import { HeaderComponent } from '../header/header.component';
 import { FooterComponent } from '../footer/footer.component';
 import { LocaleService, dirFor, normalizeLocale } from '../../core/locale.service';
+import { PageLoadingService } from '../../core/page-loading.service';
 
 @Component({
   selector: 'app-shell',
@@ -30,7 +31,7 @@ export class ShellComponent {
   // needing `dict()`.
   readonly dict = this.localeSvc.dict;
 
-  /** A navigation has been pending for >150ms (resolvers waiting on the API). */
+  /** A navigation (resolvers waiting on the API) or a page's own load has been pending for >150ms. */
   readonly navigating = signal(false);
 
   constructor() {
@@ -44,17 +45,31 @@ export class ShellComponent {
 
     if (!isPlatformBrowser(inject(PLATFORM_ID))) return;
     let timer: ReturnType<typeof setTimeout> | undefined;
+    let routing = false;
+    let pageBusy = false;
+    // One 150 ms delay for both kinds of wait, so a fast answer never flashes the bar.
+    const sync = () => {
+      if (routing || pageBusy) {
+        timer ??= setTimeout(() => this.navigating.set(true), 150);
+      } else {
+        clearTimeout(timer);
+        timer = undefined;
+        this.navigating.set(false);
+      }
+    };
     inject(Router)
       .events.pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((e) => {
-        if (e instanceof NavigationStart) {
-          clearTimeout(timer);
-          timer = setTimeout(() => this.navigating.set(true), 150);
-        } else if (e instanceof NavigationEnd || e instanceof NavigationCancel || e instanceof NavigationError) {
-          clearTimeout(timer);
-          this.navigating.set(false);
-        }
+        if (e instanceof NavigationStart) routing = true;
+        else if (e instanceof NavigationEnd || e instanceof NavigationCancel || e instanceof NavigationError) routing = false;
+        else return;
+        sync();
       });
+    const pageLoading = inject(PageLoadingService);
+    effect(() => {
+      pageBusy = pageLoading.busy();
+      untracked(sync);
+    });
     this.destroyRef.onDestroy(() => clearTimeout(timer));
   }
 

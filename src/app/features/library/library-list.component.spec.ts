@@ -118,9 +118,9 @@ describe('LibraryListComponent', () => {
     fixture.detectChanges();
     expect(fixture.componentInstance.langPills().map((p) => p.code).sort()).toEqual(['am', 'ha']);
 
-    // The type change also re-fetches (constructor effect) — flush it so
-    // no request is left pending for afterEach's verify().
-    httpMock.expectOne((r) => r.url === '/api/v1/library/audios').flush(page([libraryItem('a1', 'ha'), libraryItem('a2', 'am')]));
+    // The type change re-runs the fetch (constructor effect), but ApiService's
+    // 60 s browser memo answers it: switching back sends no second request.
+    httpMock.expectNone((r) => r.url === '/api/v1/library/audios');
   });
 
   it('drops a superseded response instead of showing the wrong list under the right pill (plan B3/H3)', () => {
