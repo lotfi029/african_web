@@ -68,7 +68,12 @@ export const T = {
     prod: { price: 'قيمة المساهمة', flex: 'مبلغ حر', sar: 'ر.س' },
     donateM: { title: 'تبرع الآن', types: ['تبرع عام', 'شهري', 'وقف', 'زكاة'], amt: 'المبلغ', custom: 'مبلغ آخر', cur: 'ر.س', product: 'وجهة التبرع', general: 'تبرع عام للجمعية', payT: 'طرق الدفع', btn: 'إتمام التبرع', secure: 'معاملة مشفّرة · إيصال فوري', done: 'شكراً لعطائك — هذا نموذج أولي، لم تُنفّذ أي معاملة.', notAvailable: 'التبرع غير متاح حالياً على هذا الموقع.', zakat: 'الجمعية مؤهلة لاستقبال الزكاة وفق الضوابط الشرعية.' },
     contactF: { name: 'الاسم الكامل', email: 'البريد الإلكتروني', msg: 'الرسالة', sent: 'تم استلام رسالتك — سنتواصل معك خلال يومي عمل.', rateLimited: 'محاولات كثيرة جداً — يرجى المحاولة لاحقاً.', emailInvalid: 'يرجى إدخال بريد إلكتروني صحيح.', directEmail: 'يمكنك أيضاً التواصل مباشرة عبر:' },
-    footer: { about: 'جمعية أهلية غير ربحية تعنى بالدعوة الإسلامية والتعليم والتواصل الثقافي مع المجتمعات الأفريقية.', quick: 'روابط سريعة', gov: 'الحوكمة', rights: 'جمعية الدعوة و التعليم باللغات الافريقية – جميع الحقوق محفوظة' },
+    footer: {
+      about: 'جمعية أهلية غير ربحية تعنى بالدعوة الإسلامية والتعليم والتواصل الثقافي مع المجتمعات الأفريقية.', gov: 'الحوكمة', rights: 'جمعية الدعوة و التعليم باللغات الافريقية – جميع الحقوق محفوظة',
+      // W5 (footer A): the donate band, the four columns and the languages row.
+      ctaT: 'ساهم في نشر العلم بلغات أفريقيا', ctaP: 'تبرعك يترجم كتاباً، ويسجّل درساً، ويصل إلى قرية جديدة.', ctaDonate: 'تبرع الآن',
+      lib: 'المكتبة', assoc: 'الجمعية', bodies: 'الهيئات', docs: 'الوثائق', allDocs: 'كل الوثائق', contactT: 'تواصل معنا', langsT: 'نعلّم باللغات:', toTop: 'أعلى الصفحة',
+    },
     // Doc 50 §3: member cards and profile pages.
     member: {
       profile: 'الملف الشخصي', profileOf: 'الملف الشخصي لـ {name}', since: 'منذ {year}', phone: 'الهاتف', email: 'البريد الإلكتروني',
@@ -229,7 +234,11 @@ export const T = {
     prod: { price: 'Contribution', flex: 'Any amount', sar: 'SAR' },
     donateM: { title: 'Donate now', types: ['One-off', 'Monthly', 'Endowment', 'Zakat'], amt: 'Amount', custom: 'Other amount', cur: 'SAR', product: 'Donation target', general: 'General donation', payT: 'Payment methods', btn: 'Complete donation', secure: 'Encrypted · instant receipt', done: 'Thank you — this is a prototype; no transaction was made.', notAvailable: 'Donations are not available on this site yet.', zakat: 'The association is eligible to receive Zakat under Sharia guidelines.' },
     contactF: { name: 'Full name', email: 'Email address', msg: 'Message', sent: "Message received — we'll be in touch within two working days.", rateLimited: 'Too many attempts — please try again later.', emailInvalid: 'Please enter a valid email address.', directEmail: 'You can also reach us directly at:' },
-    footer: { about: "A non-profit dedicated to Islamic da'wah, education and cultural exchange with African communities.", quick: 'Quick links', gov: 'Governance', rights: "Association for Da'wah and Education in African Languages – All rights reserved" },
+    footer: {
+      about: "A non-profit dedicated to Islamic da'wah, education and cultural exchange with African communities.", gov: 'Governance', rights: "Association for Da'wah and Education in African Languages – All rights reserved",
+      ctaT: 'Help spread knowledge in African languages', ctaP: 'Your gift translates a book, records a lesson and reaches a new village.', ctaDonate: 'Donate now',
+      lib: 'Library', assoc: 'The association', bodies: 'Bodies', docs: 'Documents', allDocs: 'All documents', contactT: 'Contact us', langsT: 'We teach in:', toTop: 'Back to top',
+    },
     // Doc 50 §3: member cards and profile pages.
     member: {
       profile: 'Profile', profileOf: 'Profile of {name}', since: 'Since {year}', phone: 'Phone', email: 'Email',

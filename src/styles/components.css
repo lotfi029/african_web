@@ -710,32 +710,56 @@ html[dir=ltr] .bn-lb-prev,html[dir=rtl] .bn-lb-next{transform:scaleX(-1)}
 .gate a.gate-visit{flex-direction:row;align-items:center;gap:6px;min-height:44px;padding:0 24px 14px;font-size:.86rem;font-weight:600;color:var(--accent);width:auto;align-self:flex-start}
 .gate a.gate-visit .ico{width:14px;height:14px;flex:none}
 
-/* ===== footer ===== */
-footer{background:var(--teal-900);color:#9FB0AD;padding:56px 0 26px;margin-top:0}
-footer .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:30px 20px}
-footer .grid>:first-child{grid-column:1/-1}
-@media(max-width:819.98px){footer{padding-top:44px}}
-@media(min-width:820px){footer .grid{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) minmax(0,1fr)}footer .grid>:first-child{grid-column:auto}}
-footer h4{color:#fff;font-size:.95rem;margin-bottom:14px;font-weight:600}
+/* ===== footer ===== (W5: footer A — donate band, 4 columns, languages row, bottom bar) */
+footer{background:var(--teal-900);color:#9FB0AD;margin-top:0}
+footer h4{color:#fff;font-size:.95rem;margin-bottom:12px;font-weight:600}
 footer a{color:#9FB0AD;text-decoration:none;display:block;padding:4px 0;font-size:.94rem}
 footer a:hover{color:#fff}
-/* Doc 46 C4-6: 40px-tall links on phones and any touch screen (a landscape
-   phone is 844px wide), like every other tap target. After the base
-   `footer a` rule on purpose: same specificity, so the later rule wins;
-   placed before it, the base 4px padding won and links stayed 35px. */
+/* Doc 46 C4-6: the phone-width/touch link padding must come after the base
+   `footer a` rule (cascade order) to win; 9px each side keeps a 40px tap
+   target (scripts/responsive-check.mjs, collectShortFooterLinks). */
 @media(max-width:819.98px),(pointer:coarse){footer a{padding:9px 0}}
-footer p{font-size:.94rem;max-width:38ch}
-.foot-logo{display:flex;align-items:center;gap:12px;margin-bottom:18px}
+footer p{font-size:.94rem;max-width:40ch;line-height:1.75}
+.foot-logo{display:flex;align-items:center;gap:12px;margin-bottom:6px}
 .foot-logo .pen{width:18px;height:58px;color:var(--sand)}
 .foot-logo .name{width:150px;height:56px;color:#fff}
-/* #9FB0AD, not #7C8D8A (plan M8): the darker value was 4.08:1 against
-   --teal-900 at this font-size, below WCAG AA's 4.5:1 for normal text —
-   and the licence number lives in this row. #9FB0AD is already this
-   footer's own body/link colour two lines up (6.29:1), so this is a
-   contrast fix, not a new colour. */
-.foot-bottom{border-top:1px solid rgba(255,255,255,.12);margin-top:40px;padding-top:20px;display:flex;flex-wrap:wrap;gap:10px 26px;font-size:.82rem;color:#9FB0AD;align-items:center}
-.foot-bottom a{display:inline;padding:0;font-size:.82rem}
-.foot-bottom .end{margin-inline-start:auto}
+/* Contrast (WCAG): #9FB0AD on --teal-900 6.29:1 (plan M8); band text #B4C3C0
+   on --foot-bg-2 6.81:1; sub-labels #8FA3A0 on --teal-900 5.36:1; --teal-900
+   on the sand button and sand links on --teal-900 6.09:1. */
+.foot-cta{background:var(--foot-bg-2);border-bottom:1px solid rgba(255,255,255,.12)}
+.foot-cta-in{display:flex;flex-wrap:wrap;gap:14px 24px;align-items:center;padding-block:22px}
+.foot-cta h3{color:#fff;font-size:1.15rem;margin:0}
+.foot-cta p{margin:2px 0 0;color:#B4C3C0;max-width:none}
+.foot-cta-acts{display:flex;gap:8px;flex-wrap:wrap;margin-inline-start:auto}
+footer a.foot-btn{display:inline-flex;align-items:center;gap:8px;min-height:42px;padding:0 18px;border-radius:10px;font-weight:600;font-size:.9rem;transition:background .2s,border-color .2s}
+.foot-btn app-icon{width:17px;height:17px}
+footer a.foot-btn.pri{background:var(--sand);color:var(--teal-900)}
+footer a.foot-btn.pri:hover{background:#CDBD95;color:var(--teal-900)}
+footer a.foot-btn.sec{border:1px solid rgba(255,255,255,.12);color:#fff}
+footer a.foot-btn.sec:hover{border-color:var(--sand)}
+.foot-in{padding-block:44px 22px}
+@media(max-width:599.98px){.foot-in{padding-block:34px 20px}.foot-cta-in{padding-block:20px}.foot-cta-acts{margin-inline-start:0}}
+.foot-grid{display:grid;grid-template-columns:minmax(0,1.5fr) repeat(3,minmax(0,1fr));gap:28px 24px}
+@media(max-width:899.98px){.foot-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.foot-grid>:first-child{grid-column:1/-1}}
+@media(max-width:479.98px){.foot-grid{grid-template-columns:minmax(0,1fr)}}
+.foot-col{display:flex;flex-direction:column;min-width:0}
+.foot-col .foot-h-next{margin-top:14px}
+.foot-sub{color:#8FA3A0;font-size:.74rem;margin-top:8px}
+footer a.foot-all{color:var(--sand)}
+footer a.foot-all:hover{color:#CDBD95}
+.foot-about p{margin:12px 0 16px}
+.foot-langs{border-top:1px solid rgba(255,255,255,.12);margin-top:28px;padding-top:16px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.foot-langs-t{color:#8FA3A0;font-size:.8rem;margin-inline-end:6px}
+footer .foot-langs a,.foot-lang-soon{display:inline-flex;align-items:center;border:1px solid rgba(255,255,255,.12);border-radius:999px;padding:3px 12px;font-size:.82rem}
+footer .foot-langs a:hover{border-color:var(--sand)}
+.foot-lang-soon{opacity:.7}
+@media(max-width:819.98px),(pointer:coarse){footer .foot-langs a,.foot-lang-soon{min-height:40px;padding:0 14px}}
+.foot-bottom{border-top:1px solid rgba(255,255,255,.12);margin-top:30px;padding-top:16px;display:flex;flex-wrap:wrap;gap:8px 22px;align-items:center;font-size:.8rem;color:#9FB0AD}
+.foot-bottom a{display:inline;padding:0;font-size:.8rem}
+.foot-sp{flex:1}
+.foot-top{display:inline-flex;gap:6px;align-items:center;border:1px solid rgba(255,255,255,.12);border-radius:999px;padding:4px 12px;color:#9FB0AD;background:none;cursor:pointer;font:inherit;font-size:.8rem}
+.foot-top:hover{border-color:var(--sand);color:#fff}
+@media(max-width:819.98px),(pointer:coarse){.foot-top{min-height:40px;padding:0 14px}}
 
 /* ===== modal / toast ===== */
 .modal{position:fixed;inset:0;background:var(--overlay);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);display:grid;place-items:center;z-index:150;padding:20px;opacity:0;visibility:hidden;transition:opacity .28s var(--ease),visibility .28s;overflow-y:auto}

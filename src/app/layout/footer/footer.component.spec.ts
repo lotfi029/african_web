@@ -1,9 +1,10 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { DeferBlockState, TestBed } from '@angular/core/testing';
-import { ActivatedRoute, provideRouter } from '@angular/router';
+import { ActivatedRoute, Router, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
-import { FooterComponent, dedupeChannels } from './footer.component';
-import type { Channel, HomePayload } from '../../core/api-types.public';
+import { FooterComponent, dedupeChannels, isDonatePath } from './footer.component';
+import { LocaleService } from '../../core/locale.service';
+import type { Channel, HomePayload, Language } from '../../core/api-types.public';
 
 // Doc 50 §5.3: the footer draws each channel from its own `icon` and
 // `href` (the API's) — socialIconFor's URL/label guessing is gone.
@@ -24,8 +25,7 @@ describe('FooterComponent channels', () => {
     });
     const fixture = TestBed.createComponent(FooterComponent);
     fixture.detectChanges();
-    const [block] = await fixture.getDeferBlocks();
-    await block.render(DeferBlockState.Complete);
+    for (const block of await fixture.getDeferBlocks()) await block.render(DeferBlockState.Complete);
     return fixture.nativeElement;
   }
 
@@ -46,6 +46,15 @@ describe('FooterComponent channels', () => {
     expect(el.querySelector('span.foot-ch')?.getAttribute('dir')).toBeNull();
   });
 
+  it('puts the contact lines in the contact column and the social icons in the about column', async () => {
+    const el = await render();
+    const cols = Array.from(el.querySelectorAll('.foot-grid > .foot-col'));
+    expect(cols[0].querySelector('.soc')).not.toBeNull();
+    expect(cols[0].querySelector('.foot-ch')).toBeNull();
+    expect(cols[3].querySelectorAll('.foot-ch').length).toBe(3);
+    expect(cols[3].querySelector('.soc')).toBeNull();
+  });
+
   it('renders social channels as icon-only links named by their label, skipping ones without href', async () => {
     const links = Array.from((await render()).querySelectorAll('.soc a'));
     expect(links.length).toBe(1);
@@ -63,5 +72,106 @@ describe('dedupeChannels', () => {
   it('keeps one of each type + value, ignoring spaces', () => {
     const out = dedupeChannels([ch('1', 'phone', '0561680733'), ch('2', 'phone', '056 168 0733'), ch('3', 'whatsapp', '0561680733')]);
     expect(out.map((c) => c.id)).toEqual(['1', '3']);
+  });
+});
+
+// W5: footer A — donate band, four columns, languages row, bottom bar.
+describe('FooterComponent layout (W5)', () => {
+  const lang = (id: string, code: string, name: string, audios: number): Language =>
+    ({ id, code, name, nativeName: name, direction: 'ltr', url: null, sortOrder: Number(id), libraryCounts: { audio: audios, video: 0, podcast: 0, image: 0 } }) as unknown as Language;
+  const channels = Array.from({ length: 6 }, (_, i) =>
+    ({ id: `${i}`, type: 'phone', label: 'الهاتف', value: `05${i}`, url: null, iconAssetId: null, sortOrder: i, icon: 'phone', href: `tel:05${i}` })) as Channel[];
+
+  async function render(opts: { url?: string; languages?: Language[]; locale?: 'ar' | 'en' } = {}) {
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([]),
+        {
+          provide: ActivatedRoute,
+          useValue: { data: of({ home: { channels, settings: { licenceNo: '1000823100' }, languages: opts.languages ?? [lang('1', 'ha', 'Hausa', 3), lang('2', 'sw', 'Kiswahili', 0)] } as unknown as HomePayload }) },
+        },
+      ],
+    });
+    if (opts.url) vi.spyOn(TestBed.inject(Router), 'url', 'get').mockReturnValue(opts.url);
+    if (opts.locale) TestBed.inject(LocaleService).set(opts.locale);
+    const fixture = TestBed.createComponent(FooterComponent);
+    fixture.detectChanges();
+    for (const block of await fixture.getDeferBlocks()) await block.render(DeferBlockState.Complete);
+    return { el: fixture.nativeElement as HTMLElement, fixture };
+  }
+  const hrefs = (root: Element) => Array.from(root.querySelectorAll('a')).map((a) => a.getAttribute('href'));
+
+  it('opens with a donate / choose-language band', async () => {
+    const { el } = await render();
+    expect(hrefs(el.querySelector('.foot-cta')!)).toEqual(['/ar/donate', '/ar/gate']);
+    expect(el.querySelector('.foot-cta h3')?.textContent).toContain('ساهم في نشر العلم');
+  });
+
+  it('has no band on the donate page itself', async () => {
+    const { el } = await render({ url: '/ar/donate' });
+    expect(el.querySelector('.foot-cta')).toBeNull();
+    expect(isDonatePath('/en/donate?x=1')).toBe(true);
+    expect(isDonatePath('/ar/donate-info')).toBe(false);
+    expect(isDonatePath('/ar')).toBe(false);
+  });
+
+  it('lists the library (4) and the association (4) in the second column', async () => {
+    const { el } = await render();
+    const col = el.querySelectorAll('.foot-grid > .foot-col')[1];
+    expect(hrefs(col)).toEqual([
+      '/ar/library/audios', '/ar/library/videos', '/ar/library/podcasts', '/ar/library/images',
+      '/ar/about/org-structure', '/ar/news', '/ar/beneficiaries', '/ar/partners',
+    ]);
+  });
+
+  it('keeps governance short: 3 bodies, 4 documents, and «كل الوثائق»', async () => {
+    const { el } = await render();
+    const col = el.querySelectorAll('.foot-grid > .foot-col')[2];
+    expect(hrefs(col)).toEqual([
+      '/ar/governance/general-assembly', '/ar/governance/board-members', '/ar/governance/board-meetings',
+      '/ar/governance/plans', '/ar/governance/strategic-plans', '/ar/governance/financial-reports', '/ar/governance/reports',
+      '/ar/governance/plans',
+    ]);
+    expect(col.querySelector('a.foot-all')?.textContent).toContain('كل الوثائق');
+  });
+
+  it('shows at most four contact lines', async () => {
+    const { el } = await render();
+    expect(el.querySelectorAll('.foot-grid > .foot-col')[3].querySelectorAll('.foot-ch').length).toBe(4);
+  });
+
+  it('lists the languages taught, linking those with items like the home strip', async () => {
+    const { el } = await render();
+    const row = el.querySelector('.foot-langs')!;
+    expect(row.querySelector('.foot-langs-t')?.textContent).toContain('نعلّم باللغات');
+    expect(row.querySelector('a')?.getAttribute('href')).toBe('/ar/library/audios?itemLang=ha');
+    expect(row.querySelector('.foot-lang-soon')?.textContent).toContain('Kiswahili');
+  });
+
+  it('has no languages row without languages', async () => {
+    const { el } = await render({ languages: [] });
+    expect(el.querySelector('.foot-langs')).toBeNull();
+  });
+
+  it('keeps the licence link, and «أعلى الصفحة» scrolls up and focuses #main', async () => {
+    const { el } = await render();
+    expect(el.querySelector('.foot-bottom a')?.getAttribute('href')).toBe('/ar/governance/licensing');
+    const main = document.createElement('main');
+    main.id = 'main';
+    main.tabIndex = -1;
+    document.body.appendChild(main);
+    const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => undefined);
+    (el.querySelector('button.foot-top') as HTMLButtonElement).click();
+    expect(scrollTo).toHaveBeenCalledWith(expect.objectContaining({ top: 0 }));
+    expect(document.activeElement).toBe(main);
+    scrollTo.mockRestore();
+    main.remove();
+  });
+
+  it('renders English headings in the en locale', async () => {
+    const { el } = await render({ locale: 'en' });
+    const heads = Array.from(el.querySelectorAll('.foot-grid h4')).map((h) => h.textContent?.trim());
+    expect(heads).toEqual(['Library', 'The association', 'Governance', 'Contact us']);
+    expect(el.querySelector('.foot-cta a')?.getAttribute('href')).toBe('/en/donate');
   });
 });

@@ -557,14 +557,15 @@ function collectBrokenImages() {
   return bad.slice(0, 15);
 }
 
-// In-page, touch sizes only: footer column links under 40px tall (doc 48).
+// In-page, touch sizes only: footer links (columns, donate band, language
+// chips — W5) under 40px tall (doc 48).
 // collectUndersizedTargets skips the whole footer, which let a cascade-order
 // bug keep these at 35px unnoticed. Height only: they are full-width text
 // links, so their width is the column's, not a tap-target concern.
 function collectShortFooterLinks() {
   const MIN_TAP = 40;
   const bad = [];
-  for (const a of document.querySelectorAll('footer .grid a[href]')) {
+  for (const a of document.querySelectorAll('footer .foot-grid a[href], footer .foot-cta a[href], footer .foot-langs a[href]')) {
     if (typeof a.checkVisibility === 'function' && !a.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) continue;
     const rect = a.getBoundingClientRect();
     if (rect.width === 0 || rect.height === 0) continue;
