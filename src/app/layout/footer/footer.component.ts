@@ -1,9 +1,9 @@
-import { ChangeDetectionStrategy, Component, DOCUMENT, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DOCUMENT, DestroyRef, afterNextRender, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, NavigationEnd, Router, RouterLink } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { filter, map } from 'rxjs';
 import { LocaleService } from '../../core/locale.service';
-import { DOCUMENT_CATEGORY_SLUGS, GOVERNANCE_NAV, LIBRARY_TYPES, targetFor } from '../../core/nav-data';
+import { ABOUT_NAV, targetFor, type GovSlug } from '../../core/nav-data';
 import { IconComponent } from '../../shared/ui/icon/icon.component';
 import { LogoComponent } from '../../shared/ui/logo/logo.component';
 import { FooterChannelsComponent } from './footer-channels.component';
@@ -23,6 +23,12 @@ export function dedupeChannels(channels: Channel[]): Channel[] {
     return true;
   });
 }
+
+/** The governance pages the footer links to: the most visited, not all of them. */
+export const FOOTER_GOV: readonly GovSlug[] = ['board-members', 'general-assembly', 'financial-reports', 'licensing'];
+
+/** Phone width: the footer's link sections become an accordion. */
+export const FOOTER_COMPACT_QUERY = '(max-width: 599.98px)';
 
 /** `/ar/donate`, `/en/donate?x`, … — the donate page in any locale. */
 export function isDonatePath(url: string): boolean {
@@ -62,55 +68,55 @@ export function isDonatePath(url: string): boolean {
               <app-footer-channels part="social" [social]="socialChannels()" />
             }
           </div>
-          <div class="foot-col">
-            <h4>{{ dict().footer.lib }}</h4>
-            @for (type of libraryTypes; track type) {
-              <a [routerLink]="['/', locale(), 'library', type]">{{ dict().lib[type] }}</a>
-            }
-            <h4 class="foot-h-next">{{ dict().footer.assoc }}</h4>
-            <a [routerLink]="['/', locale(), 'about', 'org-structure']">{{ dict().aboutMenu.org }}</a>
-            <a [routerLink]="['/', locale(), 'news']">{{ dict().nav.news }}</a>
-            <a [routerLink]="['/', locale(), 'beneficiaries']">{{ dict().nav.beneficiaries }}</a>
-            <a [routerLink]="['/', locale(), 'partners']">{{ dict().nav.partners }}</a>
-          </div>
-          <div class="foot-col">
-            <h4>{{ dict().footer.gov }}</h4>
-            <span class="foot-sub">{{ dict().footer.bodies }}</span>
-            @for (slug of bodyPages; track slug) {
-              <a [routerLink]="['/', locale(), 'governance', slug]">{{ dict().gov[slug] }}</a>
-            }
-            <span class="foot-sub">{{ dict().footer.docs }}</span>
-            @for (slug of docPages; track slug) {
-              <a [routerLink]="['/', locale(), 'governance', slug]">{{ dict().gov[slug] }}</a>
-            }
-            <!-- The first document page: its side rail lists every category. -->
-            <a class="foot-all" [routerLink]="['/', locale(), 'governance', allDocsSlug]">{{ dict().footer.allDocs }} <span aria-hidden="true">{{ locale() === 'ar' ? '←' : '→' }}</span></a>
-          </div>
-          <div class="foot-col">
-            <h4>{{ dict().footer.contactT }}</h4>
-            @defer (on idle; hydrate on idle) {
-              <app-footer-channels part="contacts" [contacts]="nonSocialChannels()" />
-            }
-          </div>
-        </div>
-        @if (languages().length) {
-          <div class="foot-langs">
-            <span class="foot-langs-t">{{ dict().footer.langsT }}</span>
-            @for (lang of languages(); track lang.id) {
-              <!-- Same target as the home language strip (targetFor). -->
-              @if (target(lang); as t) {
-                <a [routerLink]="['/', locale(), 'library', t]" [queryParams]="{ itemLang: lang.code }" [attr.dir]="lang.direction">{{ lang.name }}</a>
-              } @else {
-                <span class="foot-lang-soon" [attr.dir]="lang.direction">{{ lang.name }}</span>
+          <!-- Main pages only; every page is in the header menu. On a phone each
+               section is an accordion (compact()); on wider screens, on the
+               server and without JS every section is open. -->
+          <details class="foot-col foot-sec" [attr.open]="compact() ? null : ''" (toggle)="keepOpen($event)">
+            <summary [attr.tabindex]="compact() ? null : -1" (click)="lockWide($event)"><h4>{{ dict().footer.quick }}</h4></summary>
+            <div class="foot-links">
+              <a [routerLink]="['/', locale(), ...aboutLink.path]" [fragment]="aboutLink.fragment">{{ dict().aboutMenu.about }}</a>
+              <!-- No library hub page: the library opens on its videos. -->
+              <a [routerLink]="['/', locale(), 'library', 'videos']">{{ dict().nav.library }}</a>
+              <a [routerLink]="['/', locale(), 'news']">{{ dict().nav.news }}</a>
+              <a [routerLink]="['/', locale(), 'partners']">{{ dict().nav.partners }}</a>
+              <a [routerLink]="['/', locale(), 'beneficiaries']">{{ dict().nav.beneficiaries }}</a>
+            </div>
+          </details>
+          <details class="foot-col foot-sec" [attr.open]="compact() ? null : ''" (toggle)="keepOpen($event)">
+            <summary [attr.tabindex]="compact() ? null : -1" (click)="lockWide($event)"><h4>{{ dict().footer.gov }}</h4></summary>
+            <div class="foot-links">
+              @for (slug of govPages; track slug) {
+                <a [routerLink]="['/', locale(), 'governance', slug]">{{ dict().gov[slug] }}</a>
               }
-            }
-          </div>
-        }
+            </div>
+          </details>
+          <details class="foot-col foot-sec" [attr.open]="compact() ? null : ''" (toggle)="keepOpen($event)">
+            <summary [attr.tabindex]="compact() ? null : -1" (click)="lockWide($event)"><h4>{{ dict().footer.contactT }}</h4></summary>
+            <div class="foot-links">
+              @defer (on idle; hydrate on idle) {
+                <app-footer-channels part="contacts" [contacts]="nonSocialChannels()" />
+              }
+            </div>
+          </details>
+        </div>
         <div class="foot-bottom">
           <span>{{ dict().footer.rights }} © {{ currentYear }}</span>
           @if (settings()?.licenceNo; as lic) {
             <!-- Doc 46 F1: the licence number leads to the licences page. -->
             <a [routerLink]="['/', locale(), 'governance', 'licensing']">{{ dict().govPage.licNo }}: <bdi dir="ltr">{{ lic }}</bdi></a>
+          }
+          @if (languages().length) {
+            <div class="foot-langs">
+              <span class="foot-langs-t">{{ dict().footer.langsT }}</span>
+              @for (lang of languages(); track lang.id) {
+                <!-- Same target as the home language strip (targetFor). -->
+                @if (target(lang); as t) {
+                  <a [routerLink]="['/', locale(), 'library', t]" [queryParams]="{ itemLang: lang.code }" [attr.dir]="lang.direction">{{ lang.name }}</a>
+                } @else {
+                  <span class="foot-lang-soon" [attr.dir]="lang.direction">{{ lang.name }}</span>
+                }
+              }
+            </div>
           }
           <span class="foot-sp"></span>
           <!-- A button, not href="#…": with <base href="/"> a fragment-only
@@ -128,15 +134,10 @@ export class FooterComponent {
   private readonly router = inject(Router);
   private readonly document = inject(DOCUMENT);
 
-  readonly libraryTypes = LIBRARY_TYPES;
   readonly target = targetFor;
-  // W5: the governance column is short — the body pages (the hub's two
-  // children are one click away on the hub), then the first four document
-  // pages, then «كل الوثائق» to the first one, whose side rail lists them all.
-  readonly bodyPages = GOVERNANCE_NAV.find((g) => g.key === 'bodies')!.nodes.map((n) => n.slug);
-  private readonly allDocPages = GOVERNANCE_NAV.find((g) => g.key === 'docs')!.nodes.map((n) => n.slug).filter((slug) => DOCUMENT_CATEGORY_SLUGS.has(slug));
-  readonly docPages = this.allDocPages.slice(0, 4);
-  readonly allDocsSlug = this.allDocPages[0];
+  readonly aboutLink = ABOUT_NAV[0];
+  /** The footer lists main pages only; the header menu has every governance page. */
+  readonly govPages = FOOTER_GOV;
   readonly locale = this.localeSvc.locale;
   readonly dict = this.localeSvc.dict;
 
@@ -189,6 +190,35 @@ export class FooterComponent {
     ),
     { initialValue: isDonatePath(this.router.url) },
   );
+
+  /**
+   * Phone width, known only in the browser. False on the server, so the
+   * prerendered footer has every section open and works without JS.
+   */
+  readonly compact = signal(false);
+
+  constructor() {
+    const destroyRef = inject(DestroyRef);
+    afterNextRender(() => {
+      const mq = this.document.defaultView?.matchMedia?.(FOOTER_COMPACT_QUERY);
+      if (!mq) return;
+      this.compact.set(mq.matches);
+      const onChange = (e: MediaQueryListEvent) => this.compact.set(e.matches);
+      mq.addEventListener('change', onChange);
+      destroyRef.onDestroy(() => mq.removeEventListener('change', onChange));
+    });
+  }
+
+  /** On wider screens a section is not an accordion: its heading does nothing. */
+  lockWide(event: Event): void {
+    if (!this.compact()) event.preventDefault();
+  }
+
+  /** Belt and braces for lockWide: re-open a wide-screen section that closed anyway. */
+  keepOpen(event: Event): void {
+    const details = event.target as HTMLDetailsElement;
+    if (!this.compact() && !details.open) details.open = true;
+  }
 
   /** «أعلى الصفحة»: back to the top, and focus to the main content for keyboard and screen-reader users. */
   toTop(): void {

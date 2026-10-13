@@ -74,7 +74,7 @@ export const T = {
       about: 'جمعية أهلية غير ربحية تعنى بالدعوة الإسلامية والتعليم والتواصل الثقافي مع المجتمعات الأفريقية.', gov: 'الحوكمة', rights: 'جمعية الدعوة و التعليم باللغات الافريقية – جميع الحقوق محفوظة',
       // W5 (footer A): the donate band, the four columns and the languages row.
       ctaT: 'ساهم في نشر العلم بلغات أفريقيا', ctaP: 'تبرعك يترجم كتاباً، ويسجّل درساً، ويصل إلى قرية جديدة.', ctaDonate: 'تبرع الآن',
-      lib: 'المكتبة', assoc: 'الجمعية', bodies: 'الهيئات', docs: 'الوثائق', allDocs: 'كل الوثائق', contactT: 'تواصل معنا', langsT: 'نعلّم باللغات:', toTop: 'أعلى الصفحة',
+      quick: 'روابط سريعة', contactT: 'تواصل معنا', langsT: 'نعلّم باللغات:', toTop: 'أعلى الصفحة',
     },
     // Doc 50 §3: member cards and profile pages.
     member: {
@@ -242,7 +242,7 @@ export const T = {
     footer: {
       about: "A non-profit dedicated to Islamic da'wah, education and cultural exchange with African communities.", gov: 'Governance', rights: "Association for Da'wah and Education in African Languages – All rights reserved",
       ctaT: 'Help spread knowledge in African languages', ctaP: 'Your gift translates a book, records a lesson and reaches a new village.', ctaDonate: 'Donate now',
-      lib: 'Library', assoc: 'The association', bodies: 'Bodies', docs: 'Documents', allDocs: 'All documents', contactT: 'Contact us', langsT: 'We teach in:', toTop: 'Back to top',
+      quick: 'Quick links', contactT: 'Contact us', langsT: 'We teach in:', toTop: 'Back to top',
     },
     // Doc 50 §3: member cards and profile pages.
     member: {
