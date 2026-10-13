@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { RESPONSE_INIT } from '@angular/core';
 import { of } from 'rxjs';
@@ -33,7 +33,7 @@ describe('PartnerCardComponent', () => {
 
 // Doc 52 §3.3: the landing page section.
 describe('home PartnersComponent', () => {
-  function render(partners: Partner[], meta?: { total: number; style: 'logos' | 'cards' }) {
+  function render(partners: Partner[], meta?: { total: number; style: 'logos' | 'cards' | 'spotlight' }) {
     TestBed.configureTestingModule({ providers: [provideRouter([])] });
     const fixture = TestBed.createComponent(PartnersComponent);
     fixture.componentRef.setInput('partners', partners);
@@ -81,6 +81,85 @@ describe('home PartnersComponent', () => {
     const el = render([P('1')], { total: 1, style: 'cards' });
     const all = Array.from(el.querySelectorAll('a')).find((a) => a.textContent!.includes('عرض كل الشركاء'));
     expect(all?.getAttribute('href')).toBe('/ar/partners');
+  });
+});
+
+// W7 (design C): one featured partner, rotating every 5 s, with a picker.
+describe('home PartnersComponent spotlight', () => {
+  const four = [P('1', { brief: 'نبذة 1' }), P('2', { brief: 'نبذة 2' }), P('3'), P('4')];
+
+  function mount(partners: Partner[], motion: boolean) {
+    vi.stubGlobal('matchMedia', (q: string) => ({ matches: !motion, media: q, addEventListener() {}, removeEventListener() {} }));
+    vi.stubGlobal('IntersectionObserver', class { observe() {} unobserve() {} disconnect() {} });
+    TestBed.configureTestingModule({ providers: [provideRouter([])] });
+    const fixture = TestBed.createComponent(PartnersComponent);
+    fixture.componentRef.setInput('partners', partners);
+    fixture.componentRef.setInput('meta', { total: partners.length, style: 'spotlight' });
+    fixture.detectChanges();
+    TestBed.tick();
+    const el = fixture.nativeElement as HTMLElement;
+    const featured = () => el.querySelector('.pspot-feat h3')?.textContent?.trim();
+    return { fixture, el, featured };
+  }
+
+  afterEach(() => vi.useRealTimers());
+
+  it('features the first partner, with «شريك 1 من 4», its brief, its page link and a picker of all four', () => {
+    const { el, featured } = mount(four, false);
+    expect(featured()).toBe('شريك 1');
+    expect(el.querySelector('.pspot-k')?.textContent).toContain('شريك 1 من 4');
+    expect(el.querySelector('.pspot-feat p')?.textContent).toBe('نبذة 1');
+    expect(el.querySelector('a.pspot-go')?.getAttribute('href')).toBe('/ar/partners/partner-1');
+    expect(el.querySelectorAll('.pspot-mini button')).toHaveLength(4);
+    expect(el.querySelectorAll('.pspot-prog button')).toHaveLength(4);
+    expect(el.querySelector('.pspot-feat')?.getAttribute('aria-roledescription')).toBe('carousel');
+    expect(el.querySelector('.pspot-feat')?.getAttribute('aria-live')).toBe('off');
+    expect(el.querySelector('app-partner-card, .pbelt')).toBeNull();
+  });
+
+  it('a pick shows that partner, marks it current and announces the change', () => {
+    const { fixture, el, featured } = mount(four, false);
+    (el.querySelectorAll('.pspot-mini button')[2] as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(featured()).toBe('شريك 3');
+    expect(el.querySelectorAll('.pspot-mini button')[2].getAttribute('aria-current')).toBe('true');
+    expect(el.querySelectorAll('.pspot-mini button')[0].getAttribute('aria-current')).toBe('false');
+    expect(el.querySelector('.pspot-feat')?.getAttribute('aria-live')).toBe('polite');
+    expect(el.querySelector('a.pspot-go')?.getAttribute('href')).toBe('/ar/partners/partner-3');
+  });
+
+  it('moves to the next partner every 5 s when motion is allowed, and pauses on hover', () => {
+    vi.useFakeTimers();
+    const { fixture, el, featured } = mount(four, true);
+    vi.advanceTimersByTime(5000);
+    fixture.detectChanges();
+    expect(featured()).toBe('شريك 2');
+    el.querySelector('.pspot')!.dispatchEvent(new Event('mouseenter'));
+    fixture.detectChanges();
+    TestBed.tick();
+    vi.advanceTimersByTime(15000);
+    fixture.detectChanges();
+    expect(featured()).toBe('شريك 2');
+  });
+
+  it('never rotates under reduced motion', () => {
+    vi.useFakeTimers();
+    const { fixture, featured } = mount(four, false);
+    vi.advanceTimersByTime(20000);
+    fixture.detectChanges();
+    expect(featured()).toBe('شريك 1');
+  });
+
+  it('shows one partner alone: no counter, progress bar or picker', () => {
+    const { el, featured } = mount([P('1')], true);
+    expect(featured()).toBe('شريك 1');
+    expect(el.querySelector('.pspot-k, .pspot-prog, .pspot-mini')).toBeNull();
+  });
+
+  it('caps the picker at nine', () => {
+    const { el } = mount(Array.from({ length: 12 }, (_, i) => P(String(i + 1))), false);
+    expect(el.querySelectorAll('.pspot-mini button')).toHaveLength(9);
+    expect(el.querySelectorAll('.pspot-prog button')).toHaveLength(12);
   });
 });
 

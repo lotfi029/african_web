@@ -5,6 +5,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { AdminPartnersComponent, homeOrder, moveId, partnerSettingsBody, validatePartner } from './partners.component';
 import { ToastService } from '../../../shared/ui/toast/toast.service';
+import { AdminAuthService } from '../../../core/admin-auth.service';
 import type { AdminPartner } from '../../../core/api-types.admin';
 
 function partner(id: string, over: Partial<AdminPartner> = {}): AdminPartner {
@@ -122,6 +123,32 @@ describe('AdminPartnersComponent', () => {
     const req = http.expectOne('/api/v1/admin/settings');
     expect(req.request.method).toBe('PUT');
     expect(req.request.body).toEqual({ partnersHomeLimit: 6, partnersHomeStyle: 'cards', partnersPageIntroAr: 'مقدمة', partnersPageIntroEn: null });
+    req.flush({});
+  });
+
+  // W7: the third home style.
+  it('offers the featured-partner (spotlight) style to an admin and saves it', async () => {
+    TestBed.configureTestingModule({
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting(), { provide: AdminAuthService, useValue: { isAdmin: () => true, user: () => ({ name: 'A', role: 'admin' }) } }],
+    });
+    const fixture = TestBed.createComponent(AdminPartnersComponent);
+    fixture.detectChanges();
+    const http = TestBed.inject(HttpTestingController);
+    http.match((r) => r.url === '/api/v1/admin/media').forEach((r) => r.flush({ data: [], total: 0, page: 1, limit: 100 }));
+    http.match((r) => r.url === '/api/v1/admin/partners').forEach((r) => r.flush({ data: [], total: 0, page: 1, limit: 200 }));
+    http.expectOne('/api/v1/admin/settings').flush({ partnersHomeLimit: 8, partnersHomeStyle: 'cards' });
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const radio = fixture.nativeElement.querySelector('input[name="partnersHomeStyle"][value="spotlight"]') as HTMLInputElement;
+    expect(radio).not.toBeNull();
+    expect(radio.closest('label')?.textContent).toContain('شريك مميز يتبدل');
+    radio.click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(fixture.componentInstance.settings()?.partnersHomeStyle).toBe('spotlight');
+    fixture.componentInstance.saveSettings();
+    const req = http.expectOne((r) => r.url === '/api/v1/admin/settings' && r.method === 'PUT');
+    expect(req.request.body.partnersHomeStyle).toBe('spotlight');
     req.flush({});
   });
 

@@ -165,7 +165,8 @@ export interface PartnersPage extends Paginated<Partner> {
 }
 
 /** Doc 51 §3.5: how /home draws its partners section. */
-export type PartnersHomeStyle = 'logos' | 'cards';
+/** W7 / API migration 019: 'spotlight' = one featured partner, rotating. */
+export type PartnersHomeStyle = 'logos' | 'cards' | 'spotlight';
 
 export type ChannelType = 'phone' | 'whatsapp' | 'email' | 'address' | 'hours' | 'social';
 export interface Channel {
