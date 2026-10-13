@@ -56,6 +56,8 @@
   --text-2:var(--ink-2);
   --heading:var(--teal-900);
   --accent:var(--teal);       /* links, accent text, focus */
+  /* W4: home hero background art (icons + waves); components never use hex. */
+  --art-ink:var(--teal); --art-ink-2:var(--sand);
   --accent-line:rgba(48,79,80,.28);   /* accent-tinted borders on hover */
   --accent-bg:#EAF0EE;
   --on-accent:#FFFFFF;
@@ -103,6 +105,7 @@
   --sh-3:0 4px 12px rgba(0,0,0,.3),0 30px 60px -24px rgba(0,0,0,.7);
   --ring:0 0 0 4px rgba(140,196,189,.22);
   --logo-ink:#E3EAE8; --logo-plate:#F2EFE7;
+  --art-ink:#8CC4BD;
   /* Org chart on a dark page: white text 6.82–7.23:1; connectors 3.88:1 on --bg. */
   --chart-neutral:#4C5D5B; --chart-sky:#2B6176; --chart-green:#2A6149; --chart-brand:#3D6161; --chart-line:#5E7976; --chart-shade:rgba(0,0,0,.4);
 }
@@ -122,6 +125,7 @@
     --sh-3:0 4px 12px rgba(0,0,0,.3),0 30px 60px -24px rgba(0,0,0,.7);
     --ring:0 0 0 4px rgba(140,196,189,.22);
     --logo-ink:#E3EAE8; --logo-plate:#F2EFE7;
+  --art-ink:#8CC4BD;
     --chart-neutral:#4C5D5B; --chart-sky:#2B6176; --chart-green:#2A6149; --chart-brand:#3D6161; --chart-line:#5E7976; --chart-shade:rgba(0,0,0,.4);
   }
 }
