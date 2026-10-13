@@ -538,3 +538,21 @@ export interface RedirectResolution {
   toPath: string;
   statusCode: number;
 }
+
+/** One holder of an org-chart position: a published general-assembly / board member (018). */
+export interface OrgHolder {
+  id: string;
+  name: string;
+}
+
+export type OrgTone = 'neutral' | 'sky' | 'green' | 'brand';
+
+/** `GET /org-chart` → `{ data: OrgNode[] }`: one box of the organisational structure (018). */
+export interface OrgNode {
+  id: string;
+  name: string;
+  /** Already resolved by depth when the editor left it on `auto`. */
+  tone: OrgTone;
+  holders: OrgHolder[];
+  children: OrgNode[];
+}

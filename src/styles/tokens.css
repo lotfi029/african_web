@@ -74,6 +74,11 @@
   /* The logo's two colours (docs/42 §4.5) — the sprite inherits them. */
   --logo-ink:#304F50;
   --logo-sand:#BAA87E;
+  /* Org chart (/about/org-structure): box fills under bold white text —
+     neutral 5.82 · sky 6.02 · green 6.29 · brand 8.90:1. Connectors carry the
+     hierarchy: 3.54:1 on --bg, 3.36:1 on --paper. */
+  --chart-neutral:#5A6866; --chart-sky:#2E6A80; --chart-green:#2E6B52; --chart-brand:#304F50;
+  --chart-on:#FFFFFF; --chart-line:#7E8B88; --chart-shade:rgba(27,46,46,.22);
 }
 
 /* ===== dark theme (docs/42 Phase 4) =====
@@ -98,6 +103,8 @@
   --sh-3:0 4px 12px rgba(0,0,0,.3),0 30px 60px -24px rgba(0,0,0,.7);
   --ring:0 0 0 4px rgba(140,196,189,.22);
   --logo-ink:#E3EAE8; --logo-plate:#F2EFE7;
+  /* Org chart on a dark page: white text 6.82–7.23:1; connectors 3.88:1 on --bg. */
+  --chart-neutral:#4C5D5B; --chart-sky:#2B6176; --chart-green:#2A6149; --chart-brand:#3D6161; --chart-line:#5E7976; --chart-shade:rgba(0,0,0,.4);
 }
 @media(prefers-color-scheme:dark){
   :root:not([data-theme="light"]){
@@ -115,6 +122,7 @@
     --sh-3:0 4px 12px rgba(0,0,0,.3),0 30px 60px -24px rgba(0,0,0,.7);
     --ring:0 0 0 4px rgba(140,196,189,.22);
     --logo-ink:#E3EAE8; --logo-plate:#F2EFE7;
+    --chart-neutral:#4C5D5B; --chart-sky:#2B6176; --chart-green:#2A6149; --chart-brand:#3D6161; --chart-line:#5E7976; --chart-shade:rgba(0,0,0,.4);
   }
 }
 /* Header height: one token, read by .hdr .wrap and by the fixed phone menu

@@ -535,6 +535,8 @@ const STATIC_ROUTES = [
   'partners',
   // Doc 46 F1–F3.
   'governance/licensing',
+  // 018.
+  'about/org-structure',
   'contact',
   'donate',
 ];

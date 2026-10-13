@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DOCUMENT_CATEGORY_SLUGS, GOVERNANCE_NAV, MAIN_NAV, governanceItems, hubOf, targetFor } from './nav-data';
+import { ABOUT_NAV, DOCUMENT_CATEGORY_SLUGS, GOVERNANCE_NAV, MAIN_NAV, governanceItems, hubOf, targetFor } from './nav-data';
 import type { Language } from './api-types.public';
 
 // docs/42 §5: a language chip opens that language's library, on the first
@@ -33,14 +33,25 @@ describe('MAIN_NAV (doc 50 §7.1)', () => {
     expect(MAIN_NAV.map((e) => e.key)).toEqual(['home', 'about', 'library', 'governance', 'beneficiaries', 'partners', 'contact']);
   });
 
-  it('only fragment links go without an active state; Home matches exactly', () => {
+  it('every link has an active state; Home matches exactly', () => {
+    // 018: «من نحن» (the one fragment link) became a dropdown.
     const links = MAIN_NAV.filter((e) => e.kind === 'link');
-    expect(links.filter((e) => e.active === null).map((e) => e.key)).toEqual(['about']);
+    expect(links.filter((e) => e.active === null).map((e) => e.key)).toEqual([]);
     expect(links.find((e) => e.key === 'home')?.active).toBe('exact');
   });
 });
 
 // Doc 52 §1.1: the governance menu tree — one source for header, panel, footer and side nav.
+// 018: «من نحن» is a dropdown — the about section on home, then the org structure page.
+describe('ABOUT_NAV', () => {
+  it('lists the about section, the org structure and the licences (as on ta3lom)', () => {
+    expect(MAIN_NAV.find((e) => e.key === 'about')?.kind).toBe('dropdown');
+    expect(ABOUT_NAV.map((e) => e.key)).toEqual(['about', 'org', 'licences']);
+    expect(ABOUT_NAV[1].path).toEqual(['about', 'org-structure']);
+    expect(ABOUT_NAV[2].path).toEqual(['governance', 'licensing']);
+  });
+});
+
 describe('GOVERNANCE_NAV', () => {
   it('lists every governance page exactly once', () => {
     const slugs = governanceItems().map((i) => i.slug);
