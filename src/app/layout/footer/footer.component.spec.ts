@@ -115,24 +115,19 @@ describe('FooterComponent layout (W5)', () => {
     expect(isDonatePath('/ar')).toBe(false);
   });
 
-  it('lists the library (4) and the association (4) in the second column', async () => {
+  it('lists the main pages only: five quick links', async () => {
     const { el } = await render();
     const col = el.querySelectorAll('.foot-grid > .foot-col')[1];
-    expect(hrefs(col)).toEqual([
-      '/ar/library/audios', '/ar/library/videos', '/ar/library/podcasts', '/ar/library/images',
-      '/ar/about/org-structure', '/ar/news', '/ar/beneficiaries', '/ar/partners',
-    ]);
+    expect(col.querySelector('h4')?.textContent).toContain('روابط سريعة');
+    expect(hrefs(col)).toEqual(['/ar#about', '/ar/library/videos', '/ar/news', '/ar/partners', '/ar/beneficiaries']);
   });
 
-  it('keeps governance short: 3 bodies, 4 documents, and «كل الوثائق»', async () => {
+  it('keeps governance to its four most visited pages', async () => {
     const { el } = await render();
     const col = el.querySelectorAll('.foot-grid > .foot-col')[2];
     expect(hrefs(col)).toEqual([
-      '/ar/governance/general-assembly', '/ar/governance/board-members', '/ar/governance/board-meetings',
-      '/ar/governance/plans', '/ar/governance/strategic-plans', '/ar/governance/financial-reports', '/ar/governance/reports',
-      '/ar/governance/plans',
+      '/ar/governance/board-members', '/ar/governance/general-assembly', '/ar/governance/financial-reports', '/ar/governance/licensing',
     ]);
-    expect(col.querySelector('a.foot-all')?.textContent).toContain('كل الوثائق');
   });
 
   it('shows at most four contact lines', async () => {
@@ -142,7 +137,7 @@ describe('FooterComponent layout (W5)', () => {
 
   it('lists the languages taught, linking those with items like the home strip', async () => {
     const { el } = await render();
-    const row = el.querySelector('.foot-langs')!;
+    const row = el.querySelector('.foot-bottom .foot-langs')!;
     expect(row.querySelector('.foot-langs-t')?.textContent).toContain('نعلّم باللغات');
     expect(row.querySelector('a')?.getAttribute('href')).toBe('/ar/library/audios?itemLang=ha');
     expect(row.querySelector('.foot-lang-soon')?.textContent).toContain('Kiswahili');
@@ -171,7 +166,60 @@ describe('FooterComponent layout (W5)', () => {
   it('renders English headings in the en locale', async () => {
     const { el } = await render({ locale: 'en' });
     const heads = Array.from(el.querySelectorAll('.foot-grid h4')).map((h) => h.textContent?.trim());
-    expect(heads).toEqual(['Library', 'The association', 'Governance', 'Contact us']);
+    expect(heads).toEqual(['Quick links', 'Governance', 'Contact us']);
     expect(el.querySelector('.foot-cta a')?.getAttribute('href')).toBe('/en/donate');
+  });
+});
+
+// P1: on a phone the link sections are an accordion; elsewhere always open.
+describe('FooterComponent sections (P1)', () => {
+  // The test DOM has no matchMedia: stand one in, and put the original back.
+  function stubMatchMedia(matches: boolean) {
+    const original = window.matchMedia;
+    const mq = { matches, media: '', addEventListener: vi.fn(), removeEventListener: vi.fn() };
+    window.matchMedia = vi.fn().mockReturnValue(mq) as unknown as typeof window.matchMedia;
+    return { mockRestore: () => { window.matchMedia = original; } };
+  }
+
+  async function render(phone: boolean | null) {
+    const spy = phone === null ? null : stubMatchMedia(phone);
+    TestBed.configureTestingModule({
+      providers: [provideRouter([]), { provide: ActivatedRoute, useValue: { data: of({ home: { channels: [], settings: {}, languages: [] } as unknown as HomePayload }) } }],
+    });
+    const fixture = TestBed.createComponent(FooterComponent);
+    fixture.detectChanges();
+    if (phone !== null) await fixture.whenStable();
+    fixture.detectChanges();
+    spy?.mockRestore();
+    const el = fixture.nativeElement as HTMLElement;
+    return { el, sections: Array.from(el.querySelectorAll('details.foot-sec')) as HTMLDetailsElement[] };
+  }
+
+  it('renders every section open before the browser knows the width (server, no JS)', async () => {
+    const { sections } = await render(null);
+    expect(sections.length).toBe(3);
+    expect(sections.every((d) => d.hasAttribute('open'))).toBe(true);
+  });
+
+  it('starts closed on a phone, and a section opens on its heading', async () => {
+    const { sections } = await render(true);
+    expect(sections.some((d) => d.hasAttribute('open'))).toBe(false);
+    expect(sections[0].querySelector('summary')?.getAttribute('tabindex')).toBeNull();
+    const click = new MouseEvent('click', { cancelable: true });
+    sections[0].querySelector('summary')!.dispatchEvent(click);
+    expect(click.defaultPrevented).toBe(false);
+  });
+
+  it('keeps every section open on wider screens: the heading does nothing and is not a tab stop', async () => {
+    const { sections } = await render(false);
+    expect(sections.every((d) => d.hasAttribute('open'))).toBe(true);
+    const summary = sections[1].querySelector('summary')!;
+    expect(summary.getAttribute('tabindex')).toBe('-1');
+    const click = new MouseEvent('click', { cancelable: true });
+    summary.dispatchEvent(click);
+    expect(click.defaultPrevented).toBe(true);
+    sections[1].open = false;
+    sections[1].dispatchEvent(new Event('toggle'));
+    expect(sections[1].open).toBe(true);
   });
 });
