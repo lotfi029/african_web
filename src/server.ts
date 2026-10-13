@@ -4,6 +4,7 @@ import {
   isMainModule,
   writeResponseToNodeResponse,
 } from '@angular/ssr/node';
+import compression from 'compression';
 import express from 'express';
 import helmet from 'helmet';
 import { createProxyMiddleware } from 'http-proxy-middleware';
@@ -185,6 +186,15 @@ app.use('/files', createProxyMiddleware({ target: API_ORIGIN, changeOrigin: true
 // for the admin footer) — not /health/ready, and nothing else under /health.
 // `app.get` does not strip the path the way `app.use` does, so no rewrite.
 app.get('/health', createProxyMiddleware({ target: API_ORIGIN, changeOrigin: true }));
+
+// Perf pass 1.6: gzip/brotli for what this process serves itself (the SSR
+// HTML and the static bundle). Mounted after the three proxies on
+// purpose: those never call next(), so API JSON and /files streams pass
+// through untouched — the API negotiates its own encoding, and a PDF
+// served with `?inline=1` is not worth recompressing. If LiteSpeed in
+// front already compresses, it passes an encoded response through as is,
+// so this costs nothing there.
+app.use(compression());
 
 /**
  * CSP (plan W1-2a/W1-2b — FR-L-16 / architecture §8). The application-level
@@ -665,14 +675,21 @@ const UNHASHED_PUBLIC_ASSETS = new Set([
   'fonts/ibm-plex-sans-arabic-600-latin.woff2',
   'fonts/ibm-plex-sans-latin-var.woff2',
 ]);
+// Perf pass 1.6: one day, up from one hour. These change rarely and a
+// stale copy for a day is harmless (theme-init.js only reads
+// localStorage; a font face is the same glyphs). `etag` still lets a
+// browser revalidate cheaply after that.
 const unhashedPublicAssets = express.static(browserDistFolder, {
-  maxAge: '1h',
+  maxAge: '1d',
   etag: true,
   index: false,
   redirect: false,
 });
+// Content-hashed names never change content, so `immutable` stops the
+// browser revalidating them on reload (perf pass 1.6).
 const staticAssets = express.static(browserDistFolder, {
   maxAge: '1y',
+  immutable: true,
   index: false,
   redirect: false,
 });
@@ -769,7 +786,7 @@ app.use((req, res, next) => {
         const redirect = await renamedDetailRedirect(req.path);
         if (redirect) return res.redirect(redirect.statusCode, redirect.location);
       }
-      // `private, no-store`, not a public edge cache (plan M2, decided
+      // `private`, not a public edge cache (plan M2, decided
       // deliberately): NFR-02 asks for HTML to be edge-cacheable for
       // >=60s, but every response here embeds a single-use, per-request
       // CSP nonce baked into the HTML itself (replaceAll below) — a
@@ -792,10 +809,15 @@ app.use((req, res, next) => {
       // (app.routes.server.ts had admin/** as RenderMode.Client at the
       // time). But the nonce rewrite two lines below already runs for
       // every path with no such exception, so the one route family this
-      // carve-out exempted from 'private, no-store' was exactly the
+      // carve-out exempted from 'private' was exactly the
       // authenticated one — and it must land before Session B mounts a
       // real /admin route tree (P7/B0).
-      response.headers.set('Cache-Control', 'private, no-store');
+      // Perf pass 1.6: `no-cache`, not `no-store`. `private` is what keeps
+      // shared caches out (the nonce reasoning above still holds); `no-cache`
+      // only makes the browser revalidate before reuse, and — unlike
+      // `no-store` — leaves the page eligible for the back/forward cache, so
+      // Back is instant instead of a fresh render.
+      response.headers.set('Cache-Control', 'private, no-cache');
       // Plan W1-2b: swap the build-time placeholder for this request's
       // real nonce — the same value already sent in the CSP header above.
       // Buffering the body like this does give up true response streaming,
