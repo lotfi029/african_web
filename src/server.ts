@@ -14,6 +14,7 @@ import { isMainThread } from 'node:worker_threads';
 import { environment } from './environments/environment';
 import { MEMBER_PAGE_OF } from './app/core/member';
 import { LEGACY_REDIRECTS, UNCONFIRMED_LEGACY_KEYS } from './redirect-map';
+import { type CachedPage, SsrPageCache, ssrCacheKey } from './ssr-cache';
 
 const browserDistFolder = join(import.meta.dirname, '../browser');
 // The backend both proxies below forward to. A build-time constant from
@@ -121,6 +122,9 @@ if (SITE_STAGING) {
 // carries — replaced with the real per-request value further down, once
 // the rendered HTML text is in hand (plan W1-2b).
 const CSP_NONCE_PLACEHOLDER = '__CSP_NONCE__';
+
+// Perf pass 1.7: rendered public pages, 60s per URL — see src/ssr-cache.ts.
+const ssrCache = new SsrPageCache();
 
 // The two font preloads in src/index.html exist for the public site's
 // above-the-fold Arabic hero heading/body text, which the SSR render pays
@@ -766,10 +770,30 @@ app.use((req, res, next) => {
   if (IS_STANDALONE_SERVER) {
     req.headers.host = `127.0.0.1:${PORT}`;
   }
-  angularApp
-    .handle(req)
-    .then(async (response) => {
-      if (!response) return next();
+  // Perf pass 1.7: one render, cached for 60s per URL (src/ssr-cache.ts).
+  // The page is stored as rendered, nonce placeholder included; everything
+  // per-request (the nonce, Cache-Control, the 404 redirect lookup) happens
+  // below, on every response, hit or miss.
+  const render = async (): Promise<CachedPage | null> => {
+    const response = await angularApp.handle(req);
+    if (!response) return null;
+    // Buffering the body gives up true response streaming. Even with
+    // @defer blocks, SSR renders their full content into the one document
+    // (incremental hydration only defers the client side), so the response
+    // is complete when .handle() resolves and nothing streaming is lost.
+    let html = await response.text();
+    if (req.path === '/admin' || req.path.startsWith('/admin/')) html = html.replace(FONT_PRELOAD_RE, '');
+    const headers: [string, string][] = [];
+    // content-length is stale once the nonce is swapped in; let it be recomputed.
+    response.headers.forEach((value, name) => {
+      if (name !== 'content-length') headers.push([name, value]);
+    });
+    return { status: response.status, statusText: response.statusText, headers, body: html };
+  };
+  const cacheKey = ssrCacheKey(req);
+  (cacheKey ? ssrCache.getOrRender(cacheKey, render) : render().then((page) => ({ page, hit: false })))
+    .then(async ({ page, hit }) => {
+      if (!page) return next();
       // docs/42 §5.7(2): a renamed post's old link has to redirect on the
       // very first visit — layer 3 above is fire-and-forget (and off by
       // default), so that visitor would get a 404. The lookup is awaited
@@ -782,7 +806,7 @@ app.use((req, res, next) => {
       // renaming does exactly that; scripts/e2e-beneficiaries.mjs caught
       // it.) The API caches /redirects/resolve and clears it on every
       // rename, so a lookup costs one cheap call.
-      if (response.status === 404 && req.method === 'GET' && req.accepts('html')) {
+      if (page.status === 404 && req.method === 'GET' && req.accepts('html')) {
         const redirect = await renamedDetailRedirect(req.path);
         if (redirect) return res.redirect(redirect.statusCode, redirect.location);
       }
@@ -817,21 +841,14 @@ app.use((req, res, next) => {
       // only makes the browser revalidate before reuse, and — unlike
       // `no-store` — leaves the page eligible for the back/forward cache, so
       // Back is instant instead of a fresh render.
-      response.headers.set('Cache-Control', 'private, no-cache');
+      const headers = new Headers(page.headers);
+      headers.set('Cache-Control', 'private, no-cache');
+      if (cacheKey) headers.set('X-SSR-Cache', hit ? 'hit' : 'miss');
       // Plan W1-2b: swap the build-time placeholder for this request's
       // real nonce — the same value already sent in the CSP header above.
-      // Buffering the body like this does give up true response streaming,
-      // but this app renders no @defer blocks (verified — nothing here
-      // uses Angular's incremental/streaming SSR), so the response was
-      // already a single complete document by the time `.handle()`
-      // resolves; nothing streaming is lost in practice.
-      let html = await response.text();
-      if (req.path === '/admin' || req.path.startsWith('/admin/')) html = html.replace(FONT_PRELOAD_RE, '');
-      const headers = new Headers(response.headers);
-      headers.delete('content-length'); // stale once the body is rewritten; let it be recomputed
-      const finalResponse = new Response(html.replaceAll(CSP_NONCE_PLACEHOLDER, nonce), {
-        status: response.status,
-        statusText: response.statusText,
+      const finalResponse = new Response(page.body.replaceAll(CSP_NONCE_PLACEHOLDER, nonce), {
+        status: page.status,
+        statusText: page.statusText,
         headers,
       });
       return writeResponseToNodeResponse(finalResponse, res);
