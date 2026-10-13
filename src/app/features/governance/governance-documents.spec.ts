@@ -63,28 +63,50 @@ function renderDocs(layout: 'by_year' | 'by_order', documents: GovDocument[]) {
 }
 
 describe('GovernanceComponent documents (plan §7.2)', () => {
-  it('renders a by_order category as a numbered register with View and Download buttons', () => {
+  // W6 (design B): document cards instead of register rows.
+  it('renders a by_order category as one grid of cards with View and Download', () => {
     const { el } = renderDocs('by_order', [gdoc('1', 'لائحة أ', null), gdoc('2', 'لائحة ب', '2024'), gdoc('3', 'لائحة ج', null, false)]);
-    const rows = Array.from(el.querySelectorAll('.reg > .rrow'));
-    expect(rows).toHaveLength(3);
-    expect(rows.map((r) => r.querySelector('.ix')?.textContent?.trim())).toEqual(['1', '2', '3']);
-    expect(el.querySelector('.tl')).toBeNull();
-    const view = rows[0].querySelector<HTMLAnchorElement>('.racts a.btn-ghost')!;
+    const cards = Array.from(el.querySelectorAll('.doc-cards > .doc-card'));
+    expect(cards).toHaveLength(3);
+    expect(el.querySelectorAll('.doc-cards')).toHaveLength(1);
+    expect(el.querySelector('.doc-yr')).toBeNull();
+    expect(el.querySelector('.reg, .tl, .rrow')).toBeNull();
+    expect(cards[0].querySelector('.doc-card-title')?.textContent?.trim()).toBe('لائحة أ');
+    expect(cards[0].querySelector('.doc-card-tag')?.textContent?.trim()).toBe('اللوائح');
+    const view = cards[0].querySelector<HTMLAnchorElement>('.doc-card-actions a.btn-ghost')!;
     expect(view.getAttribute('href')).toBe('/files/p1?inline=1');
     expect(view.getAttribute('target')).toBe('_blank');
     expect(view.getAttribute('rel')).toBe('noopener');
-    expect(rows[0].querySelector('.racts a.btn-quiet')?.getAttribute('href')).toBe(`/files/p1?download=1&name=${encodeURIComponent('لائحة أ')}`);
-    // A pending row (no file yet) stays in the register, without buttons.
-    expect(rows[2].classList).toContain('pending');
-    expect(rows[2].querySelector('.racts')).toBeNull();
+    const dl = cards[0].querySelector<HTMLAnchorElement>('.doc-card-actions a.doc-dl')!;
+    expect(dl.getAttribute('href')).toBe(`/files/p1?download=1&name=${encodeURIComponent('لائحة أ')}`);
+    expect(dl.textContent).toContain('تحميل');
+    // No preview yet: the cover is the PDF placeholder, not a broken image.
+    expect(cards[0].querySelector('.doc-card-cover img')).toBeNull();
+    expect(cards[0].querySelector('.doc-card-cover app-thumb-fallback')).not.toBeNull();
+    // A pending document (no file yet) stays in the grid, dimmed, without buttons.
+    expect(cards[2].classList).toContain('pending');
+    expect(cards[2].querySelector('.doc-card-actions')).toBeNull();
+    expect(cards[2].querySelector('.doc-card-ic')).not.toBeNull();
   });
 
-  it('renders a by_year category as a timeline, newest year first, undated last', () => {
-    const { el } = renderDocs('by_year', [gdoc('1', 'تقرير 2023', '2023'), gdoc('2', 'تقرير 2025', '2025'), gdoc('3', 'بلا سنة', null)]);
-    expect(el.querySelector('.reg')).toBeNull();
-    expect(Array.from(el.querySelectorAll('.tl .tl-y')).map((h) => h.textContent?.trim())).toEqual(['2025', '2023', 'بدون سنة']);
-    expect(el.querySelectorAll('.tl .rrow')).toHaveLength(3);
-    expect(el.querySelectorAll('.tl .rrow .ix')).toHaveLength(0);
+  it('shows the first page as the cover once the PDF has a preview', () => {
+    const withPreview = gdoc('1', 'لائحة', null);
+    (withPreview.asset as { previewReady: boolean }).previewReady = true;
+    const { el } = renderDocs('by_order', [withPreview]);
+    expect(el.querySelector('.doc-card-cover img')?.getAttribute('src')).toBe('/files/p1/card');
+  });
+
+  it('groups a by_year category into year sections of cards, newest first, undated last, with counts', () => {
+    const { el } = renderDocs('by_year', [gdoc('1', 'تقرير 2023', '2023'), gdoc('2', 'تقرير 2025', '2025'), gdoc('3', 'تقرير 2025 ب', '2025'), gdoc('4', 'بلا سنة', null)]);
+    expect(Array.from(el.querySelectorAll('.doc-yr h2')).map((h) => h.textContent?.trim())).toEqual(['2025', '2023', 'بدون سنة']);
+    expect(Array.from(el.querySelectorAll('.doc-yr span')).map((h) => h.textContent?.trim())).toEqual(['2 وثيقة', '1 وثيقة', '1 وثيقة']);
+    expect(el.querySelectorAll('.doc-yr-grp .doc-card')).toHaveLength(4);
+  });
+
+  it('puts the category name in the search box', () => {
+    const { el } = renderDocs('by_order', [gdoc('1', 'أ', null)]);
+    expect(el.querySelector('input.gov-q')?.getAttribute('placeholder')).toBe('ابحث في اللوائح…');
+    expect(el.querySelector('input.gov-q')?.getAttribute('aria-label')).toBe('ابحث في الوثائق');
   });
 
   it('shows the head chips: document count, latest year, PDF format', () => {
@@ -98,14 +120,14 @@ describe('GovernanceComponent documents (plan §7.2)', () => {
     expect(el.querySelectorAll('.ph-chips li')).toHaveLength(2);
   });
 
-  it('filters by title with Arabic folding, keeps register numbers, and shows a no-match state', () => {
+  it('filters by title with Arabic folding, and shows a no-match state', () => {
     const { el, search } = renderDocs('by_order', [gdoc('1', 'لائحة الموارد البشرية', null), gdoc('2', 'لائحة الأعضاء', null)]);
     search('الاعضاء');
-    const rows = Array.from(el.querySelectorAll('.reg > .rrow'));
-    expect(rows).toHaveLength(1);
-    expect(rows[0].querySelector('.ix')?.textContent?.trim()).toBe('2');
+    const cards = Array.from(el.querySelectorAll('.doc-card'));
+    expect(cards).toHaveLength(1);
+    expect(cards[0].querySelector('.doc-card-title')?.textContent?.trim()).toBe('لائحة الأعضاء');
     search('غير موجود');
-    expect(el.querySelector('.reg')).toBeNull();
+    expect(el.querySelector('.doc-cards')).toBeNull();
     expect(el.querySelector('app-empty-state')?.textContent).toContain('لا توجد وثائق تطابق البحث');
   });
 

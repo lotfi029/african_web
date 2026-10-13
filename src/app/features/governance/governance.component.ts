@@ -12,7 +12,6 @@ import { MEMBER_BODY_SLUGS, MEETING_BODY_SLUGS, DOCUMENT_CATEGORY_SLUGS, hubOf, 
 import { governanceSideNav } from './governance-nav';
 import { EmptyStateComponent } from '../../shared/ui/empty-state/empty-state.component';
 import { SideNavComponent, type SideNavEntry } from '../../shared/ui/side-nav/side-nav.component';
-import { DocThumbComponent } from '../../shared/ui/doc-thumb/doc-thumb.component';
 import { ImgComponent } from '../../shared/ui/img/img.component';
 import { IconComponent } from '../../shared/ui/icon/icon.component';
 import { MemberCardComponent } from './member-card.component';
@@ -86,7 +85,7 @@ export function latestDocumentYear(documents: GovDocument[]): number | null {
 
 @Component({
   selector: 'app-governance',
-  imports: [EmptyStateComponent, SideNavComponent, ImgComponent, IconComponent, RouterLink, NgTemplateOutlet, DocThumbComponent, MemberCardComponent, MeetingRowComponent],
+  imports: [EmptyStateComponent, SideNavComponent, ImgComponent, IconComponent, RouterLink, NgTemplateOutlet, MemberCardComponent, MeetingRowComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="ph">
@@ -199,7 +198,7 @@ export function latestDocumentYear(documents: GovDocument[]): number | null {
                 <input
                   type="search"
                   class="gov-q"
-                  [placeholder]="dict().govPage.searchDocs"
+                  [placeholder]="searchPlaceholder(d.category.name)"
                   [attr.aria-label]="dict().govPage.searchDocs"
                   [value]="query()"
                   (input)="query.set($any($event.target).value)"
@@ -208,58 +207,67 @@ export function latestDocumentYear(documents: GovDocument[]): number | null {
                 @if (!shown.length) {
                   <app-empty-state [title]="dict().govPage.noMatch" />
                 } @else if (d.category.layout === 'by_year') {
-                  <!-- Plan §7.2 variant C: a by_year category is a timeline —
-                       one dot per year on a rail, newest first, undated last. -->
-                  <div class="tl">
-                    @for (group of documentGroups(d, shown); track group.year) {
-                      <section class="tl-grp">
-                        <h2 class="tl-y">{{ group.heading }}</h2>
-                        <ul class="tl-list">
-                          @for (doc of group.documents; track doc.id) {
-                            <ng-container *ngTemplateOutlet="docRow; context: { $implicit: doc, n: null }" />
-                          }
-                        </ul>
-                      </section>
+                  <!-- W6 (design B): document cards. A by_year category keeps
+                       its year groups, newest first, undated last, each with
+                       its count and its own grid of cards. -->
+                  @for (group of documentGroups(d, shown); track group.year) {
+                    <div class="doc-yr-grp">
+                      <div class="doc-yr">
+                        <h2>{{ group.heading }}</h2>
+                        <span>{{ countLabel(group.documents.length) }}</span>
+                      </div>
+                      <div class="doc-cards">
+                        @for (doc of group.documents; track doc.id) {
+                          <ng-container *ngTemplateOutlet="docCard; context: { $implicit: doc, category: d.category.name }" />
+                        }
+                      </div>
+                    </div>
+                  }
+                } @else {
+                  <!-- A by_order category is one grid, in the register's order. -->
+                  <div class="doc-cards">
+                    @for (doc of shown; track doc.id) {
+                      <ng-container *ngTemplateOutlet="docCard; context: { $implicit: doc, category: d.category.name }" />
                     }
                   </div>
-                } @else {
-                  <!-- Plan §7.2 variant A: a by_order category is a numbered
-                       register. The number is the document's place in the
-                       whole register, so it stays put while searching. -->
-                  <ol class="reg">
-                    @for (doc of shown; track doc.id) {
-                      <ng-container *ngTemplateOutlet="docRow; context: { $implicit: doc, n: d.documents.indexOf(doc) + 1 }" />
-                    }
-                  </ol>
                 }
               }
-              <ng-template #docRow let-doc let-n="n">
-                <li class="rrow" [class.pending]="!doc.asset">
-                  @if (n) {
-                    <span class="ix">{{ n }}</span>
-                  }
-                  @if (doc.asset; as asset) {
-                    <app-doc-thumb [asset]="asset" />
-                  } @else {
-                    <!-- A4 (docs/39 P1 item 4): a pending row stays in the
-                         register — hasPendingDocuments() says so once above. -->
-                    <span class="ic"><app-icon name="doc" /></span>
-                  }
-                  <span class="rb">
-                    <span class="t">{{ doc.title }}</span>
-                    <span class="m">{{ docMeta(doc) }}</span>
-                  </span>
-                  @if (doc.asset; as asset) {
-                    <span class="racts">
-                      <a class="btn btn-ghost sm" [href]="viewUrl(asset.publicId)" target="_blank" rel="noopener">
-                        {{ dict().govPage.view }}<span class="sr"> — {{ doc.title }} {{ dict().govPage.newWindow }}</span>
-                      </a>
-                      <a class="btn btn-quiet sm" [href]="downloadUrl(asset.publicId, doc.title)">
-                        {{ dict().govPage.dlPdf }} <span aria-hidden="true">↓</span><span class="sr"> — {{ doc.title }}</span>
-                      </a>
-                    </span>
-                  }
-                </li>
+              <ng-template #docCard let-doc let-category="category">
+                <article class="doc-card" [class.pending]="!doc.asset">
+                  <div class="doc-card-cover" aria-hidden="true">
+                    @if (doc.asset; as asset) {
+                      <!-- The PDF's first page once its preview exists; the
+                           PDF placeholder tile until then. -->
+                      <app-img
+                        [publicId]="asset.previewReady ? asset.publicId : null"
+                        alt=""
+                        kind="pdf"
+                        [width]="asset.widthPx"
+                        [height]="asset.heightPx"
+                        sizes="(min-width: 900px) 200px, 45vw"
+                      />
+                    } @else {
+                      <!-- A4 (docs/39 P1 item 4): a pending document stays in
+                           the register — hasPendingDocuments() says so once above. -->
+                      <span class="doc-card-ic"><app-icon name="doc" /></span>
+                    }
+                  </div>
+                  <div class="doc-card-body">
+                    <span class="doc-card-tag">{{ category }}</span>
+                    <h3 class="doc-card-title">{{ doc.title }}</h3>
+                    <span class="doc-card-meta">{{ docMeta(doc) }}</span>
+                    @if (doc.asset; as asset) {
+                      <div class="doc-card-actions">
+                        <a class="btn btn-ghost sm" [href]="viewUrl(asset.publicId)" target="_blank" rel="noopener">
+                          {{ dict().govPage.view }}<span class="sr"> — {{ doc.title }} {{ dict().govPage.newWindow }}</span>
+                        </a>
+                        <a class="btn sm doc-dl" [href]="downloadUrl(asset.publicId, doc.title)">
+                          {{ dict().govPage.download }} <span aria-hidden="true">↓</span><span class="sr"> — {{ doc.title }}</span>
+                        </a>
+                      </div>
+                    }
+                  </div>
+                </article>
               </ng-template>
               <div class="mt-40">
                 <h2 class="h2 h2-compact">{{ dict().govPage.articlesT }}</h2>
@@ -550,6 +558,22 @@ export class GovernanceComponent {
 
   // A4: one notice above the whole list, rather than the "قريباً" every
   // pending row used to carry on its own.
+  /**
+   * W6: the count under a year heading. Arabic takes the plural «وثائق»
+   * for 3–10 and the singular «وثيقة» otherwise (as the prototype does);
+   * English is singular for 1 only.
+   */
+  countLabel(n: number): string {
+    const g = this.dict().govPage;
+    const plural = this.locale() === 'ar' ? n > 2 && n < 11 : n !== 1;
+    return `${n} ${plural ? g.docMany : g.docOne}`;
+  }
+
+  /** W6: «ابحث في السياسات…» — the category's own name in the search box. */
+  searchPlaceholder(category: string): string {
+    return this.dict().govPage.searchIn.replace('{name}', category);
+  }
+
   hasPendingDocuments(documents: GovDocument[]): boolean {
     return documents.some((d) => !d.asset);
   }

@@ -61,6 +61,8 @@ export const T = {
       attend: 'الحضور', quorum: 'النصاب', decisions: 'القرارات', minutes: 'محضر الاجتماع', meetingNo: 'الاجتماع رقم', upcoming: 'قادم', docsT: 'الوثائق والملفات', articlesT: 'المقالات', licNo: 'رقم الترخيص', dlPdf: 'تحميل PDF', year: 'السنة',
       pendingNote: 'بعض الوثائق قيد الإضافة — ستتوفر ملفاتها قريباً.',
       docCount: 'عدد الوثائق', lastUpdate: 'آخر تحديث', pdfFormat: 'صيغة PDF', searchDocs: 'ابحث في الوثائق', noMatch: 'لا توجد وثائق تطابق البحث', view: 'عرض', newWindow: '(تفتح في نافذة جديدة)',
+      // W6: document cards.
+      download: 'تحميل', docOne: 'وثيقة', docMany: 'وثائق', searchIn: 'ابحث في {name}…',
       // Doc 52 §1.4: the assembly hub page; §1.5: by-year grouping.
       viewAll: 'عرض الكل', latestMeetings: 'أحدث الاجتماعات', membersT: 'الأعضاء', soon: 'قريباً', hubError: 'تعذر تحميل الصفحة.', noYear: 'بدون سنة',
     },
@@ -227,6 +229,7 @@ export const T = {
       attend: 'Attendance', quorum: 'Quorum', decisions: 'Resolutions', minutes: 'Meeting minutes', meetingNo: 'Meeting no.', upcoming: 'Upcoming', docsT: 'Documents & files', articlesT: 'Articles', licNo: 'Licence no.', dlPdf: 'Download PDF', year: 'Year',
       pendingNote: 'Some documents are still being added — their files will be available soon.',
       docCount: 'Documents', lastUpdate: 'Last updated', pdfFormat: 'PDF format', searchDocs: 'Search documents', noMatch: 'No documents match your search', view: 'View', newWindow: '(opens in a new window)',
+      download: 'Download', docOne: 'document', docMany: 'documents', searchIn: 'Search {name}…',
       // Doc 52 §1.4: the assembly hub page; §1.5: by-year grouping.
       viewAll: 'View all', latestMeetings: 'Latest meetings', membersT: 'Members', soon: 'Coming soon', hubError: 'The page could not be loaded.', noYear: 'No year',
     },
