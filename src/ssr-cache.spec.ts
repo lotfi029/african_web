@@ -43,6 +43,10 @@ describe('isCacheablePage', () => {
     expect(isCacheablePage(page(undefined, { status: 301 }))).toBe(false);
     expect(isCacheablePage(page(undefined, { headers: [['Set-Cookie', 'a=b']] }))).toBe(false);
   });
+
+  it('never stores a render whose API calls failed', () => {
+    expect(isCacheablePage(page(undefined, { headers: [['x-ssr-degraded', '1']] }))).toBe(false);
+  });
 });
 
 describe('SsrPageCache', () => {

@@ -20,6 +20,8 @@
  * did.
  */
 
+import { SSR_DEGRADED_HEADER } from './app/core/ssr-degraded';
+
 export interface CachedPage {
   status: number;
   statusText: string;
@@ -60,9 +62,16 @@ export function ssrCacheKey(req: { method: string; path: string; originalUrl: st
   return `GET ${req.originalUrl}`;
 }
 
-/** Only a plain 200 that sets no cookie may be shared between visitors. */
+/**
+ * Only a plain 200 that sets no cookie, and whose render got every API
+ * answer it asked for, may be shared between visitors.
+ */
 export function isCacheablePage(page: CachedPage): boolean {
-  return page.status === 200 && !page.headers.some(([name]) => name.toLowerCase() === 'set-cookie');
+  if (page.status !== 200) return false;
+  return !page.headers.some(([name]) => {
+    const lower = name.toLowerCase();
+    return lower === 'set-cookie' || lower === SSR_DEGRADED_HEADER;
+  });
 }
 
 export class SsrPageCache {

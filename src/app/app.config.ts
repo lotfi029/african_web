@@ -5,6 +5,7 @@ import { provideRouter, withInMemoryScrolling, withRouterConfig } from '@angular
 import { routes } from './app.routes';
 import { localeInterceptor } from './core/interceptors/locale.interceptor';
 import { errorInterceptor } from './core/interceptors/error.interceptor';
+import { ssrDegradedInterceptor } from './core/interceptors/ssr-degraded.interceptor';
 import { adminCsrfInterceptor } from './core/admin-csrf.interceptor';
 import { adminSessionExpiredInterceptor } from './core/admin-session-expired.interceptor';
 
@@ -28,6 +29,6 @@ export const appConfig: ApplicationConfig = {
       withRouterConfig({ paramsInheritanceStrategy: 'always' }),
       withInMemoryScrolling({ anchorScrolling: 'enabled', scrollPositionRestoration: 'enabled' }),
     ),
-    provideHttpClient(withFetch(), withInterceptors([localeInterceptor, errorInterceptor, adminCsrfInterceptor, adminSessionExpiredInterceptor])),
+    provideHttpClient(withFetch(), withInterceptors([localeInterceptor, errorInterceptor, adminCsrfInterceptor, adminSessionExpiredInterceptor, ssrDegradedInterceptor])),
   ],
 };

@@ -15,6 +15,7 @@ import { environment } from './environments/environment';
 import { MEMBER_PAGE_OF } from './app/core/member';
 import { LEGACY_REDIRECTS, UNCONFIRMED_LEGACY_KEYS } from './redirect-map';
 import { type CachedPage, SsrPageCache, ssrCacheKey } from './ssr-cache';
+import { SSR_DEGRADED_HEADER } from './app/core/ssr-degraded';
 
 const browserDistFolder = join(import.meta.dirname, '../browser');
 // The backend both proxies below forward to. A build-time constant from
@@ -842,6 +843,7 @@ app.use((req, res, next) => {
       // `no-store` — leaves the page eligible for the back/forward cache, so
       // Back is instant instead of a fresh render.
       const headers = new Headers(page.headers);
+      headers.delete(SSR_DEGRADED_HEADER); // internal: only for the cache's decision above
       headers.set('Cache-Control', 'private, no-cache');
       if (cacheKey) headers.set('X-SSR-Cache', hit ? 'hit' : 'miss');
       // Plan W1-2b: swap the build-time placeholder for this request's
