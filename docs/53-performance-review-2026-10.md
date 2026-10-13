@@ -174,7 +174,7 @@ Findings that needed no change:
 
 ## 4. Corrections to the design plan (`darafrica-design-implementation-plan.md`)
 
-- **Spotlight migration:** `017` is already taken (`017_media_created.sql`), so use **`018_partners_spotlight.sql`**.
+- **Spotlight migration:** `017` and `018` are already taken (`017_media_created.sql`, `018_org_chart.sql`), so it shipped as **`019_partners_spotlight.sql`** (lotfi029/african_api#43).
 - **API contract check:** the script is `npm run openapi:check`. There is no `check:contract` in the API.
 - **§5.5 governance file links:** not a bug. `governance.component.ts:500-509` has used `/files/:id?inline=1` and `/files/:id` since PR #36.
 - **Order:** merge this pass before starting W4–W7. They touch `home.component.ts`, `hero.component.ts`, `header.component.ts`, the section components and `components.css`, so branch them from `main` after it.
