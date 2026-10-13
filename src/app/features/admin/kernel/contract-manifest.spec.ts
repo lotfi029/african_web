@@ -24,6 +24,7 @@ import { AdminLibraryScreenComponent } from '../library/library-screen.component
 import { AdminLicencesComponent } from '../licences/licences.component';
 import { AdminBeneficiariesComponent } from '../beneficiaries/beneficiaries.component';
 import { AdminGateComponent } from '../settings/gate.component';
+import { AdminOrgChartComponent } from '../org-chart/org-chart-admin.component';
 
 // AFRICA-FIX H4: every field a kernel screen's form sends must be listed in
 // scripts/contract-manifest.mjs, because that list is what CI checks against
@@ -45,6 +46,7 @@ const SCREENS: [string, Type<unknown>][] = [
   ['licences', AdminLicencesComponent],
   ['beneficiaries', AdminBeneficiariesComponent],
   ['languages', AdminGateComponent],
+  ['org-positions', AdminOrgChartComponent],
 ];
 
 describe('contract manifest covers every kernel form field', () => {

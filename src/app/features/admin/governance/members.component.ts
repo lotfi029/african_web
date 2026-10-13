@@ -4,7 +4,8 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { map } from 'rxjs';
 import { LocaleService } from '../../../core/locale.service';
 import { AdminApiService } from '../../../core/admin-api.service';
-import type { AdminBodyMember, AdminGovernanceBody, PagedResult } from '../../../core/api-types.admin';
+import type { AdminBodyMember, AdminGovernanceBody, AdminOrgPosition, PagedResult } from '../../../core/api-types.admin';
+import { parentOptions } from '../org-chart/org-tree';
 import { CollectionTableComponent } from '../kernel/collection-table.component';
 import { InlineEditorComponent } from '../kernel/inline-editor.component';
 import type { ColumnDef, FieldDef, RowActionDef, ThumbnailDef, ValidationResult } from '../kernel/collection-config';
@@ -79,6 +80,8 @@ export class AdminMembersComponent {
 
   readonly dict = this.localeSvc.dict;
   readonly bodies = signal<AdminGovernanceBody[]>([]);
+  /** 018: the org-chart positions, for «المنصب في الهيكل التنظيمي». */
+  readonly positions = signal<AdminOrgPosition[]>([]);
   private readonly route = inject(ActivatedRoute);
   /** Doc 52 §1.6: `?bodyId=` shows that body's panel only (the editor still offers every body). */
   readonly bodyFilter = toSignal(this.route.queryParamMap.pipe(map((q) => q.get('bodyId'))), { initialValue: null });
@@ -134,6 +137,7 @@ export class AdminMembersComponent {
       { group: basic, name: 'roleEn', label: a.fJobEn, kind: 'text', dir: 'ltr', maxLength: 120 },
       { group: basic, name: 'termFromYear', label: a.fTerm, kind: 'text', dir: 'ltr' },
       { group: basic, name: 'photoAssetId', label: a.fPhoto, kind: 'asset', assetKind: 'image' },
+      { group: basic, name: 'orgPositionId', label: a.org.fPosition, kind: 'select', hint: a.org.positionHint, options: [{ value: '', label: a.org.none }, ...parentOptions(this.positions(), null, 'ar')] },
       { group: basic, name: 'isPublished', label: a.pub, kind: 'checkbox' },
       { group: a.mGrpBrief, name: 'briefAr', label: a.fBriefAr, kind: 'textarea', maxLength: BRIEF_MAX, enforceMax: true, hint: a.briefHint },
       { group: a.mGrpBrief, name: 'briefEn', label: a.fBriefEn, kind: 'textarea', dir: 'ltr', maxLength: BRIEF_MAX, enforceMax: true, hint: a.briefHint },
@@ -191,6 +195,11 @@ export class AdminMembersComponent {
         this.bodies.set(res.data);
         for (const body of res.data) this.load(body.id);
       });
+    // 018: an older API has no org-positions route — the select then offers «بلا منصب» only.
+    this.api
+      .list<PagedResult<AdminOrgPosition>>('org-positions', { limit: 100 })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({ next: (res) => this.positions.set(res.data.map((p) => ({ ...p, id: String(p.id), parentId: p.parentId === null ? null : String(p.parentId) }))), error: () => this.positions.set([]) });
   }
 
   load(bodyId: string): void {
@@ -205,7 +214,7 @@ export class AdminMembersComponent {
 
   add(): void {
     this.isNew.set(true);
-    this.editing.set({ bodyId: this.shownBodies()[0]?.id ?? '', nameAr: '', nameEn: '', roleAr: '', roleEn: '', termFromYear: '', photoAssetId: null, isPublished: true, briefAr: '', briefEn: '', bodyAr: '', bodyEn: '', phone: '', email: '' });
+    this.editing.set({ bodyId: this.shownBodies()[0]?.id ?? '', nameAr: '', nameEn: '', roleAr: '', roleEn: '', termFromYear: '', photoAssetId: null, orgPositionId: '', isPublished: true, briefAr: '', briefEn: '', bodyAr: '', bodyEn: '', phone: '', email: '' });
   }
 
   onEdit(row: AdminBodyMember): void {
@@ -214,8 +223,8 @@ export class AdminMembersComponent {
     // If that read fails the list row still opens: buildBody never sends a
     // field the draft lacks, so nothing is erased.
     this.api.get<AdminBodyMember>('members', row.id).subscribe({
-      next: (full) => this.editing.set({ ...full }),
-      error: () => this.editing.set({ ...row }),
+      next: (full) => this.editing.set({ ...full, orgPositionId: full.orgPositionId ?? '' }),
+      error: () => this.editing.set({ ...row, orgPositionId: row.orgPositionId ?? '' }),
     });
   }
 

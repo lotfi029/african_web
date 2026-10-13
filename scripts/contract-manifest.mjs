@@ -130,8 +130,10 @@ export const KERNEL_WRITE_FIELDS = {
     'summaryAr', 'summaryEn', 'resolutionsAr', 'resolutionsEn', 'minutesAssetId', 'isPublished',
   ],
   members: [
-    'bodyId', 'nameAr', 'nameEn', 'roleAr', 'roleEn', 'termFromYear', 'photoAssetId', 'briefAr', 'briefEn', 'bodyAr', 'bodyEn', 'phone', 'email', 'isPublished',
+    'bodyId', 'nameAr', 'nameEn', 'roleAr', 'roleEn', 'termFromYear', 'photoAssetId', 'briefAr', 'briefEn', 'bodyAr', 'bodyEn', 'phone', 'email', 'orgPositionId', 'isPublished',
   ],
+  // 018: the org chart's positions (admin/org-chart screen).
+  'org-positions': ['nameAr', 'nameEn', 'parentId', 'tone', 'showHolders', 'isPublished'],
   news: ['titleAr', 'titleEn', 'publishedOn', 'coverAssetId', 'excerptAr', 'excerptEn', 'bodyAr', 'bodyEn', 'isPublished'],
   partners: ['nameAr', 'nameEn', 'slug', 'logoAssetId', 'url', 'briefAr', 'briefEn', 'bodyAr', 'bodyEn', 'isPublished', 'showOnHome', 'showOnPage'],
   products: ['titleAr', 'titleEn', 'priceSar', 'imageAssetId', 'summaryAr', 'summaryEn', 'isPublished'],
@@ -141,8 +143,8 @@ export const KERNEL_WRITE_FIELDS = {
 const UPDATE_ONLY = { partners: ['slug'], beneficiaries: ['slug'] };
 /** Collections the screens create rows in (bodies are edit-only). */
 const CREATABLE = Object.keys(KERNEL_WRITE_FIELDS).filter((c) => c !== 'bodies');
-const PUBLISHABLE = ['about-items', 'beneficiaries', 'channels', 'documents', 'languages', 'library', 'licences', 'meetings', 'members', 'news', 'partners', 'products', 'stats'];
-const SORTABLE = ['about-items', 'channels', 'documents', 'languages', 'library', 'licences', 'members', 'partners', 'products', 'stats'];
+const PUBLISHABLE = ['about-items', 'beneficiaries', 'channels', 'documents', 'languages', 'library', 'licences', 'meetings', 'members', 'news', 'org-positions', 'partners', 'products', 'stats'];
+const SORTABLE = ['about-items', 'channels', 'documents', 'languages', 'library', 'licences', 'members', 'org-positions', 'partners', 'products', 'stats'];
 const DELETABLE = PUBLISHABLE;
 
 const kernel = [];
@@ -171,6 +173,7 @@ export const ROUTES = [
   { method: 'GET', path: '/governance/documents/{slug}' },
   { method: 'GET', path: '/governance/members/{id}', response: BODY_MEMBER_DETAIL_KEYS },
   { method: 'GET', path: '/licences' },
+  { method: 'GET', path: '/org-chart' },
   { method: 'POST', path: '/contact', body: ['fullName', 'email', 'phone', 'messageType', 'message', 'website', 'formRenderedAt'] },
   { method: 'POST', path: '/donations/intent', body: ['productId'] },
   // src/server.ts (SSR)

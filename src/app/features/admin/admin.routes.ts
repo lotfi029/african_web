@@ -102,6 +102,7 @@ export const ADMIN_ROUTES: Routes = [
       { path: 'news', loadComponent: () => import('./home/news.component').then((m) => m.AdminNewsComponent) },
       { path: 'beneficiaries', loadComponent: () => import('./beneficiaries/beneficiaries.component').then((m) => m.AdminBeneficiariesComponent) },
       // Doc 46 F4.
+      { path: 'org-chart', loadComponent: () => import('./org-chart/org-chart-admin.component').then((m) => m.AdminOrgChartComponent) },
       { path: 'licences', loadComponent: () => import('./licences/licences.component').then((m) => m.AdminLicencesComponent) },
       { path: 'products', loadComponent: () => import('./home/products.component').then((m) => m.AdminProductsComponent) },
       { path: 'contact', loadComponent: () => import('./home/contact.component').then((m) => m.AdminContactComponent) },

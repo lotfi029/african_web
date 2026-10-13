@@ -50,6 +50,8 @@ const ADMIN_SCREENS: {
   // category, each counted from overview.documentsByCategory.
   { key: 'assembly', group: 'gov', path: ['governance', 'assembly'], icon: 'scale' },
   { key: 'members', group: 'gov', path: ['governance', 'members'], icon: 'users', collection: 'body_members' },
+  // 018: the organisational structure (About → Organisational structure).
+  { key: 'orgChart', group: 'gov', path: ['org-chart'], icon: 'users', collection: 'org_positions' },
   { key: 'meetings', group: 'gov', path: ['governance', 'meetings'], icon: 'cal', collection: 'meetings' },
   { key: 'plans', group: 'gov', path: ['governance', 'docs', 'plans'], icon: 'plan', docCategory: 'plans' },
   { key: 'strategicPlans', group: 'gov', path: ['governance', 'docs', 'strategic-plans'], icon: 'plan', docCategory: 'strategic-plans' },

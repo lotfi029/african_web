@@ -228,6 +228,24 @@ export interface AdminBodyMember {
   phone: string | null;
   email: string | null;
   termFromYear: string | null;
+  /** 018: the org-chart position this member holds (`admin/org-positions` id), or null. */
+  orgPositionId: string | null;
+  isPublished: boolean;
+  sortOrder: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** 018: `admin/org-positions` — one box of the organisational structure. */
+export type AdminOrgTone = 'auto' | 'neutral' | 'sky' | 'green' | 'brand';
+export interface AdminOrgPosition {
+  id: string;
+  nameAr: string;
+  nameEn: string | null;
+  /** The position this one reports to, or null at the top. At most five levels. */
+  parentId: string | null;
+  tone: AdminOrgTone;
+  showHolders: boolean;
   isPublished: boolean;
   sortOrder: number;
   createdAt: string;
