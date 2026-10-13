@@ -742,7 +742,7 @@ html[dir=ltr] .bn-lb-prev,html[dir=rtl] .bn-lb-next{transform:scaleX(-1)}
 .gate a.gate-visit{flex-direction:row;align-items:center;gap:6px;min-height:44px;padding:0 24px 14px;font-size:.86rem;font-weight:600;color:var(--accent);width:auto;align-self:flex-start}
 .gate a.gate-visit .ico{width:14px;height:14px;flex:none}
 
-/* ===== footer ===== (W5: footer A — donate band, 4 columns, languages row, bottom bar) */
+/* ===== footer ===== (about, three link sections, bottom bar with the languages) */
 footer{background:var(--teal-900);color:#9FB0AD;margin-top:0}
 footer h4{color:#fff;font-size:.95rem;margin-bottom:12px;font-weight:600}
 footer a{color:#9FB0AD;text-decoration:none;display:block;padding:4px 0;font-size:.94rem}
@@ -755,20 +755,8 @@ footer p{font-size:.94rem;max-width:40ch;line-height:1.75}
 .foot-logo{display:flex;align-items:center;gap:12px;margin-bottom:6px}
 .foot-logo .pen{width:18px;height:58px;color:var(--sand)}
 .foot-logo .name{width:150px;height:56px;color:#fff}
-/* Contrast (WCAG): #9FB0AD on --teal-900 6.29:1 (plan M8); band text #B4C3C0
-   on --foot-bg-2 6.81:1; sub-labels #8FA3A0 on --teal-900 5.36:1; --teal-900
-   on the sand button and sand links on --teal-900 6.09:1. */
-.foot-cta{background:var(--foot-bg-2);border-bottom:1px solid rgba(255,255,255,.12)}
-.foot-cta-in{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;padding-block:14px}
-.foot-cta h3{color:#fff;font-size:1.15rem;margin:0}
-.foot-cta p{margin:2px 0 0;color:#B4C3C0;max-width:none}
-.foot-cta-acts{display:flex;gap:8px;flex-wrap:wrap;margin-inline-start:auto}
-footer a.foot-btn{display:inline-flex;align-items:center;gap:8px;min-height:42px;padding:0 18px;border-radius:10px;font-weight:600;font-size:.9rem;transition:background .2s,border-color .2s}
-.foot-btn app-icon{width:17px;height:17px}
-footer a.foot-btn.pri{background:var(--sand);color:var(--teal-900)}
-footer a.foot-btn.pri:hover{background:#CDBD95;color:var(--teal-900)}
-footer a.foot-btn.sec{border:1px solid rgba(255,255,255,.12);color:#fff}
-footer a.foot-btn.sec:hover{border-color:var(--sand)}
+/* Contrast (WCAG): #9FB0AD on --teal-900 6.29:1 (plan M8); sub-labels
+   #8FA3A0 on --teal-900 5.36:1. */
 /* F1 (compact footer): about + three link sections on desktop; on a tablet
    the about block becomes one row over three columns; on a phone the
    sections are an accordion (footer.component.ts, compact()). */
@@ -796,9 +784,8 @@ footer .foot-langs a:hover{border-color:var(--sand)}
 .foot-top:hover{border-color:var(--sand);color:#fff}
 @media(max-width:819.98px),(pointer:coarse){.foot-top{min-height:40px;padding:0 14px}}
 
-/* T1, tablet: the band on one line, the about block as one row, three columns. */
+/* T1, tablet: the about block as one row, three columns. */
 @media(max-width:1023.98px){
-  .foot-cta p{display:none}
   .foot-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:20px 26px}
   .foot-about{grid-column:1/-1;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:14px 20px;padding-bottom:16px;border-bottom:1px solid rgba(255,255,255,.1)}
   .foot-about p{margin:0;max-width:none;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
@@ -807,13 +794,9 @@ footer .foot-langs a:hover{border-color:var(--sand)}
   .foot-logo .name{width:124px;height:46px}
 }
 
-/* P1, phone: title + small buttons, the logo beside the social icons, and
-   each link section an accordion row. */
+/* P1, phone: the logo beside the social icons, and each link section an
+   accordion row. */
 @media(max-width:599.98px){
-  .foot-cta-in{padding-block:12px;gap:10px}
-  .foot-cta h3{font-size:1rem}
-  .foot-cta-acts{margin-inline-start:0}
-  footer a.foot-btn{min-height:40px;padding:0 14px;font-size:.86rem}
   .foot-in{padding-block:18px 14px}
   .foot-grid{display:block}
   .foot-about{grid-template-columns:auto minmax(0,1fr);gap:8px 12px;padding-bottom:12px;margin-bottom:2px}

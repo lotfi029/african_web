@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import { DeferBlockState, TestBed } from '@angular/core/testing';
-import { ActivatedRoute, Router, provideRouter } from '@angular/router';
+import { ActivatedRoute, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
-import { FooterComponent, dedupeChannels, isDonatePath } from './footer.component';
+import { FooterComponent, dedupeChannels } from './footer.component';
 import { LocaleService } from '../../core/locale.service';
 import type { Channel, HomePayload, Language } from '../../core/api-types.public';
 
@@ -82,7 +82,7 @@ describe('FooterComponent layout (W5)', () => {
   const channels = Array.from({ length: 6 }, (_, i) =>
     ({ id: `${i}`, type: 'phone', label: 'الهاتف', value: `05${i}`, url: null, iconAssetId: null, sortOrder: i, icon: 'phone', href: `tel:05${i}` })) as Channel[];
 
-  async function render(opts: { url?: string; languages?: Language[]; locale?: 'ar' | 'en' } = {}) {
+  async function render(opts: { languages?: Language[]; locale?: 'ar' | 'en' } = {}) {
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
@@ -92,7 +92,6 @@ describe('FooterComponent layout (W5)', () => {
         },
       ],
     });
-    if (opts.url) vi.spyOn(TestBed.inject(Router), 'url', 'get').mockReturnValue(opts.url);
     if (opts.locale) TestBed.inject(LocaleService).set(opts.locale);
     const fixture = TestBed.createComponent(FooterComponent);
     fixture.detectChanges();
@@ -101,18 +100,10 @@ describe('FooterComponent layout (W5)', () => {
   }
   const hrefs = (root: Element) => Array.from(root.querySelectorAll('a')).map((a) => a.getAttribute('href'));
 
-  it('opens with a donate / choose-language band', async () => {
+  it('has no donate band: the footer opens with the about block', async () => {
     const { el } = await render();
-    expect(hrefs(el.querySelector('.foot-cta')!)).toEqual(['/ar/donate', '/ar/gate']);
-    expect(el.querySelector('.foot-cta h3')?.textContent).toContain('ساهم في نشر العلم');
-  });
-
-  it('has no band on the donate page itself', async () => {
-    const { el } = await render({ url: '/ar/donate' });
     expect(el.querySelector('.foot-cta')).toBeNull();
-    expect(isDonatePath('/en/donate?x=1')).toBe(true);
-    expect(isDonatePath('/ar/donate-info')).toBe(false);
-    expect(isDonatePath('/ar')).toBe(false);
+    expect(el.querySelector('footer > .foot-in')).not.toBeNull();
   });
 
   it('lists the main pages only: five quick links', async () => {
@@ -167,7 +158,6 @@ describe('FooterComponent layout (W5)', () => {
     const { el } = await render({ locale: 'en' });
     const heads = Array.from(el.querySelectorAll('.foot-grid h4')).map((h) => h.textContent?.trim());
     expect(heads).toEqual(['Quick links', 'Governance', 'Contact us']);
-    expect(el.querySelector('.foot-cta a')?.getAttribute('href')).toBe('/en/donate');
   });
 });
 
