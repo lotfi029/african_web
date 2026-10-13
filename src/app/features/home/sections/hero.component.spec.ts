@@ -86,3 +86,22 @@ describe('HeroComponent cover image', () => {
     expect(preloads(mount(settings(), 'server').head).length).toBe(0);
   });
 });
+
+// W4: background art G sits behind the hero's content.
+describe('HeroComponent background art', () => {
+  it('puts app-hero-art first in .hero, under the content, with at most nine language names', () => {
+    TestBed.configureTestingModule({ providers: [provideRouter([]), { provide: PLATFORM_ID, useValue: 'server' }] });
+    const fixture = TestBed.createComponent(HeroComponent);
+    fixture.componentRef.setInput('settings', settings());
+    fixture.componentRef.setInput('languageCount', 0);
+    fixture.componentRef.setInput('libraryTotal', 0);
+    fixture.componentRef.setInput('governance', { documents: { total: 0 } });
+    const languages = Array.from({ length: 12 }, (_, i) => ({ id: `${i}`, name: `L${i}` }));
+    fixture.componentRef.setInput('languages', languages);
+    fixture.detectChanges();
+    const hero = (fixture.nativeElement as HTMLElement).querySelector('section.hero')!;
+    expect(hero.firstElementChild?.tagName.toLowerCase()).toBe('app-hero-art');
+    expect(hero.firstElementChild?.getAttribute('aria-hidden')).toBe('true');
+    expect(fixture.componentInstance.artNames()).toEqual(['L0', 'L1', 'L2', 'L3', 'L4', 'L5', 'L6', 'L7', 'L8']);
+  });
+});

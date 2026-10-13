@@ -39,7 +39,7 @@ import type { HomePayload } from '../../core/api-types.public';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (payload(); as p) {
-      <app-home-hero [settings]="p.settings" [languageCount]="p.languages.length" [libraryTotal]="libraryTotal(p)" [governance]="p.governance" />
+      <app-home-hero [settings]="p.settings" [languageCount]="p.languages.length" [libraryTotal]="libraryTotal(p)" [governance]="p.governance" [languages]="p.languages" />
       <app-home-language-strip [languages]="p.languages" />
       <!-- Perf pass 1.1: everything below the fold is a @defer block — see the class comment. -->
       <div class="defer-anchor" id="stats">

@@ -166,6 +166,17 @@ html[dir=rtl] .btn:hover .arr{transform:scaleX(-1) translateX(4px)}
 /* ===== hero ===== */
 .hero{position:relative;overflow:hidden;background:radial-gradient(760px 420px at 82% -12%,rgba(186,168,126,.22),transparent 62%),radial-gradient(680px 420px at 6% 112%,rgba(48,79,80,.09),transparent 60%),var(--surface-2);border-bottom:1px solid var(--line)}
 .hero .wrap{display:grid;grid-template-columns:minmax(0,1fr);gap:34px;padding-block:52px 56px;align-items:center}
+/* W4 — background art G (voices + icons), behind the home hero only
+   (hero-art.component.ts). Absolutely positioned, so no layout shift; it fades
+   out over the lower part of the hero and never reaches the sections below.
+   The existing .hero gradients stay underneath it. */
+.hero-art{position:absolute;inset:0;z-index:0;pointer-events:none;
+  -webkit-mask-image:linear-gradient(180deg,#000 0,#000 55%,transparent 92%);
+          mask-image:linear-gradient(180deg,#000 0,#000 55%,transparent 92%)}
+.hero-art-icons{position:absolute;inset:0;background:var(--art-ink);opacity:.05;
+  -webkit-mask:var(--hero-icons) repeat 0 0/260px 260px;mask:var(--hero-icons) repeat 0 0/260px 260px}
+.hero-art-waves{position:absolute;inset:0;width:100%;height:100%}
+.hero .wrap{position:relative;z-index:1}
 /* Doc 46 C4-5: `.hero .wrap` carries the hero's own padding; the global
    `section` padding on top of it left ~104px under the header on phones. */
 .hero{padding:0}

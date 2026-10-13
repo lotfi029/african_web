@@ -6,16 +6,19 @@ import { LocaleService } from '../../../core/locale.service';
 import { DialogComponent } from '../../../shared/ui/dialog/dialog.component';
 import { IconComponent } from '../../../shared/ui/icon/icon.component';
 import { ImgComponent, variantSrcset } from '../../../shared/ui/img/img.component';
+import { HeroArtComponent } from '../../../shared/ui/hero-art/hero-art.component';
+import { ART_MAX_NAMES } from '../../../shared/ui/hero-art/waves';
 import { ApiService } from '../../../core/api.service';
-import type { HomeGovernanceSummary, SiteSettings } from '../../../core/api-types.public';
+import type { HomeGovernanceSummary, Language, SiteSettings } from '../../../core/api-types.public';
 import { safeEmbedUrl } from '../../../core/embed-url';
 
 @Component({
   selector: 'app-home-hero',
-  imports: [RouterLink, DialogComponent, IconComponent, ImgComponent],
+  imports: [RouterLink, DialogComponent, IconComponent, ImgComponent, HeroArtComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="hero">
+      <app-hero-art [names]="artNames()" />
       <div class="wrap" [class.hero-solo]="!settings().introEmbedUrl">
         <div>
           <span class="tag hin"><i></i>{{ dict().home.tag }}</span>
@@ -101,6 +104,13 @@ export class HeroComponent implements OnInit {
   // documents in a category. Same `input.required` pattern as the two
   // props above; home.component.ts passes `p.governance` alongside them.
   readonly governance = input.required<HomeGovernanceSummary>();
+  /**
+   * W4: the published languages (already on the /home payload), whose
+   * names ride the background art's waves — in the current locale, at most
+   * ART_MAX_NAMES. Optional so the hero renders without them.
+   */
+  readonly languages = input<readonly Language[]>([]);
+  readonly artNames = computed(() => this.languages().slice(0, ART_MAX_NAMES).map((l) => l.name));
 
   readonly locale = this.localeSvc.locale;
   readonly dict = this.localeSvc.dict;
