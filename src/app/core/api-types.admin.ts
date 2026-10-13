@@ -23,6 +23,7 @@
 // a shape that happens to be identical — but it genuinely is identical
 // (`{type,title,status,code,requestId}` + index signature), verified.
 export type { ProblemDetails } from './api-types.public';
+import type { PartnersHomeStyle } from './api-types.public';
 
 /** Every admin list route, confirmed at `crud.factory.ts:35-40` and the
  * bespoke `admin/media`, `admin/submissions` list routes, which use the same
@@ -406,7 +407,7 @@ export interface AdminSiteSettings {
   updatedAt: string;
   /** Doc 51 §3.1: the landing page's partners section (limit 1–24, style) and the partners page intro (Markdown). */
   partnersHomeLimit?: number;
-  partnersHomeStyle?: 'logos' | 'cards';
+  partnersHomeStyle?: PartnersHomeStyle;
   partnersPageIntroAr?: string | null;
   partnersPageIntroEn?: string | null;
 }

@@ -79,6 +79,8 @@ export const T = {
       title: 'شركاء النجاح', lede: 'الجهات التي تشاركنا رسالة الدعوة والتعليم.', all: 'عرض كل الشركاء', loadMore: 'تحميل المزيد', empty: 'لا يوجد شركاء منشورون بعد.',
       error: 'تعذر تحميل الشركاء.', detailError: 'تعذر تحميل بيانات الشريك.', visit: 'زيارة موقع الشريك', prev: 'الشريك السابق', next: 'الشريك التالي', back: 'كل الشركاء',
       previewNote: 'معاينة — هذا الشريك غير منشور بعد.', opensNew: '(يفتح في نافذة جديدة)',
+      // W7: the featured-partner (spotlight) home style.
+      spotOf: 'شريك {i} من {n}', page: 'صفحة الشريك', pick: 'اختر شريكاً',
     },
     // Doc 50 §2: news as posts.
     news: {
@@ -102,7 +104,7 @@ export const T = {
       // Doc 52 §3.4: the partners dashboard.
       d52p: {
         allT: 'كل الشركاء', allP: 'الترتيب هنا هو ترتيب صفحة الشركاء.', homeT: 'ترتيب الصفحة الرئيسية', homeP: 'الشركاء المعروضون في الصفحة الرئيسية فقط، بترتيب ظهورهم.', cutoff: 'يظهر أول {n} فقط',
-        settingsT: 'إعدادات القسم', settingsP: 'عدد الشركاء في الصفحة الرئيسية وشكل عرضهم، ومقدمة صفحة الشركاء.', settingsReadOnly: 'يعدّلها المدير فقط.', limit: 'عدد الشركاء في الصفحة الرئيسية (1–24)', style: 'شكل العرض', styleLogos: 'شعارات', styleCards: 'بطاقات',
+        settingsT: 'إعدادات القسم', settingsP: 'عدد الشركاء في الصفحة الرئيسية وشكل عرضهم، ومقدمة صفحة الشركاء.', settingsReadOnly: 'يعدّلها المدير فقط.', limit: 'عدد الشركاء في الصفحة الرئيسية (1–24)', style: 'شكل العرض', styleLogos: 'شعارات', styleCards: 'بطاقات', styleSpotlight: 'شريك مميز يتبدل', styleSpotlightHint: 'الأنسب لـ 3–8 شركاء',
         introAr: 'مقدمة صفحة الشركاء (عربي)', introEn: 'مقدمة صفحة الشركاء (English)', colSlug: 'المعرّف', colHome: 'الرئيسية', colPage: 'صفحة الشركاء', onHome: 'إظهار في الرئيسية', offHome: 'إخفاء من الرئيسية', onPage: 'إظهار في صفحة الشركاء', offPage: 'إخفاء من صفحة الشركاء',
         grpBasic: 'أساسي', grpBrief: 'النبذة', grpBody: 'الوصف', grpShow: 'الظهور', fSlug: 'المعرّف في الرابط', slugHint: 'يُنشأ تلقائياً من الاسم الإنجليزي.', fBodyAr: 'الوصف (عربي)', fBodyEn: 'الوصف (English)', fShowOnHome: 'يظهر في الصفحة الرئيسية', fShowOnPage: 'يظهر في صفحة الشركاء',
         needLogo: 'أضف شعاراً أولاً — الشعار مطلوب لعرض الشريك في الصفحة الرئيسية.', badUrl: 'يجب أن يبدأ الرابط بـ http:// أو https://', badSlug: 'المعرّف: أحرف إنجليزية صغيرة وأرقام، تفصل بينها شرطة واحدة.', up: 'أعلى', down: 'أسفل', noneOnHome: 'لا يوجد شركاء معروضون في الصفحة الرئيسية.', orderSaved: 'تم حفظ الترتيب.',
@@ -240,6 +242,7 @@ export const T = {
       title: 'Success partners', lede: 'The organisations that share our mission of outreach and education.', all: 'View all partners', loadMore: 'Load more', empty: 'No partners published yet.',
       error: "Couldn't load the partners.", detailError: "Couldn't load this partner.", visit: "Visit the partner's website", prev: 'Previous partner', next: 'Next partner', back: 'All partners',
       previewNote: 'Preview — this partner is not published yet.', opensNew: '(opens in a new window)',
+      spotOf: 'Partner {i} of {n}', page: 'Partner page', pick: 'Choose a partner',
     },
     // Doc 50 §2: news as posts.
     news: {
@@ -263,7 +266,7 @@ export const T = {
       // Doc 52 §3.4: the partners dashboard.
       d52p: {
         allT: 'All partners', allP: 'The order here is the partners page order.', homeT: 'Landing page order', homeP: 'Only the partners shown on the landing page, in the order they appear.', cutoff: 'Only the first {n} are shown',
-        settingsT: 'Section settings', settingsP: 'How many partners the landing page shows and how, and the partners page intro.', settingsReadOnly: 'Only an admin can change these.', limit: 'Partners on the landing page (1–24)', style: 'Display style', styleLogos: 'Logos', styleCards: 'Cards',
+        settingsT: 'Section settings', settingsP: 'How many partners the landing page shows and how, and the partners page intro.', settingsReadOnly: 'Only an admin can change these.', limit: 'Partners on the landing page (1–24)', style: 'Display style', styleLogos: 'Logos', styleCards: 'Cards', styleSpotlight: 'Featured partner, rotating', styleSpotlightHint: 'Best for 3–8 partners',
         introAr: 'Partners page intro (Arabic)', introEn: 'Partners page intro (English)', colSlug: 'Slug', colHome: 'Landing page', colPage: 'Partners page', onHome: 'Show on the landing page', offHome: 'Hide from the landing page', onPage: 'Show on the partners page', offPage: 'Hide from the partners page',
         grpBasic: 'Basic', grpBrief: 'Bio', grpBody: 'Description', grpShow: 'Visibility', fSlug: 'URL slug', slugHint: 'Generated from the English name.', fBodyAr: 'Description (Arabic)', fBodyEn: 'Description (English)', fShowOnHome: 'Shown on the landing page', fShowOnPage: 'Shown on the partners page',
         needLogo: 'Add a logo first — a logo is required to show a partner on the landing page.', badUrl: 'The link must start with http:// or https://', badSlug: 'Slug: lowercase letters and digits, separated by single hyphens.', up: 'Up', down: 'Down', noneOnHome: 'No partners are shown on the landing page.', orderSaved: 'Order saved.',

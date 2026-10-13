@@ -139,6 +139,7 @@ type SectionSettings = Required<Pick<AdminSiteSettings, 'partnersHomeLimit' | 'p
             <legend>{{ t().style }}</legend>
             <label class="chk"><input type="radio" name="partnersHomeStyle" value="cards" [ngModel]="s.partnersHomeStyle" (ngModelChange)="patch({ partnersHomeStyle: $event })" /> {{ t().styleCards }}</label>
             <label class="chk"><input type="radio" name="partnersHomeStyle" value="logos" [ngModel]="s.partnersHomeStyle" (ngModelChange)="patch({ partnersHomeStyle: $event })" /> {{ t().styleLogos }}</label>
+            <label class="chk"><input type="radio" name="partnersHomeStyle" value="spotlight" [ngModel]="s.partnersHomeStyle" (ngModelChange)="patch({ partnersHomeStyle: $event })" /> {{ t().styleSpotlight }} <span class="text-muted-sm">— {{ t().styleSpotlightHint }}</span></label>
           </fieldset>
           <div class="field full">
             <app-md-field fieldId="p_introAr" name="partnersPageIntroAr" [label]="t().introAr" [value]="s.partnersPageIntroAr" [countLabel]="dict().libPage.count" (valueChange)="patch({ partnersPageIntroAr: $event })" />

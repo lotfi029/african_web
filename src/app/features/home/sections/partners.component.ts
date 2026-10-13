@@ -4,6 +4,7 @@ import { LocaleService } from '../../../core/locale.service';
 import { RevealOnScrollDirective } from '../../../shared/directives/reveal-on-scroll.directive';
 import { ImgComponent } from '../../../shared/ui/img/img.component';
 import { PartnerCardComponent } from '../../partners/partner-card.component';
+import { PartnersSpotlightComponent } from './partners-spotlight.component';
 import type { HomePayload, Partner } from '../../../core/api-types.public';
 
 /** How many tiles one half of the moving belt holds at least, so the loop
@@ -16,7 +17,8 @@ const BELT_SECONDS_PER_TILE = 3.2;
 /**
  * Doc 52 §3.3: the landing page's partners — the ones marked "show on the
  * landing page", in their own order and number (both set in the admin).
- * `meta.style` picks a moving logo belt or partner cards; every item
+ * `meta.style` picks a moving logo belt, partner cards or (W7) one
+ * featured partner that rotates (partners-spotlight.component.ts); every item
  * links to the partner's page here. "View all partners" shows when the
  * partners page has more than this section does.
  *
@@ -29,7 +31,7 @@ const BELT_SECONDS_PER_TILE = 3.2;
  */
 @Component({
   selector: 'app-home-partners',
-  imports: [RouterLink, RevealOnScrollDirective, ImgComponent, PartnerCardComponent],
+  imports: [RouterLink, RevealOnScrollDirective, ImgComponent, PartnerCardComponent, PartnersSpotlightComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   // Unscoped, like components.css: the rules reach the <img> inside app-img.
   encapsulation: ViewEncapsulation.None,
@@ -91,7 +93,10 @@ html[dir=rtl] .pbelt.is-live .pbelt-track{animation-name:pbelt-rtl}
             <a class="btn btn-ghost sm" [routerLink]="['/', locale(), 'partners']">{{ dict().partners.all }} <span class="arr" aria-hidden="true">→</span></a>
           }
         </div>
-        @if (style() !== 'logos') {
+        @if (style() === 'spotlight') {
+          <!-- W7 (design C): one featured partner, rotating, with a picker. -->
+          <app-partners-spotlight [partners]="partners()" />
+        } @else if (style() !== 'logos') {
           <div class="pgrid rv stagger" appRevealOnScroll>
             @for (p of partners(); track p.id) {
               <app-partner-card [partner]="p" />
