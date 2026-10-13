@@ -44,10 +44,11 @@ describe('MAIN_NAV (doc 50 §7.1)', () => {
 // Doc 52 §1.1: the governance menu tree — one source for header, panel, footer and side nav.
 // 018: «من نحن» is a dropdown — the about section on home, then the org structure page.
 describe('ABOUT_NAV', () => {
-  it('lists the about section and the org structure', () => {
+  it('lists the about section, the org structure and the licences (as on ta3lom)', () => {
     expect(MAIN_NAV.find((e) => e.key === 'about')?.kind).toBe('dropdown');
-    expect(ABOUT_NAV.map((e) => e.key)).toEqual(['about', 'org']);
+    expect(ABOUT_NAV.map((e) => e.key)).toEqual(['about', 'org', 'licences']);
     expect(ABOUT_NAV[1].path).toEqual(['about', 'org-structure']);
+    expect(ABOUT_NAV[2].path).toEqual(['governance', 'licensing']);
   });
 });
 

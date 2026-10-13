@@ -30,7 +30,7 @@ export const T = {
       asideT: 'بيانات التواصل', licNoTo: 'عرض التراخيص', mapT: 'موقعنا على الخريطة', directions: 'احصل على الاتجاهات', sendMsg: 'أرسل رسالة', errorsT: 'يرجى تصحيح ما يلي:',
     },
     // Org structure (018): «من نحن» → «الهيكل التنظيمي».
-    aboutMenu: { about: 'عن الجمعية', org: 'الهيكل التنظيمي' },
+    aboutMenu: { about: 'عن الجمعية', org: 'الهيكل التنظيمي', licences: 'التراخيص' },
     orgPage: {
       title: 'الهيكل التنظيمي', lede: 'الهيكل الإداري للجمعية: كل جهة تتبعها الجهات التي ترفع إليها.', empty: 'يُنشر الهيكل التنظيمي قريبًا.',
       caption: 'الهيكل التنظيمي: كل جهة تتبعها الجهات التي ترفع إليها.', under: 'تحت {name}',
@@ -191,7 +191,7 @@ export const T = {
       asideT: 'Contact details', licNoTo: 'view licences', mapT: 'Our location on the map', directions: 'Get directions', sendMsg: 'Send a message', errorsT: 'Please correct the following:',
     },
     // Org structure (018): About → Organisational structure.
-    aboutMenu: { about: 'About the association', org: 'Organisational structure' },
+    aboutMenu: { about: 'About the association', org: 'Organisational structure', licences: 'Licences' },
     orgPage: {
       title: 'Organisational structure', lede: "The association's structure: each body is followed by the bodies that report to it.", empty: 'The organisational structure will be published soon.',
       caption: 'Organisation chart: each body is followed by the bodies that report to it.', under: 'Under {name}',

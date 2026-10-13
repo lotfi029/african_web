@@ -176,11 +176,14 @@ export const MAIN_NAV: readonly MainNavEntry[] = [
 
 /**
  * 018: the «من نحن» menu (header dropdown, phone panel). The about entry is
- * the home page's #about section; the org structure has its own page.
+ * the home page's #about section; the org structure has its own page. As
+ * on ta3lom, the licences page is listed here too (same URL as under
+ * «الحوكمة», where it stays).
  */
-export const ABOUT_NAV: readonly { key: 'about' | 'org'; path: readonly string[]; fragment?: string }[] = [
+export const ABOUT_NAV: readonly { key: 'about' | 'org' | 'licences'; path: readonly string[]; fragment?: string }[] = [
   { key: 'about', path: [], fragment: 'about' },
   { key: 'org', path: ['about', 'org-structure'] },
+  { key: 'licences', path: ['governance', 'licensing'] },
 ];
 
 /** Doc 50 §7.3: the store's route segment, after `/:lang`. */
