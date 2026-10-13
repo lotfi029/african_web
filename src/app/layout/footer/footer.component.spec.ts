@@ -171,16 +171,25 @@ describe('FooterComponent sections (P1)', () => {
     return { mockRestore: () => { window.matchMedia = original; } };
   }
 
+  // `null`: the width is not known (server, or no matchMedia). Other specs
+  // leave a global matchMedia behind, so clear it here rather than rely on
+  // the test order.
+  function clearMatchMedia() {
+    const original = window.matchMedia;
+    window.matchMedia = undefined as unknown as typeof window.matchMedia;
+    return { mockRestore: () => { window.matchMedia = original; } };
+  }
+
   async function render(phone: boolean | null) {
-    const spy = phone === null ? null : stubMatchMedia(phone);
+    const spy = phone === null ? clearMatchMedia() : stubMatchMedia(phone);
     TestBed.configureTestingModule({
       providers: [provideRouter([]), { provide: ActivatedRoute, useValue: { data: of({ home: { channels: [], settings: {}, languages: [] } as unknown as HomePayload }) } }],
     });
     const fixture = TestBed.createComponent(FooterComponent);
     fixture.detectChanges();
-    if (phone !== null) await fixture.whenStable();
+    await fixture.whenStable();
     fixture.detectChanges();
-    spy?.mockRestore();
+    spy.mockRestore();
     const el = fixture.nativeElement as HTMLElement;
     return { el, sections: Array.from(el.querySelectorAll('details.foot-sec')) as HTMLDetailsElement[] };
   }
