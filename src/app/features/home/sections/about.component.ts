@@ -8,7 +8,7 @@ import type { AboutItem } from '../../../core/api-types.public';
   imports: [RevealOnScrollDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <section id="about">
+    <section>
       <div class="wrap">
         <div class="sec-head">
           <div>

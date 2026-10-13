@@ -8,7 +8,7 @@ import type { Product } from '../../../core/api-types.public';
   imports: [ProductGridComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <section class="paper rule-top" id="products">
+    <section class="paper rule-top">
       <div class="wrap">
         <div class="sec-head">
           <div>

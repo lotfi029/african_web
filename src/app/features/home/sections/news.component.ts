@@ -18,7 +18,7 @@ export const HOME_NEWS_COUNT = 3;
   imports: [RouterLink, RevealOnScrollDirective, EmptyStateComponent, NewsCardComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <section id="news">
+    <section>
       <div class="wrap">
         <div class="sec-head">
           <div>

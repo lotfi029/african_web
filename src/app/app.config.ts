@@ -1,10 +1,13 @@
 import { ApplicationConfig, provideBrowserGlobalErrorListeners } from '@angular/core';
 import { provideClientHydration, withEventReplay, withIncrementalHydration } from '@angular/platform-browser';
 import { provideHttpClient, withFetch, withInterceptors } from '@angular/common/http';
-import { provideRouter, withInMemoryScrolling, withRouterConfig } from '@angular/router';
+import { provideRouter, withInMemoryScrolling, withPreloading, withRouterConfig } from '@angular/router';
 import { routes } from './app.routes';
+import { IdlePreloadingStrategy } from './core/idle-preloading.strategy';
 import { localeInterceptor } from './core/interceptors/locale.interceptor';
 import { errorInterceptor } from './core/interceptors/error.interceptor';
+import { ssrDegradedInterceptor } from './core/interceptors/ssr-degraded.interceptor';
+import { ssrTimeoutInterceptor } from './core/interceptors/ssr-timeout.interceptor';
 import { adminCsrfInterceptor } from './core/admin-csrf.interceptor';
 import { adminSessionExpiredInterceptor } from './core/admin-session-expired.interceptor';
 
@@ -27,7 +30,8 @@ export const appConfig: ApplicationConfig = {
       routes,
       withRouterConfig({ paramsInheritanceStrategy: 'always' }),
       withInMemoryScrolling({ anchorScrolling: 'enabled', scrollPositionRestoration: 'enabled' }),
+      withPreloading(IdlePreloadingStrategy),
     ),
-    provideHttpClient(withFetch(), withInterceptors([localeInterceptor, errorInterceptor, adminCsrfInterceptor, adminSessionExpiredInterceptor])),
+    provideHttpClient(withFetch(), withInterceptors([localeInterceptor, errorInterceptor, adminCsrfInterceptor, adminSessionExpiredInterceptor, ssrDegradedInterceptor, ssrTimeoutInterceptor])),
   ],
 };

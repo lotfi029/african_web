@@ -24,7 +24,7 @@ const SLUG_MAP: Record<LibraryItemType, (typeof LIBRARY_TYPES)[number]> = {
   imports: [RouterLink, RevealOnScrollDirective, MediaCardComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <section class="paper rule-top" id="library">
+    <section class="paper rule-top">
       <div class="wrap">
         <div class="sec-head">
           <div>

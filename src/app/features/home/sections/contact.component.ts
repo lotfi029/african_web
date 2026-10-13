@@ -17,7 +17,7 @@ import { channelIcon, channelLink, isExternalLink, isLatinChannel } from '../../
   imports: [RouterLink, RevealOnScrollDirective, ChannelIconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <section class="paper rule-top" id="contact">
+    <section class="paper rule-top">
       <div class="wrap">
         <div class="sec-head">
           <div>

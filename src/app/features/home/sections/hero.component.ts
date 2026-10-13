@@ -1,10 +1,12 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DOCUMENT, OnInit, PLATFORM_ID, computed, inject, input, signal } from '@angular/core';
+import { isPlatformServer } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { DomSanitizer } from '@angular/platform-browser';
 import { LocaleService } from '../../../core/locale.service';
 import { DialogComponent } from '../../../shared/ui/dialog/dialog.component';
 import { IconComponent } from '../../../shared/ui/icon/icon.component';
-import { ImgComponent } from '../../../shared/ui/img/img.component';
+import { ImgComponent, variantSrcset } from '../../../shared/ui/img/img.component';
+import { ApiService } from '../../../core/api.service';
 import type { HomeGovernanceSummary, SiteSettings } from '../../../core/api-types.public';
 import { safeEmbedUrl } from '../../../core/embed-url';
 
@@ -47,7 +49,7 @@ import { safeEmbedUrl } from '../../../core/embed-url';
               <!-- AFRICA-FIX-8: the video's thumbnail under the play button
                    (decorative here: the button's label names the video). -->
               @if (settings().introCoverAsset; as cover) {
-                <app-img class="cover" [publicId]="cover.publicId" alt="" sizes="(min-width: 980px) 45vw, 100vw" [priority]="true" />
+                <app-img class="cover" [publicId]="cover.publicId" alt="" [sizes]="coverSizes" [width]="cover.widthPx" [height]="cover.heightPx" [priority]="true" />
               }
               <span class="play"><span><app-icon name="play" /></span></span>
             </button>
@@ -79,9 +81,15 @@ import { safeEmbedUrl } from '../../../core/embed-url';
     }
   `,
 })
-export class HeroComponent {
+export class HeroComponent implements OnInit {
   private readonly localeSvc = inject(LocaleService);
   private readonly sanitizer = inject(DomSanitizer);
+  private readonly api = inject(ApiService);
+  private readonly document = inject(DOCUMENT);
+  private readonly isServer = isPlatformServer(inject(PLATFORM_ID));
+
+  /** Shared by the <app-img> and its preload below, which must agree. */
+  readonly coverSizes = '(min-width: 980px) 45vw, 100vw';
 
   readonly settings = input.required<SiteSettings>();
   readonly languageCount = input.required<number>();
@@ -121,6 +129,25 @@ export class HeroComponent {
   // built from `introSourceUrl`. safeEmbedUrl() (plan L10) is belt-and-
   // braces over that server-side guarantee and the real enforcement layer,
   // `frame-src` itself.
+  /**
+   * Perf pass 1.2: when the hero shows the video cover, that image is the
+   * page's largest paint. The server render adds a high-priority preload
+   * for it to <head>, so the browser starts it while still parsing the
+   * header and the inline critical CSS above the <img>. Server only: on a
+   * client-side navigation the <img> itself is already in the DOM.
+   */
+  ngOnInit(): void {
+    const cover = this.settings().introEmbedUrl ? this.settings().introCoverAsset : null;
+    if (!this.isServer || !cover?.publicId) return;
+    const link = this.document.createElement('link');
+    link.rel = 'preload';
+    link.setAttribute('as', 'image');
+    link.setAttribute('imagesrcset', variantSrcset((variant) => this.api.fileUrl(cover.publicId, variant)));
+    link.setAttribute('imagesizes', this.coverSizes);
+    link.setAttribute('fetchpriority', 'high');
+    this.document.head.appendChild(link);
+  }
+
   readonly safeIntroUrl = computed(() => {
     const url = safeEmbedUrl(this.settings().introEmbedUrl);
     return url ? this.sanitizer.bypassSecurityTrustResourceUrl(url) : null;
