@@ -25,7 +25,7 @@ export function iconFor(item: AboutItem): IconName {
   imports: [RevealOnScrollDirective, IconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <section class="paper rule-top" id="features">
+    <section class="paper rule-top">
       <div class="wrap">
         <div class="sec-head">
           <div>

@@ -9,7 +9,7 @@ import type { Stat } from '../../../core/api-types.public';
   imports: [RevealOnScrollDirective, CountUpDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <section id="stats">
+    <section>
       <div class="wrap">
         <div class="sec-head">
           <div>

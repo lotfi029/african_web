@@ -992,3 +992,22 @@ html[dir=rtl] .mem-more:hover .arr{transform:scaleX(-1) translateX(3px)}
 @keyframes route-bar{from{transform:translateX(-100%)}to{transform:translateX(260%)}}
 html[dir=rtl] .route-bar::before{animation-name:route-bar-rtl}
 @keyframes route-bar-rtl{from{transform:translateX(100%)}to{transform:translateX(-260%)}}
+
+/* Perf pass 1.1: home sections are @defer blocks (home.component.ts). The
+   placeholder only shows on a client-side navigation to home, until the
+   block renders; its height is the real section's (measured at 1440 and
+   400 px wide) so the page below it doesn't jump when it does. */
+/* The `id` targets of the home page's #fragment links: land below the
+   sticky header (--hdr-h), not under it. */
+.defer-anchor{display:block;scroll-margin-top:calc(var(--hdr-h) + 16px)}
+.defer-ph{min-height:var(--ph-d)}
+@media(max-width:759.98px){.defer-ph{min-height:var(--ph-m)}}
+.defer-ph--stats{--ph-d:400px;--ph-m:320px}
+.defer-ph--library{--ph-d:790px;--ph-m:1600px}
+.defer-ph--news{--ph-d:640px;--ph-m:1350px}
+.defer-ph--beneficiaries{--ph-d:730px;--ph-m:680px}
+.defer-ph--products{--ph-d:460px;--ph-m:1080px}
+.defer-ph--about{--ph-d:740px;--ph-m:820px}
+.defer-ph--features{--ph-d:510px;--ph-m:870px}
+.defer-ph--partners{--ph-d:520px;--ph-m:680px}
+.defer-ph--contact{--ph-d:440px;--ph-m:580px}

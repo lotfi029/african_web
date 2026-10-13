@@ -80,7 +80,7 @@ html[dir=rtl] .pbelt.is-live .pbelt-track{animation-name:pbelt-rtl}
 }
   `,
   template: `
-    <section id="partners">
+    <section>
       <div class="wrap">
         <div class="sec-head">
           <div>

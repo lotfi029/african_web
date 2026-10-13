@@ -17,7 +17,7 @@ import type { BeneficiaryCard } from '../../../core/api-types.public';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (latest().length) {
-      <section id="beneficiaries" class="paper">
+      <section class="paper">
         <div class="wrap">
           <div class="sec-head">
             <div>
