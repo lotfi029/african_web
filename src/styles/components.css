@@ -387,7 +387,10 @@ html[dir=ltr] .sidenav a:hover{transform:translateX(3px)}
 @media(min-width:900px){.sidenav a.indent{padding-inline-start:30px;font-size:.92rem}} /* below 900px the side nav is a chip row */
 /* Plan §7.2: counts are pills; an empty section's is faded. */
 .sidenav a .n{flex:none;min-width:24px;padding:1px 7px;border-radius:999px;background:var(--surface-2);border:1px solid var(--line);text-align:center;font-family:var(--fm);font-size:.74rem;line-height:1.5;color:var(--muted)}
-.sidenav a .n.zero{opacity:.55}
+/* Not opacity: faded, the count fell under 4.5:1 on every background (the
+   page, the dark page, the active teal row). A dashed, unfilled pill marks an
+   empty section and the text keeps its own contrast. */
+.sidenav a .n.zero{background:transparent;border-style:dashed}
 .sidenav a.on .n{background:color-mix(in srgb,var(--on-accent) 16%,transparent);border-color:transparent;color:var(--on-accent)}
 /* <900px: one swipeable row of chips. Scrollbar hidden, a short fade at
    both edges says "there's more", snap keeps a chip from stopping half
@@ -782,7 +785,9 @@ footer a.foot-btn.sec:hover{border-color:var(--sand)}
 .foot-langs-t{color:#8FA3A0;font-size:.8rem;margin-inline-end:4px}
 footer .foot-langs a,.foot-lang-soon{display:inline-flex;align-items:center;border:1px solid rgba(255,255,255,.12);border-radius:999px;padding:2px 10px;font-size:.78rem}
 footer .foot-langs a:hover{border-color:var(--sand)}
-.foot-lang-soon{opacity:.7}
+/* A language with no library items yet: not opacity (that gave 3.87:1 on
+   --teal-900), the sub-label colour (5.36:1) and a dashed outline instead. */
+.foot-lang-soon{color:#8FA3A0;border-style:dashed}
 @media(max-width:819.98px),(pointer:coarse){footer .foot-langs a,.foot-lang-soon{min-height:40px;padding:0 14px}}
 .foot-bottom{border-top:1px solid rgba(255,255,255,.12);margin-top:22px;padding-top:14px;display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;font-size:.8rem;color:#9FB0AD}
 .foot-bottom a{display:inline;padding:0;font-size:.8rem}
