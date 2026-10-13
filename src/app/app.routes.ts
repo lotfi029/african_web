@@ -82,12 +82,14 @@ export const routes: Routes = [
       },
       {
         path: 'library/:type',
+        data: { preload: true }, // perf pass 1.4: idle-preloaded (IdlePreloadingStrategy)
         loadComponent: () => import('./features/library/library-list.component').then((m) => m.LibraryListComponent),
       },
       // docs/42 §5.1 — Beneficiaries. The post page re-resolves on a
       // ?preview= change too, not only on a new slug.
       {
         path: 'beneficiaries',
+        data: { preload: true }, // perf pass 1.4: idle-preloaded (IdlePreloadingStrategy)
         loadComponent: () => import('./features/beneficiaries/beneficiaries-list.component').then((m) => m.BeneficiariesListComponent),
       },
       {
@@ -108,11 +110,13 @@ export const routes: Routes = [
       },
       {
         path: 'donate',
+        data: { preload: true }, // perf pass 1.4: idle-preloaded (IdlePreloadingStrategy)
         loadComponent: () => import('./features/donate/donate.component').then((m) => m.DonateComponent),
       },
       // Doc 52 §3.1: partner pages.
       {
         path: 'partners',
+        data: { preload: true }, // perf pass 1.4: idle-preloaded (IdlePreloadingStrategy)
         loadComponent: () => import('./features/partners/partners-list.component').then((m) => m.PartnersListComponent),
       },
       {
@@ -124,6 +128,7 @@ export const routes: Routes = [
       // Doc 50 §2: news as posts.
       {
         path: 'news',
+        data: { preload: true }, // perf pass 1.4: idle-preloaded (IdlePreloadingStrategy)
         loadComponent: () => import('./features/news/news-list.component').then((m) => m.NewsListComponent),
       },
       {
@@ -167,6 +172,7 @@ export const routes: Routes = [
       },
       {
         path: 'governance/:sub',
+        data: { preload: true }, // perf pass 1.4: idle-preloaded (IdlePreloadingStrategy)
         loadComponent: () => import('./features/governance/governance.component').then((m) => m.GovernanceComponent),
       },
       {
