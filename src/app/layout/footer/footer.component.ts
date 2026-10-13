@@ -1,10 +1,9 @@
 import { ChangeDetectionStrategy, Component, DOCUMENT, DestroyRef, afterNextRender, computed, inject, signal } from '@angular/core';
-import { ActivatedRoute, NavigationEnd, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { filter, map } from 'rxjs';
+import { map } from 'rxjs';
 import { LocaleService } from '../../core/locale.service';
 import { ABOUT_NAV, targetFor, type GovSlug } from '../../core/nav-data';
-import { IconComponent } from '../../shared/ui/icon/icon.component';
 import { LogoComponent } from '../../shared/ui/logo/logo.component';
 import { FooterChannelsComponent } from './footer-channels.component';
 import type { Channel, HomePayload } from '../../core/api-types.public';
@@ -30,33 +29,12 @@ export const FOOTER_GOV: readonly GovSlug[] = ['board-members', 'general-assembl
 /** Phone width: the footer's link sections become an accordion. */
 export const FOOTER_COMPACT_QUERY = '(max-width: 599.98px)';
 
-/** `/ar/donate`, `/en/donate?x`, … — the donate page in any locale. */
-export function isDonatePath(url: string): boolean {
-  return /^\/[a-z]{2}\/donate(?:[/?#]|$)/.test(url);
-}
-
 @Component({
   selector: 'app-footer',
-  imports: [RouterLink, IconComponent, LogoComponent, FooterChannelsComponent],
+  imports: [RouterLink, LogoComponent, FooterChannelsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <footer>
-      <!-- W5 (footer A): the donate band. Not on /donate itself, where a call
-           to donate would only repeat the page. -->
-      @if (!onDonatePage()) {
-        <div class="foot-cta">
-          <div class="wrap foot-cta-in">
-            <div>
-              <h3>{{ dict().footer.ctaT }}</h3>
-              <p>{{ dict().footer.ctaP }}</p>
-            </div>
-            <div class="foot-cta-acts">
-              <a class="foot-btn pri" [routerLink]="['/', locale(), 'donate']"><app-icon name="heart" aria-hidden="true" />{{ dict().footer.ctaDonate }}</a>
-              <a class="foot-btn sec" [routerLink]="['/', locale(), 'gate']"><app-icon name="globe" aria-hidden="true" />{{ dict().nav.gate }}</a>
-            </div>
-          </div>
-        </div>
-      }
       <div class="wrap foot-in">
         <div class="foot-grid">
           <div class="foot-col foot-about">
@@ -131,7 +109,6 @@ export class FooterComponent {
   private readonly route = inject(ActivatedRoute);
   private readonly localeSvc = inject(LocaleService);
 
-  private readonly router = inject(Router);
   private readonly document = inject(DOCUMENT);
 
   readonly target = targetFor;
@@ -181,15 +158,6 @@ export class FooterComponent {
   readonly nonSocialChannels = computed(() => dedupeChannels((this.home()?.channels ?? []).filter((c) => c.type !== 'social')).slice(0, 4));
   /** W5: the languages row — every published language, from the same /home payload. */
   readonly languages = computed(() => this.home()?.languages ?? []);
-
-  /** W5: no donate band on the donate page itself (any locale). */
-  readonly onDonatePage = toSignal(
-    this.router.events.pipe(
-      filter((e): e is NavigationEnd => e instanceof NavigationEnd),
-      map((e) => isDonatePath(e.urlAfterRedirects)),
-    ),
-    { initialValue: isDonatePath(this.router.url) },
-  );
 
   /**
    * Phone width, known only in the browser. False on the server, so the
