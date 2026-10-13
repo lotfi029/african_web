@@ -1,5 +1,5 @@
 import { CommonModule, DOCUMENT, isPlatformBrowser } from '@angular/common';
-import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, HostListener, PLATFORM_ID, afterNextRender, effect, inject, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, PLATFORM_ID, afterNextRender, effect, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { filter } from 'rxjs';
@@ -209,6 +209,34 @@ export class HeaderComponent {
       const open = this.mobileOpen();
       if (isBrowser) this.document.body.classList.toggle('nav-open', open);
     });
+
+    // Perf pass 1.5: the document-wide click and Escape listeners exist
+    // only while a dropdown or the phone menu is open. As @HostListeners
+    // they were bound for the page's whole life, and in this zoneless app
+    // every Angular-bound listener schedules a change-detection pass — so
+    // every click and every keystroke anywhere, on every page, re-checked
+    // the view for nothing. Attached in a microtask after opening, so the
+    // click that opened a menu can never be the one that closes it, even
+    // if toggleDropdown's stopPropagation() is ever removed.
+    effect((onCleanup) => {
+      if (!isBrowser || (!this.openDropdown() && !this.mobileOpen())) return;
+      const doc = this.document;
+      const onClick = (event: MouseEvent) => this.onDocumentClick(event);
+      const onKeydown = (event: KeyboardEvent) => {
+        if (event.key === 'Escape') this.onDocumentEscape();
+      };
+      let live = true;
+      queueMicrotask(() => {
+        if (!live) return;
+        doc.addEventListener('click', onClick);
+        doc.addEventListener('keydown', onKeydown);
+      });
+      onCleanup(() => {
+        live = false;
+        doc.removeEventListener('click', onClick);
+        doc.removeEventListener('keydown', onKeydown);
+      });
+    });
   }
 
   toggleMobile(): void {
@@ -270,15 +298,17 @@ export class HeaderComponent {
     this.openDropdownTrigger = null;
   }
 
-  // Any click that reaches `document` without being stopped by
-  // toggleDropdown's stopPropagation() above happened outside the open
-  // dropdown — close it, matching standard dropdown-menu behaviour.
-  @HostListener('document:click')
-  onDocumentClick(): void {
+  // A click outside the open dropdown closes it, matching standard
+  // dropdown-menu behaviour. One inside it (padding, a heading — links
+  // are handled by onMenuClick) leaves it open. Bound only while
+  // something is open — see the constructor.
+  onDocumentClick(event?: Event): void {
+    if (!this.openDropdown()) return;
+    const target = event?.target as HTMLElement | null;
+    if (target?.closest?.('.dd.open')) return;
     this.closeDropdown();
   }
 
-  @HostListener('document:keydown.escape')
   onDocumentEscape(): void {
     if (this.openDropdown()) this.closeDropdown(true);
     if (this.mobileOpen()) {

@@ -1,8 +1,16 @@
-import { describe, expect, it } from 'vitest';
-import { TestBed } from '@angular/core/testing';
+import { describe, expect, it, vi } from 'vitest';
+import { type ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { HeaderComponent, sectionOf } from './header.component';
 import { governanceItems } from '../../core/nav-data';
+
+// The document listeners attach in a microtask after the effect that
+// notices a menu opened (perf pass 1.5): run change detection, then let
+// that microtask go.
+async function settle(fixture: ComponentFixture<HeaderComponent>): Promise<void> {
+  fixture.detectChanges();
+  await Promise.resolve();
+}
 
 function render(): HTMLElement {
   TestBed.configureTestingModule({ providers: [provideRouter([])] });
@@ -76,7 +84,7 @@ describe('HeaderComponent governance menu (doc 52 §1.2)', () => {
     el.remove();
   });
 
-  it('closes on Escape and returns focus to the trigger', () => {
+  it('closes on Escape and returns focus to the trigger', async () => {
     TestBed.configureTestingModule({ providers: [provideRouter([])] });
     const fixture = TestBed.createComponent(HeaderComponent);
     fixture.detectChanges();
@@ -84,13 +92,82 @@ describe('HeaderComponent governance menu (doc 52 §1.2)', () => {
     document.body.appendChild(el);
     const trigger = el.querySelector<HTMLButtonElement>('button[aria-controls="dd-governance-menu"]')!;
     trigger.click();
-    fixture.detectChanges();
+    await settle(fixture);
     expect(trigger.getAttribute('aria-expanded')).toBe('true');
     el.querySelector<HTMLElement>('#dd-governance-menu a')!.focus();
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     fixture.detectChanges();
     expect(trigger.getAttribute('aria-expanded')).toBe('false');
     expect(document.activeElement).toBe(trigger);
+    el.remove();
+  });
+});
+
+// Perf pass 1.5: document-wide listeners only while something is open.
+describe('HeaderComponent document listeners', () => {
+  function mount() {
+    TestBed.configureTestingModule({ providers: [provideRouter([])] });
+    const fixture = TestBed.createComponent(HeaderComponent);
+    fixture.detectChanges();
+    const el: HTMLElement = fixture.nativeElement;
+    document.body.appendChild(el);
+    const trigger = el.querySelector<HTMLButtonElement>('button[aria-controls="dd-library-menu"]')!;
+    return { fixture, el, trigger };
+  }
+
+  it('binds no document listener while everything is closed', async () => {
+    const spy = vi.spyOn(document, 'addEventListener');
+    const { fixture, el } = mount();
+    await settle(fixture);
+    expect(spy.mock.calls.filter(([type]) => type === 'click' || type === 'keydown')).toHaveLength(0);
+    spy.mockRestore();
+    el.remove();
+  });
+
+  it('closes on an outside click, and unbinds once closed', async () => {
+    const remove = vi.spyOn(document, 'removeEventListener');
+    const { fixture, el, trigger } = mount();
+    trigger.click();
+    await settle(fixture);
+    expect(trigger.getAttribute('aria-expanded')).toBe('true');
+    document.body.click();
+    await settle(fixture);
+    expect(trigger.getAttribute('aria-expanded')).toBe('false');
+    expect(remove.mock.calls.some(([type]) => type === 'click')).toBe(true);
+    remove.mockRestore();
+    el.remove();
+  });
+
+  it('stays open on a click inside the menu that is not a link', async () => {
+    const { fixture, el, trigger } = mount();
+    trigger.click();
+    await settle(fixture);
+    el.querySelector<HTMLElement>('#dd-library-menu')!.click();
+    await settle(fixture);
+    expect(trigger.getAttribute('aria-expanded')).toBe('true');
+    el.remove();
+  });
+
+  it('is not closed by the very click that opened it', async () => {
+    const { fixture, el, trigger } = mount();
+    // Even if that click reached the document, the listener is not bound yet.
+    trigger.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    document.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    await settle(fixture);
+    expect(trigger.getAttribute('aria-expanded')).toBe('true');
+    el.remove();
+  });
+
+  it('closes the phone menu on Escape and returns focus to the burger', async () => {
+    const { fixture, el } = mount();
+    const burger = el.querySelector<HTMLButtonElement>('.burger')!;
+    burger.click();
+    await settle(fixture);
+    expect(el.querySelector('.mnav')!.classList.contains('open')).toBe(true);
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    await settle(fixture);
+    expect(el.querySelector('.mnav')!.classList.contains('open')).toBe(false);
+    expect(document.activeElement).toBe(burger);
     el.remove();
   });
 });
