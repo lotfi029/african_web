@@ -143,6 +143,26 @@ const ssrCache = new SsrPageCache();
 // about that or any future attribute-order change.
 const FONT_PRELOAD_RE = /<link[^>]*rel="preload"[^>]*href="\/fonts\/ibm-plex-sans-arabic-(?:400|600)-arabic\.woff2"[^>]*>/g;
 
+// Perf pass 1.3: the same two preloads are also wrong for `/en`. Its text
+// is set in IBM Plex Sans (`--fe`, base.css), one variable Latin file for
+// every weight, so an English first visit preloaded two Arabic files it
+// never uses and discovered the one it needs only once the CSS arrived.
+// The first Arabic preload is swapped for the Latin one (same position in
+// <head>) and the second dropped. fonts.css gives every face a
+// unicode-range and font-display: swap, so the Arabic faces still load on
+// demand — but only if an Arabic glyph actually appears (the brand name
+// does, so /en usually still fetches one Arabic face, just not ahead of
+// the text the visitor reads).
+const LATIN_FONT_PRELOAD = '<link rel="preload" href="/fonts/ibm-plex-sans-latin-var.woff2" as="font" type="font/woff2" crossorigin>';
+function preloadLatinFont(html: string): string {
+  let first = true;
+  return html.replace(FONT_PRELOAD_RE, () => {
+    if (!first) return '';
+    first = false;
+    return LATIN_FONT_PRELOAD;
+  });
+}
+
 // One random nonce per request, generated before helmet needs it (its CSP
 // directive functions below read it back off `res.locals`) and reused
 // again in the SSR handler to patch the placeholder into the real value —
@@ -784,6 +804,7 @@ app.use((req, res, next) => {
     // is complete when .handle() resolves and nothing streaming is lost.
     let html = await response.text();
     if (req.path === '/admin' || req.path.startsWith('/admin/')) html = html.replace(FONT_PRELOAD_RE, '');
+    else if (req.path === '/en' || req.path.startsWith('/en/')) html = preloadLatinFont(html);
     const headers: [string, string][] = [];
     // content-length is stale once the nonce is swapped in; let it be recomputed.
     response.headers.forEach((value, name) => {
