@@ -16,6 +16,16 @@ import { ThumbFallbackComponent, type FallbackKind } from '../thumb-fallback/thu
 export type ImgKind = FallbackKind;
 
 /**
+ * The responsive candidates every <app-img> offers. Exported so a
+ * `<link rel="preload" imagesrcset>` (hero.component.ts, perf pass 1.2)
+ * names exactly the same URLs: a preload that differs from what the
+ * <img> then picks is a second download, not a head start.
+ */
+export function variantSrcset(urlFor: (variant: 'thumb' | 'card' | 'full') => string): string {
+  return `${urlFor('thumb')} 400w, ${urlFor('card')} 800w, ${urlFor('full')} 1600w`;
+}
+
+/**
  * Images are served from /files/:publicId/:variant (outside /api/v1 — plan
  * correction 5). `publicId` null/undefined is a normal state (FR — a
  * product/partner/cover without an image yet), not an error: renders the
@@ -100,7 +110,7 @@ export class ImgComponent {
   readonly srcset = computed(() => {
     const id = this.publicId();
     if (!id) return '';
-    return `${this.url(id, 'thumb')} 400w, ${this.url(id, 'card')} 800w, ${this.url(id, 'full')} 1600w`;
+    return variantSrcset((variant) => this.url(id, variant));
   });
 
   constructor() {
