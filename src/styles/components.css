@@ -87,6 +87,13 @@
   .acts{gap:6px}
   .lang{padding-inline:10px}
 }
+/* Just above the breakpoint, English (the widest) still ran ~8-15px past the
+   row at 1000-1009px (responsive-check hdr-fit). Tighter links until 1100px;
+   from there the row has room for the 9px above. */
+@media(min-width:1000px) and (max-width:1099.98px){
+  .nav>a,.nav>.dd>button{padding-inline:6px}
+  .nav>a::after,.nav>.dd>button::after{inset-inline:6px}
+}
 /* Phones: the header row is logo + language + store + burger; the theme
    toggle stays one tap away as the row inside the open menu panel. */
 @media(max-width:479.98px){.hdr .acts>app-theme-toggle{display:none}}
