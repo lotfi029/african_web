@@ -4,17 +4,17 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { filter } from 'rxjs';
 import { LocaleService, dirFor } from '../../core/locale.service';
-import { LIBRARY_TYPES, GOVERNANCE_NAV, MAIN_NAV, type MainNavEntry } from '../../core/nav-data';
+import { ABOUT_NAV, LIBRARY_TYPES, GOVERNANCE_NAV, MAIN_NAV, type MainNavEntry } from '../../core/nav-data';
 import { IconComponent } from '../../shared/ui/icon/icon.component';
 import { LogoComponent } from '../../shared/ui/logo/logo.component';
 import { ThemeToggleComponent } from '../../shared/ui/theme-toggle/theme-toggle.component';
 
-type DropdownName = 'library' | 'governance';
+type DropdownName = 'about' | 'library' | 'governance';
 
-/** `/ar/library/audios?x` → `library`; anything outside the two dropdown sections → null. */
+/** `/ar/library/audios?x` → `library`; anything outside the dropdown sections → null. */
 export function sectionOf(url: string): DropdownName | null {
   const seg = url.split(/[?#]/)[0].split('/')[2];
-  return seg === 'library' || seg === 'governance' ? seg : null;
+  return seg === 'about' || seg === 'library' || seg === 'governance' ? seg : null;
 }
 
 @Component({
@@ -36,6 +36,25 @@ export function sectionOf(url: string): DropdownName | null {
               } @else {
                 <a [routerLink]="linkFor(l)" [fragment]="l.fragment">{{ dict().nav[l.key] }}</a>
               }
+            } @else if (item.key === 'about') {
+              <div class="dd" [class.open]="openDropdown() === 'about'" [class.hold]="hold() === 'about'" (mouseleave)="releaseHold('about')">
+                <button
+                  [class.on]="section() === 'about'"
+                  type="button"
+                  [attr.aria-expanded]="openDropdown() === 'about'"
+                  aria-haspopup="true"
+                  aria-controls="dd-about-menu"
+                  (click)="toggleDropdown('about', $event)"
+                  (keydown)="onTriggerKeydown('about', $event)"
+                >
+                  {{ dict().nav.about }}<i class="car"></i>
+                </button>
+                <div class="menu" id="dd-about-menu" (keydown)="onMenuKeydown($event)" (click)="onMenuClick('about', $event)">
+                  @for (a of aboutNav; track a.key) {
+                    <a [routerLink]="['/', locale(), ...a.path]" [fragment]="a.fragment">{{ dict().aboutMenu[a.key] }}</a>
+                  }
+                </div>
+              </div>
             } @else if (item.key === 'library') {
               <div class="dd" [class.open]="openDropdown() === 'library'" [class.hold]="hold() === 'library'" (mouseleave)="releaseHold('library')">
                 <button
@@ -116,8 +135,8 @@ export function sectionOf(url: string): DropdownName | null {
       Phone/tablet menu (<1000px). A fixed panel under the header rather
       than a block in normal flow: the old version pushed the whole page
       down by ~1,000px and left the page scrollable behind it. Library and
-      governance are collapsible <details> groups so the first screen shows
-      five top-level choices instead of sixteen links. Any link click
+      governance are collapsible <details> groups (and, since 018, «من نحن»)
+      so the first screen shows a handful of top-level choices, not every link. Any link click
       closes it (onMobileNavClick), as does every NavigationEnd, Escape,
       and the burger itself; the body is scroll-locked while it's open.
     -->
@@ -126,6 +145,15 @@ export function sectionOf(url: string): DropdownName | null {
         @for (item of mainNav; track item.key) {
           @if (asLink(item); as l) {
             <a [routerLink]="linkFor(l)" [fragment]="l.fragment">{{ dict().nav[l.key] }}</a>
+          } @else if (item.key === 'about') {
+            <details class="mgrp">
+              <summary>{{ dict().nav.about }}<i class="car" aria-hidden="true"></i></summary>
+              <div class="inner">
+                @for (a of aboutNav; track a.key) {
+                  <a [routerLink]="['/', locale(), ...a.path]" [fragment]="a.fragment">{{ dict().aboutMenu[a.key] }}</a>
+                }
+              </div>
+            </details>
           } @else if (item.key === 'library') {
             <details class="mgrp">
               <summary>{{ dict().nav.library }}<i class="car" aria-hidden="true"></i></summary>
@@ -164,6 +192,7 @@ export class HeaderComponent {
   private readonly document = inject(DOCUMENT);
 
   readonly libraryTypes = LIBRARY_TYPES;
+  readonly aboutNav = ABOUT_NAV;
   readonly mainNav = MAIN_NAV;
   readonly governanceNav = GOVERNANCE_NAV;
   readonly locale = this.localeSvc.locale;

@@ -29,6 +29,12 @@ export const T = {
       send: 'إرسال', sending: 'جارٍ الإرسال…', sentT: 'وصلتنا رسالتك', sentP: 'شكراً لتواصلك معنا، سنقرأ رسالتك ونرد عليك قريباً.', errReq: 'هذا الحقل مطلوب.', errPhone: 'أدخل رقم جوال صحيحاً.', errTooLong: 'الرسالة أطول من 5000 حرف.', rateLimited: 'أرسلت رسائل كثيرة، حاول بعد قليل.', failed: 'تعذر إرسال الرسالة. حاول مرة أخرى.',
       asideT: 'بيانات التواصل', licNoTo: 'عرض التراخيص', mapT: 'موقعنا على الخريطة', directions: 'احصل على الاتجاهات', sendMsg: 'أرسل رسالة', errorsT: 'يرجى تصحيح ما يلي:',
     },
+    // Org structure (018): «من نحن» → «الهيكل التنظيمي».
+    aboutMenu: { about: 'عن الجمعية', org: 'الهيكل التنظيمي' },
+    orgPage: {
+      title: 'الهيكل التنظيمي', lede: 'الهيكل الإداري للجمعية: كل جهة تتبعها الجهات التي ترفع إليها.', empty: 'يُنشر الهيكل التنظيمي قريبًا.',
+      caption: 'الهيكل التنظيمي: كل جهة تتبعها الجهات التي ترفع إليها.', under: 'تحت {name}',
+    },
     donatePage: { title: 'تبرع الآن', lede: 'ادعم برامج الجمعية بتبرعك.', howT: 'طريقة التبرع', productsT: 'منتجات التبرع', askT: 'لأي استفسار عن التبرع', askLink: 'تواصل معنا' },
     donate: 'تبرع الآن', more: 'اقرأ المزيد', all: 'الكل', dl: 'تحميل', back: 'العودة', send: 'إرسال الرسالة', watch: 'شاهد الفيديو', view: 'عرض', viewAll: 'عرض الكل', close: 'إغلاق',
     home: {
@@ -106,7 +112,18 @@ export const T = {
         hubP: 'صفحة الجمعية العمومية: المقدمة وصورة الغلاف والوصف. الأعضاء والاجتماعات تُدار من شاشاتها.', fIntroAr: 'المقدمة (عربي)', fIntroEn: 'المقدمة (English)', fCover: 'صورة الغلاف', fDescAr: 'الوصف المختصر (عربي)', fDescEn: 'الوصف المختصر (English)',
         manageMembers: 'إدارة الأعضاء', manageMeetings: 'إدارة الاجتماعات', unpublishedHint: 'الصفحة غير منشورة — انشرها أولاً لفتحها.', notFound: 'لم يُعثر على الجمعية العمومية.', showAllBodies: 'عرض كل الهيئات', grpBasic: 'أساسي', grpPage: 'الصفحة',
       },
-      menu: { overview: 'نظرة عامة', licences: 'التراخيص', hero: 'الترويسة والفيديو', stats: 'أرقام وإحصائيات', news: 'آخر الأخبار', beneficiaries: 'المستفيدون', products: 'منتجاتنا', about: 'من نحن', features: 'مميزات الجمعية', partners: 'شركاء النجاح', contact: 'تواصل معنا', audios: 'الصوتيات', videos: 'المرئيات', podcasts: 'البودكاست', images: 'الصور', members: 'الأعضاء', meetings: 'الاجتماعات', plans: 'الخطة التشغيلية', reports: 'التقارير السنوية', govdocs: 'حوكمة', allDocs: 'كل الوثائق', assembly: 'الجمعية العمومية', strategicPlans: 'الخطة الاستراتيجية', financialReports: 'التقارير المالية', policies: 'السياسات', regulations: 'اللوائح', committees: 'اللجان', gate: 'اختر لغتك', media: 'مكتبة الملفات', submissions: 'الرسائل والتبرعات', settings: 'الإعدادات', audit: 'سجل التغييرات', editors: 'المستخدمون', mailSettings: 'إعدادات البريد', mailTemplates: 'قوالب البريد', mailLog: 'سجل البريد', sessions: 'الجلسات', cache: 'الذاكرة المؤقتة' },
+      // Org structure (018): the positions tree screen and the member's position field.
+      org: {
+        note: 'يظهر الهيكل في صفحة «من نحن ← الهيكل التنظيمي». يُربط أعضاء الجمعية العمومية ومجلس الإدارة بمناصبهم من شاشة «الأعضاء».',
+        addRoot: 'منصب في أعلى الهيكل', addChild: 'إضافة تابع', addChildTo: 'إضافة منصب تابع لـ «{name}»', edit: 'تعديل', up: 'نقل لأعلى', down: 'نقل لأسفل', del: 'حذف',
+        tree: 'المناصب', preview: 'معاينة', previewNote: 'كما ستظهر في الموقع (المناصب الظاهرة فقط).', previewEmpty: 'لا توجد مناصب ظاهرة بعد.', empty: 'لا توجد مناصب بعد.',
+        holders: 'الأعضاء: {n}', hidden: 'مخفي', inUse: 'لا يمكن حذف «{name}» قبل إزالة ما يرتبط به:', usageMember: 'عضو', usagePosition: 'منصب تابع',
+        depthLimit: 'وصل هذا الفرع إلى الحد الأقصى (خمسة مستويات).', tooDeep: 'الهيكل خمسة مستويات على الأكثر.',
+        fName: 'الاسم (عربي)', fNameEn: 'الاسم (إنجليزي)', fParent: 'يرفع إلى', parentHint: 'اتركه «— أعلى الهيكل —» لمنصب في الأعلى. خمسة مستويات على الأكثر.', top: '— أعلى الهيكل —',
+        fTone: 'لون المربع', tones: { auto: 'تلقائي (حسب المستوى)', neutral: 'رمادي', sky: 'أزرق', green: 'أخضر', brand: 'لون الجمعية' },
+        fShowHolders: 'إظهار أسماء شاغلي المنصب', fPosition: 'المنصب في الهيكل التنظيمي', positionHint: 'يظهر اسم العضو تحت هذا المنصب في صفحة «الهيكل التنظيمي».', none: '— بلا منصب —',
+      },
+      menu: { overview: 'نظرة عامة', licences: 'التراخيص', hero: 'الترويسة والفيديو', stats: 'أرقام وإحصائيات', news: 'آخر الأخبار', beneficiaries: 'المستفيدون', products: 'منتجاتنا', about: 'من نحن', features: 'مميزات الجمعية', partners: 'شركاء النجاح', contact: 'تواصل معنا', audios: 'الصوتيات', videos: 'المرئيات', podcasts: 'البودكاست', images: 'الصور', members: 'الأعضاء', orgChart: 'الهيكل التنظيمي', meetings: 'الاجتماعات', plans: 'الخطة التشغيلية', reports: 'التقارير السنوية', govdocs: 'حوكمة', allDocs: 'كل الوثائق', assembly: 'الجمعية العمومية', strategicPlans: 'الخطة الاستراتيجية', financialReports: 'التقارير المالية', policies: 'السياسات', regulations: 'اللوائح', committees: 'اللجان', gate: 'اختر لغتك', media: 'مكتبة الملفات', submissions: 'الرسائل والتبرعات', settings: 'الإعدادات', audit: 'سجل التغييرات', editors: 'المستخدمون', mailSettings: 'إعدادات البريد', mailTemplates: 'قوالب البريد', mailLog: 'سجل البريد', sessions: 'الجلسات', cache: 'الذاكرة المؤقتة' },
       add: 'إضافة', save: 'حفظ', cancel: 'إلغاء', edit: 'تعديل', del: 'حذف', pub: 'منشور', draft: 'مسودة', preview: 'معاينة الموقع', open: 'فتح الصفحة',
       saved: 'تم الحفظ — التغيير ظاهر في الموقع الآن.', deleted: 'تم الحذف.',
       pubDone: 'نُشر', unpubDone: 'أُعيد إلى المسودة', undo: 'تراجع',
@@ -172,6 +189,12 @@ export const T = {
       lede: 'An enquiry, a complaint or a suggestion — we read every message and reply.', required: 'required field', phone: 'Mobile (optional)', phoneHint: 'e.g. 05X XXX XXXX', type: 'Message type', types: { enquiry: 'Enquiry', complaint: 'Complaint', suggestion: 'Suggestion' },
       send: 'Send', sending: 'Sending…', sentT: 'We got your message', sentP: 'Thank you for writing to us; we will read your message and reply soon.', errReq: 'This field is required.', errPhone: 'Enter a valid mobile number.', errTooLong: 'The message is longer than 5000 characters.', rateLimited: 'You have sent too many messages; please try again shortly.', failed: "Couldn't send the message. Please try again.",
       asideT: 'Contact details', licNoTo: 'view licences', mapT: 'Our location on the map', directions: 'Get directions', sendMsg: 'Send a message', errorsT: 'Please correct the following:',
+    },
+    // Org structure (018): About → Organisational structure.
+    aboutMenu: { about: 'About the association', org: 'Organisational structure' },
+    orgPage: {
+      title: 'Organisational structure', lede: "The association's structure: each body is followed by the bodies that report to it.", empty: 'The organisational structure will be published soon.',
+      caption: 'Organisation chart: each body is followed by the bodies that report to it.', under: 'Under {name}',
     },
     donatePage: { title: 'Donate', lede: "Support the association's programs with your donation.", howT: 'How to donate', productsT: 'Donation products', askT: 'Any question about donating', askLink: 'Contact us' },
     donate: 'Donate', more: 'Read more', all: 'All', dl: 'Download', back: 'Back', send: 'Send message', watch: 'Watch the video', view: 'View', viewAll: 'View all', close: 'Close',
@@ -250,7 +273,18 @@ export const T = {
         hubP: 'The General Assembly page: intro, cover image and summary. Members and meetings are managed on their own screens.', fIntroAr: 'Intro (Arabic)', fIntroEn: 'Intro (English)', fCover: 'Cover image', fDescAr: 'Summary (Arabic)', fDescEn: 'Summary (English)',
         manageMembers: 'Manage members', manageMeetings: 'Manage meetings', unpublishedHint: 'The page is unpublished — publish it first to open it.', notFound: 'The General Assembly was not found.', showAllBodies: 'Show all bodies', grpBasic: 'Basic', grpPage: 'Page',
       },
-      menu: { overview: 'Overview', licences: 'Licences', hero: 'Hero & video', stats: 'Numbers & statistics', news: 'Latest news', beneficiaries: 'Beneficiaries', products: 'Our products', about: 'About us', features: 'Association features', partners: 'Success partners', contact: 'Contact us', audios: 'Audio', videos: 'Video', podcasts: 'Podcast', images: 'Photos', members: 'Members', meetings: 'Meetings', plans: 'Operating plan', reports: 'Annual reports', govdocs: 'Governance', allDocs: 'All documents', assembly: 'General assembly', strategicPlans: 'Strategic plan', financialReports: 'Financial reports', policies: 'Policies', regulations: 'Regulations', committees: 'Committees', gate: 'Choose your language', media: 'File library', submissions: 'Messages & donations', settings: 'Settings', audit: 'Audit log', editors: 'Users', mailSettings: 'Mail settings', mailTemplates: 'Mail templates', mailLog: 'Mail log', sessions: 'Sessions', cache: 'Cache' },
+      // Org structure (018): the positions tree screen and the member's position field.
+      org: {
+        note: 'Shown on About → Organisational structure. General-assembly and board members are linked to their position on the Members screen.',
+        addRoot: 'Top-level position', addChild: 'Add below', addChildTo: 'Add a position under “{name}”', edit: 'Edit', up: 'Move up', down: 'Move down', del: 'Delete',
+        tree: 'Positions', preview: 'Preview', previewNote: 'As it will appear on the site (visible positions only).', previewEmpty: 'No visible positions yet.', empty: 'No positions yet.',
+        holders: 'Members: {n}', hidden: 'Hidden', inUse: '“{name}” cannot be deleted until these are moved or removed:', usageMember: 'Member', usagePosition: 'Sub-position',
+        depthLimit: 'This branch is at the limit (five levels).', tooDeep: 'The structure has five levels at most.',
+        fName: 'Name (Arabic)', fNameEn: 'Name (English)', fParent: 'Reports to', parentHint: 'Keep “— Top of the structure —” for a top-level position. Five levels at most.', top: '— Top of the structure —',
+        fTone: 'Box colour', tones: { auto: 'Automatic (by level)', neutral: 'Grey', sky: 'Blue', green: 'Green', brand: 'Association colour' },
+        fShowHolders: 'Show the names of the holders', fPosition: 'Position in the org structure', positionHint: "The member's name appears under this position on the org structure page.", none: '— No position —',
+      },
+      menu: { overview: 'Overview', licences: 'Licences', hero: 'Hero & video', stats: 'Numbers & statistics', news: 'Latest news', beneficiaries: 'Beneficiaries', products: 'Our products', about: 'About us', features: 'Association features', partners: 'Success partners', contact: 'Contact us', audios: 'Audio', videos: 'Video', podcasts: 'Podcast', images: 'Photos', members: 'Members', orgChart: 'Org structure', meetings: 'Meetings', plans: 'Operating plan', reports: 'Annual reports', govdocs: 'Governance', allDocs: 'All documents', assembly: 'General assembly', strategicPlans: 'Strategic plan', financialReports: 'Financial reports', policies: 'Policies', regulations: 'Regulations', committees: 'Committees', gate: 'Choose your language', media: 'File library', submissions: 'Messages & donations', settings: 'Settings', audit: 'Audit log', editors: 'Users', mailSettings: 'Mail settings', mailTemplates: 'Mail templates', mailLog: 'Mail log', sessions: 'Sessions', cache: 'Cache' },
       add: 'Add', save: 'Save', cancel: 'Cancel', edit: 'Edit', del: 'Delete', pub: 'Published', draft: 'Draft', preview: 'Preview site', open: 'Open page',
       saved: 'Saved — the change is live on the site.', deleted: 'Deleted.',
       pubDone: 'Published', unpubDone: 'Reverted to draft', undo: 'Undo',

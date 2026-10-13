@@ -43,6 +43,7 @@ export function dedupeChannels(channels: Channel[]): Channel[] {
           <div>
             <h4>{{ dict().footer.quick }}</h4>
             <a [routerLink]="['/', locale()]">{{ dict().nav.home }}</a>
+            <a [routerLink]="['/', locale(), 'about', 'org-structure']">{{ dict().aboutMenu.org }}</a>
             @for (type of libraryTypes; track type) {
               <a [routerLink]="['/', locale(), 'library', type]">{{ dict().lib[type] }}</a>
             }

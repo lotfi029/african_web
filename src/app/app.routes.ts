@@ -7,6 +7,7 @@ import { newsPostResolver } from './features/news/news-post.resolver';
 import { memberProfileResolver } from './features/governance/member-profile.resolver';
 import { bodyHubResolver } from './features/governance/body-hub.resolver';
 import { partnerResolver } from './features/partners/partner.resolver';
+import { orgStructureResolver } from './features/about/org-structure.resolver';
 
 /**
  * A custom matcher, not `path: ':lang'` (plan L4/D9), because a plain
@@ -97,6 +98,12 @@ export const routes: Routes = [
         runGuardsAndResolvers: 'paramsOrQueryParamsChange',
         resolve: { result: beneficiaryPostResolver },
         loadComponent: () => import('./features/beneficiaries/beneficiary-post.component').then((m) => m.BeneficiaryPostComponent),
+      },
+      // 018: the organisational structure, under «من نحن».
+      {
+        path: 'about/org-structure',
+        resolve: { result: orgStructureResolver },
+        loadComponent: () => import('./features/about/org-structure.component').then((m) => m.OrgStructureComponent),
       },
       // Doc 46 F1–F3. Licensing sits before both governance routes: as a
       // one-segment path, `governance/:sub` would otherwise capture it.

@@ -141,8 +141,8 @@ export function targetFor(lang: Pick<Language, 'libraryCounts'>): LibrarySlug | 
 /**
  * Doc 50 §7.1: the main navigation, in order. The desktop nav and the
  * phone panel both render this one array, so the two can't drift apart.
- * The two dropdowns are placeholders here; their menus stay in the header
- * (LIBRARY_TYPES and GOVERNANCE_NAV above). Adding a top-level entry
+ * The dropdowns are placeholders here; their menus stay in the header
+ * (ABOUT_NAV below, LIBRARY_TYPES and GOVERNANCE_NAV above). Adding a top-level entry
  * (News, later) is one line here plus its `nav.*` label.
  */
 export type MainNavKey = 'home' | 'about' | 'library' | 'governance' | 'beneficiaries' | 'partners' | 'contact';
@@ -157,11 +157,12 @@ export type MainNavEntry =
       /** routerLinkActive mode; `null` = no active state (fragment links). */
       active: 'exact' | 'prefix' | null;
     }
-  | { key: 'library' | 'governance'; kind: 'dropdown' };
+  | { key: 'about' | 'library' | 'governance'; kind: 'dropdown' };
 
 export const MAIN_NAV: readonly MainNavEntry[] = [
   { key: 'home', kind: 'link', path: [], active: 'exact' },
-  { key: 'about', kind: 'link', path: [], fragment: 'about', active: null },
+  // 018: «من نحن» is a dropdown — the home page's about section and the org structure page.
+  { key: 'about', kind: 'dropdown' },
   { key: 'library', kind: 'dropdown' },
   { key: 'governance', kind: 'dropdown' },
   // The existing Beneficiaries page (posts and attachments), not the
@@ -171,6 +172,15 @@ export const MAIN_NAV: readonly MainNavEntry[] = [
   { key: 'partners', kind: 'link', path: ['partners'], active: 'prefix' },
   // Doc 46 F2: a real page rather than the home page's #contact anchor.
   { key: 'contact', kind: 'link', path: ['contact'], active: 'prefix' },
+];
+
+/**
+ * 018: the «من نحن» menu (header dropdown, phone panel). The about entry is
+ * the home page's #about section; the org structure has its own page.
+ */
+export const ABOUT_NAV: readonly { key: 'about' | 'org'; path: readonly string[]; fragment?: string }[] = [
+  { key: 'about', path: [], fragment: 'about' },
+  { key: 'org', path: ['about', 'org-structure'] },
 ];
 
 /** Doc 50 §7.3: the store's route segment, after `/:lang`. */
