@@ -20,6 +20,8 @@
    rather than in one big-bang rewrite. */
 :root{
   --teal:#304F50; --teal-600:#3D6161; --teal-800:#24403F; --teal-900:#1B2E2E;
+  /* W5: the footer's donate band, one step lighter than the footer (--teal-900); constant in both themes, like the footer. */
+  --foot-bg-2:#223838;
   --sand:#BAA87E; --sand-600:#A08D62; --sand-700:#7E6C43; --sand-100:#F1EADA; --sand-50:#FAF7EF;
   --ink:#1E2A29; --ink-2:#44514F;
   /* #606A67, not #6E7875 (docs/42 Phase 4's contrast gate): the old grey was

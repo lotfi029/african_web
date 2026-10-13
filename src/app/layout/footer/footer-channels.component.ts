@@ -10,12 +10,16 @@ import type { Channel } from '../../core/api-types.public';
  * footer can `@defer` it with incremental hydration: the server still
  * renders it in full, but the icon set's brand paths load in a lazy chunk
  * instead of the initial bundle.
+ *
+ * W5 (footer A): `part` lets the footer place the social icons (about
+ * column) and the contact lines (contact column) separately.
  */
 @Component({
   selector: 'app-footer-channels',
   imports: [ChannelIconComponent, SocialLinksComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
+    @if (part() !== 'social') {
     @for (c of contacts(); track c.id) {
       @if (link(c); as href) {
         <a class="foot-ch" [href]="href" [attr.dir]="latin(c) ? 'ltr' : null" [attr.target]="external(href) ? '_blank' : null" [attr.rel]="external(href) ? 'noopener noreferrer' : null"
@@ -25,12 +29,16 @@ import type { Channel } from '../../core/api-types.public';
         <span class="foot-ch" [attr.dir]="latin(c) ? 'ltr' : null"><app-channel-icon [name]="icon(c)" /><span>{{ c.value ?? c.label }}</span></span>
       }
     }
-    <app-social-links [channels]="social()" [dark]="true" />
+    }
+    @if (part() !== 'contacts') {
+      <app-social-links [channels]="social()" [dark]="true" />
+    }
   `,
 })
 export class FooterChannelsComponent {
-  readonly contacts = input.required<Channel[]>();
-  readonly social = input.required<Channel[]>();
+  readonly part = input<'contacts' | 'social' | 'both'>('both');
+  readonly contacts = input<Channel[]>([]);
+  readonly social = input<Channel[]>([]);
   readonly icon = channelIcon;
   readonly link = channelLink;
   readonly external = isExternalLink;
