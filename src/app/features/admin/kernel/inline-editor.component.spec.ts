@@ -41,6 +41,25 @@ describe('InlineEditorComponent dirty tracking', () => {
     expect(fixture.componentInstance.dirty()).toBe(true);
   });
 
+  it('keeps typed values when the same record is handed in again (e.g. a cover refresh)', () => {
+    const { fixture } = setup();
+    fixture.componentInstance.set('title', 'Typed');
+    fixture.componentRef.setInput('draftInput', { id: '1', title: 'Original', coverAssetId: '9' });
+    fixture.detectChanges();
+    expect(fixture.componentInstance.draft()['title']).toBe('Typed');
+    expect(fixture.componentInstance.draft()['coverAssetId']).toBe('9');
+    expect(fixture.componentInstance.dirty()).toBe(true);
+  });
+
+  it('starts fresh when a different record is opened', () => {
+    const { fixture } = setup();
+    fixture.componentInstance.set('title', 'Typed');
+    fixture.componentRef.setInput('draftInput', { id: '2', title: 'Other' });
+    fixture.detectChanges();
+    expect(fixture.componentInstance.draft()['title']).toBe('Other');
+    expect(fixture.componentInstance.dirty()).toBe(false);
+  });
+
   it('is not dirty again if the field is edited back to its original value', () => {
     const { fixture } = setup();
     fixture.componentInstance.set('title', 'Changed');

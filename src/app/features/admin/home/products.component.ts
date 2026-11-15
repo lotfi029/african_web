@@ -51,6 +51,7 @@ export class AdminProductsComponent {
     return [
       { label: a.fTitleAr, value: (r) => r.titleAr, isPrimary: true },
       { label: a.wf.fLink, value: (r) => r.linkUrl || '—', mono: true },
+      { label: '★', value: (r) => (r.isFeatured ? '★' : '—') },
     ];
   });
 
@@ -63,6 +64,7 @@ export class AdminProductsComponent {
       { name: 'imageAssetId', label: a.fThumb, kind: 'asset', assetKind: 'image' },
       { name: 'summaryAr', label: a.fSumAr, kind: 'textarea' },
       { name: 'summaryEn', label: a.fSumEn, kind: 'textarea', dir: 'ltr' },
+      { name: 'isFeatured', label: a.fMainCard, kind: 'checkbox', hint: a.fMainCardHint },
       { name: 'isPublished', label: a.pub, kind: 'checkbox' },
     ];
   });

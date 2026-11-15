@@ -123,6 +123,7 @@ export class AdminNewsComponent {
       { label: a.fTitleAr, value: (r) => r.titleAr, isPrimary: true },
       { label: a.fSumAr, value: (r) => r.excerptAr ?? '—' },
       { label: a.fDate, value: (r) => r.publishedOn, mono: true },
+      { label: '★', value: (r) => (r.isFeatured ? '★' : '—') },
     ];
   });
 
@@ -137,6 +138,7 @@ export class AdminNewsComponent {
       { name: 'excerptEn', label: a.fSumEn, kind: 'textarea', dir: 'ltr', maxLength: 200, maxAdvisory: true, hint: a.excerptHint },
       { name: 'bodyAr', label: a.fBodyAr, kind: 'markdown', full: true },
       { name: 'bodyEn', label: a.fBodyEn, kind: 'markdown', dir: 'ltr', full: true },
+      { name: 'isFeatured', label: a.fMainCard, kind: 'checkbox', hint: a.fMainCardHint },
       { name: 'isPublished', label: a.pub, kind: 'checkbox' },
     ];
   });

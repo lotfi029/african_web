@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { LocaleService } from '../../../core/locale.service';
 import { RevealOnScrollDirective } from '../../../shared/directives/reveal-on-scroll.directive';
 import { ICON_NAMES, IconComponent, type IconName } from '../../../shared/ui/icon/icon.component';
@@ -22,20 +23,21 @@ export function iconFor(item: AboutItem): IconName {
 
 @Component({
   selector: 'app-home-features',
-  imports: [RevealOnScrollDirective, IconComponent],
+  imports: [RevealOnScrollDirective, IconComponent, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="paper rule-top">
-      <div class="wrap">
-        <div class="sec-head">
-          <div>
-            <h2 class="h2">{{ dict().home.featT }}</h2>
-          </div>
+      <div class="wrap hf-split">
+        <div class="hf-head">
+          <span class="eyebrow">{{ dict().home.whyT }}</span>
+          <h2 class="h2">{{ dict().home.featT }}</h2>
+          <p class="lede">{{ dict().home.featL }}</p>
+          <a class="hf-go" [routerLink]="['/', locale(), 'governance', 'licensing']">{{ dict().home.govGo }} <span aria-hidden="true">{{ arrow() }}</span></a>
         </div>
-        <div class="grid g3 rv stagger gap-0-34" appRevealOnScroll>
+        <div class="hf-list rv stagger" appRevealOnScroll>
           @for (f of features(); track f.id) {
-            <div class="feat">
-              <span class="ic"><app-icon [name]="iconFor(f)" /></span>
+            <div class="hf-item">
+              <span class="ic" aria-hidden="true"><app-icon [name]="iconFor(f)" /></span>
               <div>
                 <h3>{{ f.title }}</h3>
                 @if (f.body) {
@@ -53,5 +55,7 @@ export class FeaturesComponent {
   private readonly localeSvc = inject(LocaleService);
   readonly features = input.required<AboutItem[]>();
   readonly dict = this.localeSvc.dict;
+  readonly locale = this.localeSvc.locale;
   readonly iconFor = iconFor;
+  readonly arrow = computed(() => (this.locale() === 'ar' ? '←' : '→'));
 }

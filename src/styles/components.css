@@ -25,6 +25,12 @@
    expensive extra compositing layer on every open and hover. */
 .dd:not(.hold):hover .menu,.dd:not(.hold):focus-within .menu,.dd.open .menu{opacity:1;visibility:visible;transform:none}
 .dd.hold .menu{transition:none}
+/* Only one menu at a time: a menu opened by click (.open) hides every other
+   menu's hover/focus state, and hovering one dropdown hides another that is
+   only showing because it still has focus. header.component.ts (onDdEnter)
+   moves .open to the hovered dropdown, so the switch reads as one menu. */
+.nav:has(.dd.open) .dd:not(.open) .menu,.nav:has(.dd:hover) .dd:not(:hover):not(.open) .menu{opacity:0;visibility:hidden;transform:translateY(8px) scale(.985)}
+.nav:has(.dd.open) .dd:not(.open) .car,.nav:has(.dd:hover) .dd:not(:hover):not(.open) .car{transform:rotate(45deg);margin-top:-4px}
 .dd .menu a{transition:background .2s var(--ease),color .2s var(--ease),padding-inline-start .25s var(--ease)}
 .dd .menu a:hover{padding-inline-start:16px}
 .dd .menu a{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:var(--r);text-decoration:none;color:var(--text);font-size:.96rem}
@@ -97,6 +103,18 @@
 /* Phones: the header row is logo + language + store + burger; the theme
    toggle stays one tap away as the row inside the open menu panel. */
 @media(max-width:479.98px){.hdr .acts>app-theme-toggle{display:none}}
+/* The smallest phones (320px, e.g. iPhone SE 1st gen): logo + EN + donate +
+   burger ran 15px past the screen and pushed the burger half off it. A
+   smaller logo and tighter gaps make the row fit; the buttons keep their
+   44px tap size. */
+@media(max-width:359.98px){
+  .hdr .wrap{gap:8px;padding-inline:14px}
+  .brand{gap:8px}
+  .brand .pen{width:12px;height:38px}
+  .brand .name{width:96px;height:35px}
+  .brand .rule{height:32px}
+  .acts{gap:4px}
+}
 /* Phone/tablet menu: a fixed panel directly under the sticky header
    (--hdr-h + its 1px border), scrolling on its own, the page behind it
    scroll-locked via body.nav-open (header.component.ts). display:none while
@@ -1103,3 +1121,99 @@ html[dir=rtl] .route-bar::before{animation-name:route-bar-rtl}
 .defer-ph--features{--ph-d:510px;--ph-m:870px}
 .defer-ph--partners{--ph-d:520px;--ph-m:680px}
 .defer-ph--contact{--ph-d:440px;--ph-m:580px}
+
+/* ===== Landing redesign (version 2, stats from version 1) =====
+   Section components in features/home/sections/. Tokens only; the teal bands
+   use the constant brand teal, as the footer and language strip do. */
+
+/* Stats — icon cards */
+.hs-stats{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+@media(min-width:480px){.hs-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(min-width:1000px){.hs-stats{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.hs-stat{display:flex;flex-direction:column;gap:6px;padding:24px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r2);box-shadow:var(--sh-1);transition:transform .3s var(--ease),box-shadow .3s var(--ease)}
+.hs-stat:hover{transform:translateY(-3px);box-shadow:var(--sh-2)}
+.hs-stat .ic{width:50px;height:50px;border-radius:14px;background:var(--tint-2);color:var(--accent);display:grid;place-items:center;margin-bottom:8px}
+.hs-stat .ic app-icon{display:block;width:24px;height:24px}
+.hs-stat .n{font-size:2.4rem;line-height:1.1;font-weight:600;color:var(--heading);font-variant-numeric:tabular-nums;font-family:var(--fe)}
+.hs-stat .l{font-weight:600}
+.hs-stat .s{color:var(--muted);font-size:.88rem}
+
+/* Library — main card + list */
+.hl-split{display:grid;grid-template-columns:minmax(0,1fr);gap:24px}
+@media(min-width:1000px){.hl-split{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:32px}}
+.hl-main{align-self:start;display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--line);border-radius:var(--r3);overflow:hidden;text-decoration:none;color:inherit;box-shadow:var(--sh-1);transition:box-shadow .3s var(--ease),border-color .3s var(--ease)}
+.hl-main:hover{box-shadow:var(--sh-2);border-color:var(--accent-line)}
+.hl-main .pic{position:relative;aspect-ratio:16/9;background:var(--tint);overflow:hidden}
+.hl-main .pic app-img,.hl-main .pic img,.hl-main .pic svg{display:block;width:100%;height:100%;object-fit:cover}
+.hl-main .badge{position:absolute;bottom:12px;inset-inline-start:12px;display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:999px;background:rgba(255,255,255,.94);color:var(--teal-900);font-size:.82rem;font-weight:600}
+.hl-main .badge app-icon{display:block;width:15px;height:15px}
+.hl-main .bd{display:flex;flex-direction:column;gap:6px;padding:22px 24px 24px}
+.hl-main .kick{color:var(--sand-text);font-weight:600;font-size:.88rem}
+.hl-main h3{font-size:clamp(1.25rem,2.2vw,1.6rem);line-height:1.45;color:var(--heading)}
+.hl-main .sub,.hl-list .sub{color:var(--muted);font-size:.9rem}
+.hl-list{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+.hl-list li{border-bottom:1px solid var(--line)}
+.hl-list a{display:grid;grid-template-columns:84px minmax(0,1fr);gap:16px;align-items:center;padding:14px 0;text-decoration:none;color:inherit}
+.hl-list a:hover b{color:var(--accent)}
+.hl-list .th{display:block;height:60px;border-radius:var(--r);background:var(--tint);overflow:hidden}
+.hl-list .th app-img,.hl-list .th img,.hl-list .th svg{display:block;width:100%;height:100%;object-fit:cover}
+.hl-list b{display:block;font-weight:600;color:var(--heading);transition:color .2s var(--ease)}
+.hl-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:24px}
+.hl-chips a{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 14px;border:1px solid var(--line);border-radius:999px;background:var(--surface);color:var(--heading);text-decoration:none;font-size:.92rem;font-weight:500}
+.hl-chips a span{color:var(--muted);font-family:var(--fe);font-size:.85rem}
+.hl-chips a:hover{border-color:var(--accent);color:var(--accent)}
+
+/* News — lead story + two beside it */
+.hn-split{display:grid;grid-template-columns:minmax(0,1fr);gap:22px}
+@media(min-width:760px){.hn-split{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:28px}}
+.hn-side{display:grid;grid-template-columns:minmax(0,1fr);gap:22px;align-content:start}
+@media(min-width:480px) and (max-width:759.98px){.hn-side{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.hn-lead .ncard h3{font-size:clamp(1.3rem,2.4vw,1.75rem);line-height:1.45}
+.hn-lead .ncard .ex{font-size:1.02rem;-webkit-line-clamp:4}
+.hn-side .ncard .ex{display:none}
+
+/* About — teal vision band */
+.ha-band{background:var(--teal);color:#fff}
+.ha-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:36px;align-items:center;padding-block:24px}
+@media(min-width:1000px){.ha-grid{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:56px}}
+.ha-kick{color:var(--sand);font-weight:600}
+.ha-quote{margin:14px 0 26px}
+.ha-quote p{font-size:clamp(1.4rem,3vw,2rem);line-height:1.6;font-weight:600;color:#fff}
+.ha-quote span{display:block;margin-top:10px;color:#D9E2E1;line-height:1.85}
+.ha-cta{display:flex;flex-wrap:wrap;gap:12px}
+.btn.ha-ghost{background:transparent;color:#fff;border-color:rgba(255,255,255,.5)}
+.btn.ha-ghost:hover{border-color:#fff}
+.ha-vals h3{color:var(--sand-100);font-size:1.1rem;margin-bottom:14px}
+.ha-vals ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px}
+.ha-vals li{display:flex;gap:10px;align-items:center;font-size:1.05rem}
+.ha-vals li::before{content:"";width:8px;height:8px;border-radius:2px;background:var(--sand);flex:none}
+@media(min-width:1000px){.ha-vals{border-inline-start:1px solid rgba(255,255,255,.2);padding-inline-start:36px}}
+
+/* Features — side heading + two-column list */
+.hf-split{display:grid;grid-template-columns:minmax(0,1fr);gap:28px 56px}
+@media(min-width:1000px){.hf-split{grid-template-columns:320px minmax(0,1fr)}}
+.hf-go{display:inline-flex;align-items:center;gap:6px;min-height:40px;font-weight:600;color:var(--accent);text-decoration:none}
+.hf-list{display:grid;grid-template-columns:minmax(0,1fr);gap:26px 32px}
+@media(min-width:760px){.hf-list{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.hf-item{display:flex;gap:16px;align-items:flex-start}
+.hf-item .ic{flex:none;width:48px;height:48px;border-radius:14px;background:var(--teal);color:var(--sand-100);display:grid;place-items:center}
+.hf-item .ic app-icon{display:block;width:22px;height:22px}
+.hf-item h3{font-size:1.08rem;margin:2px 0 6px}
+.hf-item p{color:var(--text-2);line-height:1.75;font-size:.96rem}
+
+/* Contact — teal channels panel + the form */
+.hc-split{display:grid;grid-template-columns:minmax(0,1fr);gap:28px}
+@media(min-width:1000px){.hc-split{grid-template-columns:360px minmax(0,1fr);gap:40px;align-items:start}}
+.hc-panel{background:var(--teal);color:#fff;border-radius:var(--r3);padding:30px;display:flex;flex-direction:column;gap:22px}
+.hc-panel .h2{color:#fff}
+.hc-panel p{color:#C9D3D2}
+.hc-ch{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:16px}
+.hc-ch li{display:flex;gap:14px;align-items:center}
+.hc-ch .ic{flex:none;width:44px;height:44px;border-radius:12px;background:rgba(255,255,255,.1);color:var(--sand);display:grid;place-items:center}
+.hc-ch .ic app-channel-icon{display:block;width:20px;height:20px}
+.hc-ch .lb{display:block;font-size:.82rem;color:#A9B7B6}
+.hc-ch a,.hc-ch .v{color:#fff;font-weight:600;text-decoration:none;overflow-wrap:anywhere}
+.hc-ch a:hover{text-decoration:underline}
+.hc-more{display:inline-flex;align-items:center;gap:6px;min-height:44px;align-self:flex-start;color:var(--sand-100);font-weight:600;text-decoration:none}
+.hc-more:hover{color:#fff}
+.hc-form{background:var(--surface);border:1px solid var(--line);border-radius:var(--r3);padding:26px;box-shadow:var(--sh-1)}

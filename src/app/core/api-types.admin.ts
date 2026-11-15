@@ -207,6 +207,8 @@ export interface AdminLibraryItem {
   sourceType: string | null;
   embedUrl: string | null;
   coverAssetId: string | null;
+  /** API 023: the home page's main card for its section. */
+  isFeatured?: boolean;
   isPublished: boolean;
   sortOrder: number;
   createdAt: string;
@@ -300,6 +302,8 @@ export interface AdminPost {
   bodyEn: string | null;
   coverAssetId: string | null;
   publishedOn: string;
+  /** API 023: the home page's main card for its section. */
+  isFeatured?: boolean;
   isPublished: boolean;
   createdAt: string;
   updatedAt: string;
@@ -336,6 +340,8 @@ export interface AdminProduct {
   priceSar: string | null;
   linkUrl: string | null;
   imageAssetId: string | null;
+  /** API 023: the home page's main card for its section. */
+  isFeatured?: boolean;
   isPublished: boolean;
   sortOrder: number;
   createdAt: string;

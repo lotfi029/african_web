@@ -114,6 +114,7 @@ export class AdminLibraryScreenComponent {
     } else {
       cols.push({ label: a.fDur, value: (r) => formatDuration(r.durationSeconds) || '—', mono: true });
     }
+    cols.push({ label: '★', value: (r) => (r.isFeatured ? '★' : '—') });
     return cols;
   });
 
@@ -140,6 +141,7 @@ export class AdminLibraryScreenComponent {
       { name: 'sourceUrl', label: a.fSourceUrl, kind: 'text', dir: 'ltr', hint: a.fEmbedNote, required: this.type() !== 'image', full: true, maxLength: 500 },
       { name: 'descriptionAr', label: a.fSumAr, kind: 'textarea', full: true },
       { name: 'descriptionEn', label: a.fSumEn, kind: 'textarea', dir: 'ltr', full: true },
+      { name: 'isFeatured', label: a.fMainCard, kind: 'checkbox', hint: a.fMainCardHint },
       { name: 'isPublished', label: a.pub, kind: 'checkbox' },
     );
     return base;

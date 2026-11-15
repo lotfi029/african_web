@@ -81,7 +81,7 @@ import type { HomePayload } from '../../core/api-types.public';
       </div>
       <div class="defer-anchor" id="about">
         @defer (on viewport; on idle; hydrate on idle) {
-          <app-home-about [goals]="p.aboutItems.goal" [missions]="p.aboutItems.mission" [values]="p.aboutItems.value" />
+          <app-home-about [visions]="p.aboutItems.vision ?? []" [missions]="p.aboutItems.mission" [values]="p.aboutItems.value" />
         } @placeholder {
           <div class="defer-ph defer-ph--about"></div>
         }

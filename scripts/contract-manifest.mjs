@@ -122,7 +122,7 @@ export const KERNEL_WRITE_FIELDS = {
   languages: ['code', 'nameAr', 'nameEn', 'nativeName', 'url', 'direction', 'isPublished'],
   library: [
     'type', 'titleAr', 'titleEn', 'nativeTitle', 'descriptionAr', 'descriptionEn', 'languageCode', 'presenterAr', 'presenterEn',
-    'seriesAr', 'seriesEn', 'episodeNo', 'durationSeconds', 'publishedOn', 'coverAssetId', 'sourceUrl', 'isPublished',
+    'seriesAr', 'seriesEn', 'episodeNo', 'durationSeconds', 'publishedOn', 'coverAssetId', 'sourceUrl', 'isFeatured', 'isPublished',
   ],
   licences: ['titleAr', 'titleEn', 'number', 'issuerAr', 'issuerEn', 'issuedOn', 'expiresOn', 'assetId', 'isPublished'],
   meetings: [
@@ -134,10 +134,10 @@ export const KERNEL_WRITE_FIELDS = {
   ],
   // 018: the org chart's positions (admin/org-chart screen).
   'org-positions': ['nameAr', 'nameEn', 'parentId', 'tone', 'showHolders', 'isPublished'],
-  news: ['titleAr', 'titleEn', 'publishedOn', 'coverAssetId', 'excerptAr', 'excerptEn', 'bodyAr', 'bodyEn', 'isPublished'],
+  news: ['titleAr', 'titleEn', 'publishedOn', 'coverAssetId', 'excerptAr', 'excerptEn', 'bodyAr', 'bodyEn', 'isFeatured', 'isPublished'],
   partners: ['nameAr', 'nameEn', 'slug', 'logoAssetId', 'url', 'briefAr', 'briefEn', 'bodyAr', 'bodyEn', 'isPublished', 'showOnHome', 'showOnPage'],
   // API 020: «مجالات عملنا» — the price is no longer edited, the card's link is.
-  products: ['titleAr', 'titleEn', 'linkUrl', 'imageAssetId', 'summaryAr', 'summaryEn', 'isPublished'],
+  products: ['titleAr', 'titleEn', 'linkUrl', 'imageAssetId', 'summaryAr', 'summaryEn', 'isFeatured', 'isPublished'],
   // API 021: the library's books and files (admin/library-documents).
   'library-documents': ['type', 'titleAr', 'titleEn', 'authorAr', 'authorEn', 'languageCode', 'coverAssetId', 'fileAssetId', 'externalUrl', 'descriptionAr', 'descriptionEn', 'isPublished'],
   stats: ['value', 'labelAr', 'labelEn', 'subAr', 'subEn', 'isPublished'],

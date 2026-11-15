@@ -37,7 +37,7 @@ export function sectionOf(url: string): DropdownName | null {
                 <a [routerLink]="linkFor(l)" [fragment]="l.fragment">{{ dict().nav[l.key] }}</a>
               }
             } @else if (item.key === 'about') {
-              <div class="dd" [class.open]="openDropdown() === 'about'" [class.hold]="hold() === 'about'" (mouseleave)="releaseHold('about')">
+              <div class="dd" [class.open]="openDropdown() === 'about'" [class.hold]="hold() === 'about'" (mouseleave)="releaseHold('about')" (mouseenter)="onDdEnter('about', $event)">
                 <button
                   [class.on]="section() === 'about'"
                   type="button"
@@ -56,7 +56,7 @@ export function sectionOf(url: string): DropdownName | null {
                 </div>
               </div>
             } @else if (item.key === 'library') {
-              <div class="dd" [class.open]="openDropdown() === 'library'" [class.hold]="hold() === 'library'" (mouseleave)="releaseHold('library')">
+              <div class="dd" [class.open]="openDropdown() === 'library'" [class.hold]="hold() === 'library'" (mouseleave)="releaseHold('library')" (mouseenter)="onDdEnter('library', $event)">
                 <button
                   [class.on]="section() === 'library'"
                   type="button"
@@ -75,7 +75,7 @@ export function sectionOf(url: string): DropdownName | null {
                 </div>
               </div>
             } @else {
-              <div class="dd" [class.open]="openDropdown() === 'governance'" [class.hold]="hold() === 'governance'" (mouseleave)="releaseHold('governance')">
+              <div class="dd" [class.open]="openDropdown() === 'governance'" [class.hold]="hold() === 'governance'" (mouseleave)="releaseHold('governance')" (mouseenter)="onDdEnter('governance', $event)">
                 <button
                   [class.on]="section() === 'governance'"
                   type="button"
@@ -146,7 +146,7 @@ export function sectionOf(url: string): DropdownName | null {
           @if (asLink(item); as l) {
             <a [routerLink]="linkFor(l)" [fragment]="l.fragment">{{ dict().nav[l.key] }}</a>
           } @else if (item.key === 'about') {
-            <details class="mgrp">
+            <details class="mgrp" name="mnav">
               <summary>{{ dict().nav.about }}<i class="car" aria-hidden="true"></i></summary>
               <div class="inner">
                 @for (a of aboutNav; track a.key) {
@@ -155,7 +155,7 @@ export function sectionOf(url: string): DropdownName | null {
               </div>
             </details>
           } @else if (item.key === 'library') {
-            <details class="mgrp">
+            <details class="mgrp" name="mnav">
               <summary>{{ dict().nav.library }}<i class="car" aria-hidden="true"></i></summary>
               <div class="inner">
                 @for (type of libraryTypes; track type) {
@@ -164,7 +164,7 @@ export function sectionOf(url: string): DropdownName | null {
               </div>
             </details>
           } @else {
-            <details class="mgrp">
+            <details class="mgrp" name="mnav">
               <summary>{{ dict().nav.governance }}<i class="car" aria-hidden="true"></i></summary>
               <div class="inner">
                 @for (group of governanceNav; track group.key) {
@@ -315,6 +315,18 @@ export class HeaderComponent {
     this.closeDropdown();
     this.hold.set(name);
     (this.document.activeElement as HTMLElement | null)?.blur?.();
+  }
+
+  /**
+   * Pointer enters a dropdown while another one is open by click: move the
+   * open state to this one, so two menus never show at once (the CSS hides
+   * every menu but `.open` while one is open).
+   */
+  onDdEnter(name: DropdownName, event: Event): void {
+    const open = this.openDropdown();
+    if (!open || open === name) return;
+    this.openDropdown.set(name);
+    this.openDropdownTrigger = (event.currentTarget as HTMLElement).querySelector('button');
   }
 
   releaseHold(name: DropdownName): void {

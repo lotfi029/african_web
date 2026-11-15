@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, HostListener, computed, effect, inject, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, HostListener, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { LocaleService } from '../../../core/locale.service';
@@ -265,6 +265,8 @@ export class InlineEditorComponent {
   // (isNew()'s draft already has sortOrder/kind presets, etc. -- see the
   // class doc comment) look dirty before anyone has typed anything.
   private readonly snapshot = signal<string | null>(null);
+  /** The record as last handed in, to tell the editor's own changes apart on a same-record refresh. */
+  private base: Record<string, unknown> | null = null;
   readonly dirty = computed(() => {
     const snap = this.snapshot();
     return snap !== null && stableStringify(this.draft()) !== snap;
@@ -285,15 +287,35 @@ export class InlineEditorComponent {
     // (this component stays mounted; only `<app-dialog>`'s `open` flips).
     effect(() => {
       const d = this.draftInput();
-      if (d) {
-        this.draft.set({ ...d });
-        this.errorMessage.set(null);
-        this.fieldErrors.set(new Set());
-        this.fieldMessages.set({});
-        this.formNotes.set([]);
-        this.draftChange.emit({ ...d });
-        this.snapshot.set(stableStringify(d));
+      if (!d) {
+        this.base = null;
+        return;
       }
+      // The same record handed in again while the form is open (a screen
+      // refreshing it, e.g. the library's «refresh cover»): keep what the
+      // editor already typed and take only the fields they didn't touch
+      // from the fresh copy. Replacing the draft wholesale wiped their
+      // unsaved input.
+      const base = this.base;
+      if (base && d['id'] !== undefined && base['id'] === d['id']) {
+        const current = untracked(this.draft);
+        const edited = Object.keys(current).filter((k) => stableStringify(current[k]) !== stableStringify(base[k]));
+        const merged: Record<string, unknown> = { ...d };
+        for (const k of edited) merged[k] = current[k];
+        this.base = { ...d };
+        this.draft.set(merged);
+        this.draftChange.emit({ ...merged });
+        this.snapshot.set(stableStringify(d));
+        return;
+      }
+      this.base = { ...d };
+      this.draft.set({ ...d });
+      this.errorMessage.set(null);
+      this.fieldErrors.set(new Set());
+      this.fieldMessages.set({});
+      this.formNotes.set([]);
+      this.draftChange.emit({ ...d });
+      this.snapshot.set(stableStringify(d));
     });
     this.assetLookup.ensureLoaded();
   }

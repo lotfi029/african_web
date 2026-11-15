@@ -10,7 +10,7 @@ import type { NewsItem } from '../../../core/api-types.public';
 export const HOME_NEWS_COUNT = 3;
 
 /**
- * Doc 50 §2.3: the latest three posts as cards, each opening its own page
+ * Doc 50 §2.3: the latest three posts (a lead story and two beside it), each opening its own page
  * (`/:lang/news/:slug`; the old dialog is gone), plus "All news".
  */
 @Component({
@@ -28,10 +28,19 @@ export const HOME_NEWS_COUNT = 3;
             <a class="btn btn-ghost sm" [routerLink]="['/', locale(), 'news']">{{ dict().news.all }} <span class="arr">→</span></a>
           }
         </div>
-        @if (latest().length) {
-          <div class="news-grid rv stagger" appRevealOnScroll>
-            @for (item of latest(); track item.id) {
-              <app-news-card [item]="item" />
+        <!-- Migration 023: the first post is the featured one (or the newest) —
+             the lead story; the next two sit beside it. -->
+        @if (lead(); as l) {
+          <div class="hn-split rv" appRevealOnScroll>
+            <div class="hn-lead">
+              <app-news-card [item]="l" />
+            </div>
+            @if (side().length) {
+              <div class="hn-side">
+                @for (item of side(); track item.id) {
+                  <app-news-card [item]="item" />
+                }
+              </div>
             }
           </div>
         } @else {
@@ -47,4 +56,6 @@ export class NewsComponent {
   readonly dict = this.localeSvc.dict;
   readonly locale = this.localeSvc.locale;
   readonly latest = computed(() => this.news().slice(0, HOME_NEWS_COUNT));
+  readonly lead = computed(() => this.latest()[0] ?? null);
+  readonly side = computed(() => this.latest().slice(1));
 }
