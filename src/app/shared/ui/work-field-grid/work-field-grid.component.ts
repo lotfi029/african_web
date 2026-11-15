@@ -24,8 +24,8 @@ interface WorkFieldCard {
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ul class="wf-grid rv stagger" appRevealOnScroll role="list">
-      @for (c of cards(); track c.item.id) {
-        <li>
+      @for (c of cards(); track c.item.id; let i = $index) {
+        <li [class.is-main]="i === 0" [class.flip]="i > 0 && i % 2 === 0">
           @if (c.link; as link) {
             <a
               class="wf-card is-link"
@@ -34,22 +34,23 @@ interface WorkFieldCard {
               [attr.rel]="link.external ? 'noopener' : null"
               (click)="open($event, link)"
             >
-              <ng-container *ngTemplateOutlet="body; context: { $implicit: c.item, link }" />
+              <ng-container *ngTemplateOutlet="body; context: { $implicit: c.item, link, n: i }" />
             </a>
           } @else {
             <div class="wf-card">
-              <ng-container *ngTemplateOutlet="body; context: { $implicit: c.item, link: null }" />
+              <ng-container *ngTemplateOutlet="body; context: { $implicit: c.item, link: null, n: i }" />
             </div>
           }
         </li>
       }
     </ul>
 
-    <ng-template #body let-p let-link="link">
+    <ng-template #body let-p let-link="link" let-n="n">
       <div class="wf-pic">
-        <app-img [publicId]="p.imageAsset?.publicId" [alt]="p.imageAsset?.alt ?? ''" [width]="p.imageAsset?.widthPx ?? null" [height]="p.imageAsset?.heightPx ?? null" sizes="(min-width: 980px) 33vw, (min-width: 640px) 50vw, 100vw" />
+        <app-img [publicId]="p.imageAsset?.publicId" [alt]="p.imageAsset?.alt ?? ''" [width]="p.imageAsset?.widthPx ?? null" [height]="p.imageAsset?.heightPx ?? null" sizes="(min-width: 1000px) 560px, 100vw" />
       </div>
       <div class="wf-bd">
+        <span class="wf-n" aria-hidden="true">{{ num(n) }}</span>
         <h3>{{ p.title }}</h3>
         @if (p.summary) {
           <p>{{ p.summary }}</p>
@@ -66,25 +67,21 @@ interface WorkFieldCard {
     </ng-template>
   `,
   styles: `
+    /* Editorial rows: the first work field (featured, API 023, or first by
+       order) is the main row — larger; the rest alternate image sides. */
     .wf-grid {
       list-style: none;
       margin: 0;
       padding: 0;
-      display: grid;
+      display: flex;
+      flex-direction: column;
       gap: 22px;
-      grid-template-columns: minmax(0, 1fr);
-    }
-    @media (min-width: 640px) {
-      .wf-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    }
-    @media (min-width: 1000px) {
-      .wf-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     }
     .wf-grid > li { display: flex; }
     .wf-card {
       flex: 1;
-      display: flex;
-      flex-direction: column;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
       border: 1px solid var(--line);
       border-radius: var(--r2);
       overflow: hidden;
@@ -93,6 +90,11 @@ interface WorkFieldCard {
       color: inherit;
       text-decoration: none;
       transition: transform 0.35s var(--ease), box-shadow 0.35s var(--ease), border-color 0.35s var(--ease);
+    }
+    @media (min-width: 760px) {
+      .wf-card { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); align-items: stretch; }
+      li.flip .wf-pic { order: 2; }
+      li.is-main .wf-card { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); }
     }
     .wf-card.is-link:hover,
     .wf-card.is-link:focus-visible {
@@ -103,6 +105,7 @@ interface WorkFieldCard {
     .wf-card.is-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
     .wf-pic {
       aspect-ratio: 16 / 10;
+      min-height: 100%;
       background: var(--tint);
       overflow: hidden;
     }
@@ -116,12 +119,18 @@ interface WorkFieldCard {
     .wf-card.is-link:hover .wf-pic img { transform: scale(1.04); }
     .wf-bd {
       flex: 1;
-      padding: 20px 22px 22px;
+      padding: 22px 26px 24px;
       display: flex;
       flex-direction: column;
+      justify-content: center;
       gap: 8px;
     }
-    .wf-bd h3 { font-size: 1.15rem; margin: 0; color: var(--heading); }
+    .wf-n { font-family: var(--fe); font-weight: 700; font-size: 1.9rem; line-height: 1; color: var(--sand); }
+    .wf-bd h3 { font-size: 1.25rem; margin: 0; color: var(--heading); }
+    li.is-main .wf-bd { padding: 32px 36px; gap: 12px; }
+    li.is-main .wf-n { font-size: 2.6rem; }
+    li.is-main .wf-bd h3 { font-size: clamp(1.4rem, 2.4vw, 1.9rem); }
+    li.is-main .wf-bd p { font-size: 1.05rem; }
     .wf-bd p { margin: 0; font-size: 0.97rem; color: var(--text-2); line-height: 1.75; }
     .wf-more {
       margin-top: auto;
@@ -154,6 +163,11 @@ export class WorkFieldGridComponent {
     const locale = this.localeSvc.locale();
     return this.products().map((item) => ({ item, link: smartLink(item.linkUrl, locale) }));
   });
+
+  /** 01, 02, … — the row's place in the list. */
+  num(i: number): string {
+    return String(i + 1).padStart(2, '0');
+  }
 
   /** An in-site path navigates without a reload; everything else is left to the browser. */
   open(event: MouseEvent, link: SmartLink): void {

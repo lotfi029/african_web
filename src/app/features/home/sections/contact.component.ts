@@ -5,46 +5,48 @@ import { RevealOnScrollDirective } from '../../../shared/directives/reveal-on-sc
 import type { Channel } from '../../../core/api-types.public';
 import { ChannelIconComponent } from '../../../shared/ui/channel-icon/channel-icon.component';
 import { channelIcon, channelLink, isExternalLink, isLatinChannel } from '../../../core/channel';
+import { ContactFormComponent } from '../../contact/contact-form.component';
 
 /**
- * The home page's contact section. Doc 46 F2: the form moved to its own page
- * (`/:lang/contact`), so there is one form to maintain; this keeps the
- * channels and links there. The `#contact` id stays, so `/:lang#contact`
- * links still land here.
+ * The home page's contact section: the channels on a teal panel beside the
+ * contact form. The form is the same component the contact page uses
+ * (features/contact/contact-form.component.ts), so there is still one form
+ * to maintain. The `#contact` id stays, so `/:lang#contact` links land here.
  */
 @Component({
   selector: 'app-home-contact',
-  imports: [RouterLink, RevealOnScrollDirective, ChannelIconComponent],
+  imports: [RouterLink, RevealOnScrollDirective, ChannelIconComponent, ContactFormComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="paper rule-top">
-      <div class="wrap">
-        <div class="sec-head">
+      <div class="wrap hc-split rv" appRevealOnScroll>
+        <div class="hc-panel">
           <div>
-            <span class="eyebrow">{{ dict().nav.contact }}</span>
             <h2 class="h2">{{ dict().home.contactT }}</h2>
-            <p class="lede">{{ dict().home.contactL }}</p>
+            <p>{{ dict().home.contactL }}</p>
           </div>
-          <a class="btn btn-primary" [routerLink]="['/', locale(), 'contact']">{{ dict().contactPage.sendMsg }}</a>
-        </div>
-        @if (nonSocialChannels().length) {
-          <div class="cbox rv" appRevealOnScroll>
-            <dl class="dl-spaced home-ch">
+          @if (nonSocialChannels().length) {
+            <ul class="hc-ch">
               @for (c of nonSocialChannels(); track c.id) {
-                <div>
-                  <dt><app-channel-icon [name]="icon(c)" /> {{ c.label }}</dt>
-                  <dd [attr.dir]="latin(c) ? 'ltr' : null">
+                <li>
+                  <span class="ic" aria-hidden="true"><app-channel-icon [name]="icon(c)" /></span>
+                  <span>
+                    <span class="lb">{{ c.label }}</span>
                     @if (link(c); as href) {
-                      <a [href]="href" [attr.target]="external(href) ? '_blank' : null" [attr.rel]="external(href) ? 'noopener noreferrer' : null">{{ c.value }}</a>
+                      <a [href]="href" [attr.dir]="latin(c) ? 'ltr' : null" [attr.target]="external(href) ? '_blank' : null" [attr.rel]="external(href) ? 'noopener noreferrer' : null">{{ c.value }}</a>
                     } @else {
-                      <span>{{ c.value }}</span>
+                      <span class="v" [attr.dir]="latin(c) ? 'ltr' : null">{{ c.value }}</span>
                     }
-                  </dd>
-                </div>
+                  </span>
+                </li>
               }
-            </dl>
-          </div>
-        }
+            </ul>
+          }
+          <a class="hc-more" [routerLink]="['/', locale(), 'contact']">{{ dict().nav.contact }} <span aria-hidden="true">{{ arrow() }}</span></a>
+        </div>
+        <div class="hc-form">
+          <app-contact-form idPrefix="hct" />
+        </div>
       </div>
     </section>
   `,
@@ -61,4 +63,5 @@ export class ContactComponent {
   readonly external = isExternalLink;
   readonly latin = isLatinChannel;
   readonly nonSocialChannels = computed(() => this.channels().filter((c) => c.type !== 'social'));
+  readonly arrow = computed(() => (this.locale() === 'ar' ? '←' : '→'));
 }

@@ -189,14 +189,14 @@ export const MAIN_NAV: readonly MainNavEntry[] = [
 
 /**
  * 018: the «من نحن» menu (header dropdown, phone panel). «عن الجمعية» is the
- * /about page (it used to be the home page's #about section) and «الرؤية»
- * its /about/vision page; the org structure has its own page. As on ta3lom,
+ * /about page (it used to be the home page's #about section); the org
+ * structure has its own page. «الرؤية» (/about/vision) is deliberately not
+ * listed: it is reached from the /about page only. As on ta3lom,
  * the licences page is listed here too (same URL as under «الحوكمة», where
  * it stays).
  */
 export const ABOUT_NAV: readonly { key: 'about' | 'vision' | 'org' | 'licences'; path: readonly string[]; fragment?: string }[] = [
   { key: 'about', path: ['about'] },
-  { key: 'vision', path: ['about', 'vision'] },
   { key: 'org', path: ['about', 'org-structure'] },
   { key: 'licences', path: ['governance', 'licensing'] },
 ];

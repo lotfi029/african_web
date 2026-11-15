@@ -19,9 +19,18 @@ const LIMIT = 24;
   selector: 'app-partners-list',
   imports: [RouterLink, EmptyStateComponent, PartnerCardComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  styles: `.partners-intro{margin-bottom:28px}`,
+  // Design A (landing redesign): a dark page header and a three-column grid.
+  styles: `
+.partners-intro{margin-bottom:28px}
+.ph.ph-dark{background:var(--teal-800);border-bottom:0;color:#fff;padding:44px 0 40px}
+.ph.ph-dark h1{color:#fff}
+.ph.ph-dark p{color:#D9E2E1;max-width:640px;line-height:1.8}
+.ph.ph-dark .crumbs,.ph.ph-dark .crumbs a{color:#C9D3D2}
+.ph.ph-dark .crumbs a:hover{color:#fff}
+@media(min-width:1100px){.pgrid.pgrid-3{grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}}
+  `,
   template: `
-    <div class="ph">
+    <div class="ph ph-dark">
       <div class="wrap">
         <nav class="crumbs"><a [routerLink]="['/', locale()]">{{ dict().nav.home }}</a><span>/</span><span>{{ dict().partners.title }}</span></nav>
         <h1>{{ dict().partners.title }}</h1>
@@ -41,7 +50,7 @@ const LIMIT = 24;
           <app-empty-state [title]="dict().partners.empty" />
         }
       } @else {
-        <div class="pgrid">
+        <div class="pgrid pgrid-3">
           @for (p of items(); track p.id) {
             <app-partner-card [partner]="p" />
           }
