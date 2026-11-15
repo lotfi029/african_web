@@ -1,22 +1,23 @@
 import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
 import { LocaleService } from '../../../core/locale.service';
-import { ProductGridComponent } from '../../../shared/ui/product-grid/product-grid.component';
+import { WorkFieldGridComponent } from '../../../shared/ui/work-field-grid/work-field-grid.component';
 import type { Product } from '../../../core/api-types.public';
 
+/** «مجالات عملنا» (formerly «منتجاتنا»): the work-field cards, each leading to its own page. */
 @Component({
   selector: 'app-home-products',
-  imports: [ProductGridComponent],
+  imports: [WorkFieldGridComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <section class="paper rule-top">
+    <section class="paper rule-top" aria-labelledby="wf-t">
       <div class="wrap">
         <div class="sec-head">
           <div>
-            <h2 class="h2">{{ dict().home.prodT }}</h2>
+            <h2 id="wf-t" class="h2">{{ dict().home.prodT }}</h2>
             <p class="lede">{{ dict().home.prodL }}</p>
           </div>
         </div>
-        <app-product-grid [products]="products()" [donationsEnabled]="donationsEnabled()" />
+        <app-work-field-grid [products]="products()" />
       </div>
     </section>
   `,
@@ -26,6 +27,4 @@ export class ProductsComponent {
 
   readonly products = input.required<Product[]>();
   readonly dict = this.localeSvc.dict;
-  /** FR-D-05: live from /home's features.donations (see ProductGridComponent). */
-  readonly donationsEnabled = input.required<boolean>();
 }

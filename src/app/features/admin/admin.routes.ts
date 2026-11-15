@@ -112,6 +112,9 @@ export const ADMIN_ROUTES: Routes = [
       { path: 'library/videos', data: { libraryType: 'video' }, loadComponent: () => import('./library/library-screen.component').then((m) => m.AdminLibraryScreenComponent) },
       { path: 'library/podcasts', data: { libraryType: 'podcast' }, loadComponent: () => import('./library/library-screen.component').then((m) => m.AdminLibraryScreenComponent) },
       { path: 'library/images', data: { libraryType: 'image' }, loadComponent: () => import('./library/library-screen.component').then((m) => m.AdminLibraryScreenComponent) },
+      // API 021: «الكتب» / «الملفات».
+      { path: 'library/books', data: { docType: 'book' }, loadComponent: () => import('./library/library-documents-screen.component').then((m) => m.AdminLibraryDocumentsScreenComponent) },
+      { path: 'library/files', data: { docType: 'file' }, loadComponent: () => import('./library/library-documents-screen.component').then((m) => m.AdminLibraryDocumentsScreenComponent) },
       { path: 'governance/members', loadComponent: () => import('./governance/members.component').then((m) => m.AdminMembersComponent) },
       { path: 'governance/meetings', loadComponent: () => import('./governance/meetings.component').then((m) => m.AdminMeetingsComponent) },
       // Doc 52 §1.6: the General Assembly's hub page.

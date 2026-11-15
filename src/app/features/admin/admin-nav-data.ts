@@ -46,6 +46,9 @@ const ADMIN_SCREENS: {
   { key: 'videos', group: 'library', path: ['library', 'videos'], icon: 'video' },
   { key: 'podcasts', group: 'library', path: ['library', 'podcasts'], icon: 'podcast' },
   { key: 'images', group: 'library', path: ['library', 'images'], icon: 'image' },
+  // API 021: books and files (library_documents) — one screen, split by `type`.
+  { key: 'books', group: 'library', path: ['library', 'books'], icon: 'book' },
+  { key: 'files', group: 'library', path: ['library', 'files'], icon: 'file' },
   // Doc 52 §1.6: the assembly hub first, then one screen per document
   // category, each counted from overview.documentsByCategory.
   { key: 'assembly', group: 'gov', path: ['governance', 'assembly'], icon: 'scale' },

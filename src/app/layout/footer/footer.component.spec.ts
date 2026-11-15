@@ -110,7 +110,7 @@ describe('FooterComponent layout (W5)', () => {
     const { el } = await render();
     const col = el.querySelectorAll('.foot-grid > .foot-col')[1];
     expect(col.querySelector('h4')?.textContent).toContain('روابط سريعة');
-    expect(hrefs(col)).toEqual(['/ar#about', '/ar/library/videos', '/ar/news', '/ar/partners', '/ar/beneficiaries']);
+    expect(hrefs(col)).toEqual(['/ar/about', '/ar/library/videos', '/ar/news', '/ar/partners', '/ar/beneficiaries']);
   });
 
   it('keeps governance to its four most visited pages', async () => {

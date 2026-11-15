@@ -1,11 +1,12 @@
 import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
 import { LocaleService } from '../../../core/locale.service';
+import { RouterLink } from '@angular/router';
 import { RevealOnScrollDirective } from '../../../shared/directives/reveal-on-scroll.directive';
 import type { AboutItem } from '../../../core/api-types.public';
 
 @Component({
   selector: 'app-home-about',
-  imports: [RevealOnScrollDirective],
+  imports: [RevealOnScrollDirective, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section>
@@ -15,6 +16,8 @@ import type { AboutItem } from '../../../core/api-types.public';
             <span class="eyebrow">{{ dict().nav.about }}</span>
             <h2 class="h2">{{ dict().home.aboutT }}</h2>
           </div>
+          <!-- The full, redesigned page lives at /about; this section stays as its teaser. -->
+          <a class="btn btn-ghost sm" [routerLink]="['/', locale(), 'about']">{{ dict().home.aboutMore }} <span class="arr">→</span></a>
         </div>
         <div class="rv rv-narrow" appRevealOnScroll>
           @if (goals().length) {
@@ -52,4 +55,5 @@ export class AboutComponent {
   readonly missions = input.required<AboutItem[]>();
   readonly values = input.required<AboutItem[]>();
   readonly dict = this.localeSvc.dict;
+  readonly locale = this.localeSvc.locale;
 }

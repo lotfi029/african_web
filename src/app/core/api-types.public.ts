@@ -100,7 +100,8 @@ export interface Stat {
   sortOrder: number;
 }
 
-export type AboutItemKind = 'goal' | 'mission' | 'value' | 'feature';
+/** 'vision' (API migration 022): the /about/vision page. */
+export type AboutItemKind = 'goal' | 'mission' | 'value' | 'feature' | 'vision';
 export interface AboutItem {
   id: string;
   kind: AboutItemKind;
@@ -121,7 +122,10 @@ export interface Product {
   slug: string;
   title: string;
   summary: string | null;
+  /** Kept on the wire; the «مجالات عملنا» cards no longer show it. */
   priceSar: string | null;
+  /** API migration 020: where the work-field card leads — an http(s) URL or a site path ("/ar/…"). Absent from an older API. */
+  linkUrl?: string | null;
   imageAsset: MediaAsset | null;
   sortOrder: number;
 }
@@ -215,6 +219,27 @@ export interface LibraryItem {
   sourceUrl: string | null;
   embedUrl: string | null;
   isAvailable: boolean;
+}
+
+/** API migration 021: the library's «الكتب» / «الملفات» (GET /library-documents/:type). */
+export type LibraryDocumentType = 'book' | 'file';
+export interface LibraryDocument {
+  id: string;
+  type: LibraryDocumentType;
+  slug: string;
+  title: string;
+  description: string | null;
+  author: string | null;
+  languageCode: string | null;
+  coverAsset: MediaAsset | null;
+  /** An uploaded PDF, when there is one. */
+  fileAsset: MediaAsset | null;
+  externalUrl: string | null;
+  /** What the card opens: `/files/:publicId` for an uploaded PDF, else the external link. */
+  url: string | null;
+  /** True when `url` is off-site (open in a new tab). */
+  isExternal: boolean;
+  sortOrder: number;
 }
 
 export interface Paginated<T> {
@@ -440,7 +465,8 @@ export interface HomePayload {
   channels: Channel[];
   languages: Language[];
   library: {
-    counts: Record<LibraryItemType, number>;
+    /** Book/file counts arrive from API migration 021 on; absent from an older API. */
+    counts: Record<LibraryItemType, number> & Partial<Record<LibraryDocumentType, number>>;
     latest: LibraryItem[];
   };
   // Verified live (plan C0): governance.documents.total is an exact

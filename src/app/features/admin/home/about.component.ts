@@ -8,8 +8,9 @@ import { InlineEditorComponent } from '../kernel/inline-editor.component';
 import type { ColumnDef, FieldDef } from '../kernel/collection-config';
 import { publicPageHref } from '../kernel/public-page-link';
 
-type Kind = 'goal' | 'mission' | 'value';
-const KINDS: Kind[] = ['goal', 'mission', 'value'];
+// 'vision' (API 022): the /about/vision page — the first row is its headline statement, the rest its pillars.
+type Kind = 'vision' | 'goal' | 'mission' | 'value';
+const KINDS: Kind[] = ['vision', 'goal', 'mission', 'value'];
 
 /** `about-items?kind=` (screen -> endpoint map): one kernel collection,
  * three kind-filtered panels — `mission`/`value` unsortable-by-drag in
@@ -25,7 +26,7 @@ const KINDS: Kind[] = ['goal', 'mission', 'value'];
   template: `
     <div class="adm-h">
       <div>
-        <span class="where">{{ dict().admin.sectionOf }} · #about</span>
+        <span class="where">{{ dict().admin.pageOf }} · /about/</span>
         <h1>{{ dict().admin.menu.about }}</h1>
       </div>
       <a class="btn btn-ghost sm" [href]="publicHref()" target="_blank" rel="noopener">{{ dict().admin.open }} →</a>
@@ -49,9 +50,9 @@ export class AdminAboutComponent {
   private readonly destroyRef = inject(DestroyRef);
 
   readonly dict = this.localeSvc.dict;
-  readonly publicHref = computed(() => publicPageHref(this.localeSvc.locale(), '#about'));
+  readonly publicHref = computed(() => publicPageHref(this.localeSvc.locale(), 'about'));
   readonly kinds = KINDS;
-  readonly rows = signal<Record<Kind, AdminAboutItem[]>>({ goal: [], mission: [], value: [] });
+  readonly rows = signal<Record<Kind, AdminAboutItem[]>>({ vision: [], goal: [], mission: [], value: [] });
   readonly totals = signal<Partial<Record<Kind, number>>>({});
   readonly editing = signal<Record<string, unknown> | null>(null);
   readonly isNew = signal(false);

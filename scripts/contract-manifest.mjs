@@ -136,15 +136,18 @@ export const KERNEL_WRITE_FIELDS = {
   'org-positions': ['nameAr', 'nameEn', 'parentId', 'tone', 'showHolders', 'isPublished'],
   news: ['titleAr', 'titleEn', 'publishedOn', 'coverAssetId', 'excerptAr', 'excerptEn', 'bodyAr', 'bodyEn', 'isPublished'],
   partners: ['nameAr', 'nameEn', 'slug', 'logoAssetId', 'url', 'briefAr', 'briefEn', 'bodyAr', 'bodyEn', 'isPublished', 'showOnHome', 'showOnPage'],
-  products: ['titleAr', 'titleEn', 'priceSar', 'imageAssetId', 'summaryAr', 'summaryEn', 'isPublished'],
+  // API 020: «مجالات عملنا» — the price is no longer edited, the card's link is.
+  products: ['titleAr', 'titleEn', 'linkUrl', 'imageAssetId', 'summaryAr', 'summaryEn', 'isPublished'],
+  // API 021: the library's books and files (admin/library-documents).
+  'library-documents': ['type', 'titleAr', 'titleEn', 'authorAr', 'authorEn', 'languageCode', 'coverAssetId', 'fileAssetId', 'externalUrl', 'descriptionAr', 'descriptionEn', 'isPublished'],
   stats: ['value', 'labelAr', 'labelEn', 'subAr', 'subEn', 'isPublished'],
 };
 /** Fields only an edit sends (the form shows them for an existing row only). */
 const UPDATE_ONLY = { partners: ['slug'], beneficiaries: ['slug'] };
 /** Collections the screens create rows in (bodies are edit-only). */
 const CREATABLE = Object.keys(KERNEL_WRITE_FIELDS).filter((c) => c !== 'bodies');
-const PUBLISHABLE = ['about-items', 'beneficiaries', 'channels', 'documents', 'languages', 'library', 'licences', 'meetings', 'members', 'news', 'org-positions', 'partners', 'products', 'stats'];
-const SORTABLE = ['about-items', 'channels', 'documents', 'languages', 'library', 'licences', 'members', 'org-positions', 'partners', 'products', 'stats'];
+const PUBLISHABLE = ['about-items', 'beneficiaries', 'channels', 'documents', 'languages', 'library', 'library-documents', 'licences', 'meetings', 'members', 'news', 'org-positions', 'partners', 'products', 'stats'];
+const SORTABLE = ['about-items', 'channels', 'documents', 'languages', 'library', 'library-documents', 'licences', 'members', 'org-positions', 'partners', 'products', 'stats'];
 const DELETABLE = PUBLISHABLE;
 
 const kernel = [];
@@ -160,6 +163,7 @@ export const ROUTES = [
   { method: 'GET', path: '/home', response: HOME_PAYLOAD_KEYS },
   { method: 'GET', path: '/languages' },
   { method: 'GET', path: '/library/{type}' },
+  { method: 'GET', path: '/library-documents/{type}' },
   { method: 'GET', path: '/news' },
   { method: 'GET', path: '/news/{slug}', response: NEWS_DETAIL_KEYS },
   { method: 'GET', path: '/beneficiaries' },
@@ -175,7 +179,6 @@ export const ROUTES = [
   { method: 'GET', path: '/licences' },
   { method: 'GET', path: '/org-chart' },
   { method: 'POST', path: '/contact', body: ['fullName', 'email', 'phone', 'messageType', 'message', 'website', 'formRenderedAt'] },
-  { method: 'POST', path: '/donations/intent', body: ['productId'] },
   // src/server.ts (SSR)
   { method: 'GET', path: '/redirects/resolve' },
   { method: 'GET', path: '/beneficiaries/slugs' },

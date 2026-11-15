@@ -70,9 +70,11 @@ import type { HomePayload } from '../../core/api-types.public';
           <div class="defer-ph defer-ph--beneficiaries"></div>
         }
       </div>
+      <!-- «مجالات عملنا»: #products is kept for old links, #work-fields is the new name. -->
       <div class="defer-anchor" id="products">
+        <span id="work-fields" class="anchor-alias"></span>
         @defer (on viewport; on idle; hydrate on idle) {
-          <app-home-products [products]="p.products" [donationsEnabled]="p.features.donations" />
+          <app-home-products [products]="p.products" />
         } @placeholder {
           <div class="defer-ph defer-ph--products"></div>
         }

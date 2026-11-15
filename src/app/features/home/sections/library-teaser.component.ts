@@ -4,13 +4,16 @@ import { LocaleService } from '../../../core/locale.service';
 import { RevealOnScrollDirective } from '../../../shared/directives/reveal-on-scroll.directive';
 import { MediaCardComponent } from '../../../shared/ui/media-card/media-card.component';
 import { LIBRARY_TYPES } from '../../../core/nav-data';
-import type { LibraryItem, LibraryItemType } from '../../../core/api-types.public';
+import type { LibraryDocumentType, LibraryItem, LibraryItemType } from '../../../core/api-types.public';
 
-const TYPE_MAP: Record<(typeof LIBRARY_TYPES)[number], LibraryItemType> = {
+type CountKey = LibraryItemType | LibraryDocumentType;
+const TYPE_MAP: Record<(typeof LIBRARY_TYPES)[number], CountKey> = {
   audios: 'audio',
   videos: 'video',
   podcasts: 'podcast',
   images: 'image',
+  books: 'book',
+  files: 'file',
 };
 const SLUG_MAP: Record<LibraryItemType, (typeof LIBRARY_TYPES)[number]> = {
   audio: 'audios',
@@ -62,7 +65,8 @@ export class LibraryTeaserComponent {
   private readonly localeSvc = inject(LocaleService);
   private readonly router = inject(Router);
 
-  readonly counts = input.required<Record<LibraryItemType, number>>();
+  /** Book/file counts (API 021) are absent from an older API — read as 0. */
+  readonly counts = input.required<Partial<Record<CountKey, number>>>();
   readonly latest = input.required<LibraryItem[]>();
 
   readonly locale = this.localeSvc.locale;
@@ -74,9 +78,9 @@ export class LibraryTeaserComponent {
   // types that actually have items, and one short line when every type is
   // still empty, matches library-teaser's own zero state to the hero
   // facts' (hero.component.ts).
-  readonly visibleSlugs = computed(() => this.librarySlugs.filter((slug) => this.counts()[TYPE_MAP[slug]] > 0));
+  readonly visibleSlugs = computed(() => this.librarySlugs.filter((slug) => (this.counts()[TYPE_MAP[slug]] ?? 0) > 0));
 
-  typeFor(slug: (typeof LIBRARY_TYPES)[number]): LibraryItemType {
+  typeFor(slug: (typeof LIBRARY_TYPES)[number]): CountKey {
     return TYPE_MAP[slug];
   }
 

@@ -1,19 +1,30 @@
 import type { Language } from './api-types.public';
 
-// Fixed route shapes — not fetched from the API. Four library types and the
-// governance pages (GOVERNANCE_NAV below).
-export const LIBRARY_TYPES = ['audios', 'videos', 'podcasts', 'images'] as const;
+// Fixed route shapes — not fetched from the API. Six library types and the
+// governance pages (GOVERNANCE_NAV below). The first four are the media
+// catalogue (GET /library/:type); books and files (API 021) are documents
+// (GET /library-documents/:type) — see LIBRARY_DOCUMENT_SLUGS.
+export const LIBRARY_TYPES = ['audios', 'videos', 'podcasts', 'images', 'books', 'files'] as const;
 export type LibrarySlug = (typeof LIBRARY_TYPES)[number];
+
+/** The library pages backed by GET /library-documents/:type rather than GET /library/:type. */
+export const LIBRARY_DOCUMENT_SLUGS: ReadonlySet<LibrarySlug> = new Set<LibrarySlug>(['books', 'files']);
+export type LibraryDocumentSlug = 'books' | 'files';
+export function isLibraryDocumentSlug(slug: LibrarySlug): slug is LibraryDocumentSlug {
+  return LIBRARY_DOCUMENT_SLUGS.has(slug);
+}
 
 // The public list route takes this plural slug (`/library/audios`), but
 // HomePayload.library.counts (plan L5) is keyed by the DB's singular enum
 // (LibraryItemType, api-types.public.ts) — a genuine naming mismatch
 // between the two layers, not a typo either side can just drop.
-export const LIBRARY_TYPE_BY_SLUG: Record<LibrarySlug, 'audio' | 'video' | 'podcast' | 'image'> = {
+export const LIBRARY_TYPE_BY_SLUG: Record<LibrarySlug, 'audio' | 'video' | 'podcast' | 'image' | 'book' | 'file'> = {
   audios: 'audio',
   videos: 'video',
   podcasts: 'podcast',
   images: 'image',
+  books: 'book',
+  files: 'file',
 };
 
 /**
@@ -135,7 +146,9 @@ export const BODY_HUB_SLUGS: Record<string, 'assembly' | 'board'> = { 'general-a
 export function targetFor(lang: Pick<Language, 'libraryCounts'>): LibrarySlug | null {
   const counts = lang.libraryCounts;
   if (!counts) return null;
-  return LIBRARY_TYPES.find((slug) => (counts[LIBRARY_TYPE_BY_SLUG[slug]] ?? 0) > 0) ?? null;
+  // Per-language counts cover the four media types only (GET /languages); books and files are never a chip's target.
+  const byType = counts as Partial<Record<string, number>>;
+  return LIBRARY_TYPES.find((slug) => !isLibraryDocumentSlug(slug) && (byType[LIBRARY_TYPE_BY_SLUG[slug]] ?? 0) > 0) ?? null;
 }
 
 /**
@@ -161,7 +174,7 @@ export type MainNavEntry =
 
 export const MAIN_NAV: readonly MainNavEntry[] = [
   { key: 'home', kind: 'link', path: [], active: 'exact' },
-  // 018: «من نحن» is a dropdown — the home page's about section and the org structure page.
+  // 018: «من نحن» is a dropdown — the about page, the vision, the org structure and the licences.
   { key: 'about', kind: 'dropdown' },
   { key: 'library', kind: 'dropdown' },
   { key: 'governance', kind: 'dropdown' },
@@ -175,13 +188,15 @@ export const MAIN_NAV: readonly MainNavEntry[] = [
 ];
 
 /**
- * 018: the «من نحن» menu (header dropdown, phone panel). The about entry is
- * the home page's #about section; the org structure has its own page. As
- * on ta3lom, the licences page is listed here too (same URL as under
- * «الحوكمة», where it stays).
+ * 018: the «من نحن» menu (header dropdown, phone panel). «عن الجمعية» is the
+ * /about page (it used to be the home page's #about section) and «الرؤية»
+ * its /about/vision page; the org structure has its own page. As on ta3lom,
+ * the licences page is listed here too (same URL as under «الحوكمة», where
+ * it stays).
  */
-export const ABOUT_NAV: readonly { key: 'about' | 'org' | 'licences'; path: readonly string[]; fragment?: string }[] = [
-  { key: 'about', path: [], fragment: 'about' },
+export const ABOUT_NAV: readonly { key: 'about' | 'vision' | 'org' | 'licences'; path: readonly string[]; fragment?: string }[] = [
+  { key: 'about', path: ['about'] },
+  { key: 'vision', path: ['about', 'vision'] },
   { key: 'org', path: ['about', 'org-structure'] },
   { key: 'licences', path: ['governance', 'licensing'] },
 ];

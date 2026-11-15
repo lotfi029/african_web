@@ -94,7 +94,7 @@ export interface SessionSummary {
 
 export interface AdminAboutItem {
   id: string;
-  kind: 'goal' | 'mission' | 'value' | 'feature';
+  kind: 'goal' | 'mission' | 'value' | 'feature' | 'vision';
   icon: string | null;
   titleAr: string;
   titleEn: string | null;
@@ -334,7 +334,28 @@ export interface AdminProduct {
   summaryAr: string | null;
   summaryEn: string | null;
   priceSar: string | null;
+  linkUrl: string | null;
   imageAssetId: string | null;
+  isPublished: boolean;
+  sortOrder: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AdminLibraryDocument {
+  id: string;
+  type: 'book' | 'file';
+  slug: string;
+  titleAr: string;
+  titleEn: string | null;
+  descriptionAr: string | null;
+  descriptionEn: string | null;
+  authorAr: string | null;
+  authorEn: string | null;
+  languageCode: string | null;
+  coverAssetId: string | null;
+  fileAssetId: string | null;
+  externalUrl: string | null;
   isPublished: boolean;
   sortOrder: number;
   createdAt: string;

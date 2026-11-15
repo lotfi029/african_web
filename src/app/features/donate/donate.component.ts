@@ -5,18 +5,17 @@ import { map } from 'rxjs';
 import { LocaleService } from '../../core/locale.service';
 import { SeoService } from '../../core/seo.service';
 import type { HomePayload } from '../../core/api-types.public';
-import { ProductGridComponent } from '../../shared/ui/product-grid/product-grid.component';
 
 /**
- * Doc 46 F3: `/:lang/donate` — ta3lom.sa's page head, then darafrica's
- * donation products (no donate button while `features.donations` is off),
- * the admin-written "how to donate" note (sanitised HTML from the API) and a
- * contact line. With nothing to show it is the page head only, as on
- * ta3lom.sa.
+ * Doc 46 F3: `/:lang/donate` — ta3lom.sa's page head, the admin-written
+ * "how to donate" note (sanitised HTML from the API) and a contact line.
+ * The donation products grid is gone: the home section it shared became
+ * «مجالات عملنا» (work fields), which carry links, not amounts. With no
+ * note it is the page head only, as on ta3lom.sa.
  */
 @Component({
   selector: 'app-donate',
-  imports: [RouterLink, ProductGridComponent],
+  imports: [RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="ph">
@@ -28,14 +27,8 @@ import { ProductGridComponent } from '../../shared/ui/product-grid/product-grid.
         <p>{{ d().lede }}</p>
       </div>
     </div>
-    @if (products().length || note()) {
+    @if (note()) {
       <div class="wrap wrap-pad donate-body">
-        @if (products().length) {
-          <section aria-labelledby="dn-prod-t">
-            <h2 id="dn-prod-t" class="h2 h2-compact">{{ d().productsT }}</h2>
-            <app-product-grid [products]="products()" [donationsEnabled]="donationsEnabled()" />
-          </section>
-        }
         @if (note(); as html) {
           <section class="donate-how" aria-labelledby="dn-how-t">
             <h2 id="dn-how-t" class="h2 h2-compact">{{ d().howT }}</h2>
@@ -80,8 +73,6 @@ export class DonateComponent {
   readonly d = computed(() => this.dict().donatePage);
 
   private readonly home = toSignal(this.route.data.pipe(map((d) => d['home'] as HomePayload | null)));
-  readonly products = computed(() => this.home()?.products ?? []);
-  readonly donationsEnabled = computed(() => this.home()?.features.donations === true);
   /** Already sanitised HTML from the API (rendered from the admin's Markdown). */
   readonly note = computed(() => this.home()?.settings.donateNote?.trim() || null);
 
