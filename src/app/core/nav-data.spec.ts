@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ABOUT_NAV, DOCUMENT_CATEGORY_SLUGS, GOVERNANCE_NAV, MAIN_NAV, governanceItems, hubOf, targetFor } from './nav-data';
+import { ABOUT_NAV, DOCUMENT_CATEGORY_SLUGS, GOVERNANCE_NAV, LIBRARY_TYPES, LIBRARY_TYPE_BY_SLUG, MAIN_NAV, governanceItems, hubOf, isLibraryDocumentSlug, targetFor } from './nav-data';
 import type { Language } from './api-types.public';
 
 // docs/42 §5: a language chip opens that language's library, on the first
@@ -42,13 +42,30 @@ describe('MAIN_NAV (doc 50 §7.1)', () => {
 });
 
 // Doc 52 §1.1: the governance menu tree — one source for header, panel, footer and side nav.
-// 018: «من نحن» is a dropdown — the about section on home, then the org structure page.
+// 018: «من نحن» is a dropdown — the about page, the vision, the org structure and the licences.
 describe('ABOUT_NAV', () => {
-  it('lists the about section, the org structure and the licences (as on ta3lom)', () => {
+  it('lists the about page, the vision, the org structure and the licences (as on ta3lom)', () => {
     expect(MAIN_NAV.find((e) => e.key === 'about')?.kind).toBe('dropdown');
-    expect(ABOUT_NAV.map((e) => e.key)).toEqual(['about', 'org', 'licences']);
-    expect(ABOUT_NAV[1].path).toEqual(['about', 'org-structure']);
-    expect(ABOUT_NAV[2].path).toEqual(['governance', 'licensing']);
+    expect(ABOUT_NAV.map((e) => e.key)).toEqual(['about', 'vision', 'org', 'licences']);
+    expect(ABOUT_NAV[0].path).toEqual(['about']);
+    expect(ABOUT_NAV[0].fragment).toBeUndefined();
+    expect(ABOUT_NAV[1].path).toEqual(['about', 'vision']);
+    expect(ABOUT_NAV[2].path).toEqual(['about', 'org-structure']);
+    expect(ABOUT_NAV[3].path).toEqual(['governance', 'licensing']);
+  });
+});
+
+describe('library documents', () => {
+  it('adds books and files after the four media types', () => {
+    expect(LIBRARY_TYPES).toEqual(['audios', 'videos', 'podcasts', 'images', 'books', 'files']);
+    expect(LIBRARY_TYPE_BY_SLUG.books).toBe('book');
+    expect(isLibraryDocumentSlug('files')).toBe(true);
+    expect(isLibraryDocumentSlug('videos')).toBe(false);
+  });
+
+  it('never sends a language chip to books or files', () => {
+    expect(targetFor({ libraryCounts: { audio: 0, video: 0, podcast: 0, image: 0 } })).toBeNull();
+    expect(targetFor({ libraryCounts: { audio: 0, video: 2, podcast: 0, image: 0 } })).toBe('videos');
   });
 });
 

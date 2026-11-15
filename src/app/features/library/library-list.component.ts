@@ -6,7 +6,7 @@ import { DomSanitizer } from '@angular/platform-browser';
 import { LocaleService } from '../../core/locale.service';
 import { ApiService } from '../../core/api.service';
 import { SeoService } from '../../core/seo.service';
-import { LIBRARY_TYPES, LIBRARY_TYPE_BY_SLUG } from '../../core/nav-data';
+import { LIBRARY_TYPES, LIBRARY_TYPE_BY_SLUG, isLibraryDocumentSlug } from '../../core/nav-data';
 import type { ApiError } from '../../core/interceptors/error.interceptor';
 import { EmptyStateComponent } from '../../shared/ui/empty-state/empty-state.component';
 import { SideNavComponent, type SideNavEntry } from '../../shared/ui/side-nav/side-nav.component';
@@ -15,7 +15,8 @@ import { MediaCardComponent } from '../../shared/ui/media-card/media-card.compon
 import { AudioRowComponent } from '../../shared/ui/audio-row/audio-row.component';
 import { ImgComponent } from '../../shared/ui/img/img.component';
 import { DialogComponent } from '../../shared/ui/dialog/dialog.component';
-import type { HomePayload, Language, LibraryItem, Paginated } from '../../core/api-types.public';
+import { LibraryDocComponent } from '../../shared/ui/library-doc/library-doc.component';
+import type { HomePayload, Language, LibraryDocument, LibraryItem, Paginated } from '../../core/api-types.public';
 import { safeEmbedUrl } from '../../core/embed-url';
 import type { LibrarySlug } from '../../core/nav-data';
 
@@ -23,7 +24,7 @@ const LIMIT = 24;
 
 @Component({
   selector: 'app-library-list',
-  imports: [EmptyStateComponent, SideNavComponent, FilterPillsComponent, MediaCardComponent, AudioRowComponent, ImgComponent, DialogComponent, RouterLink],
+  imports: [EmptyStateComponent, SideNavComponent, FilterPillsComponent, MediaCardComponent, AudioRowComponent, ImgComponent, DialogComponent, LibraryDocComponent, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="ph">
@@ -59,10 +60,24 @@ const LIMIT = 24;
 
           @if (loadError(); as message) {
             <app-empty-state [title]="message" />
-          } @else if (loading() && !items().length) {
+          } @else if (loading() && !shownCount()) {
             <p>…</p>
-          } @else if (!items().length) {
+          } @else if (!shownCount()) {
             <app-empty-state [title]="dict().libPage[type()].empty" />
+          } @else if (type() === 'books') {
+            <!-- API 021: «الكتب» — cover-led cards. -->
+            <ul class="ldoc-books" role="list">
+              @for (doc of docs(); track doc.id) {
+                <li><app-library-doc [doc]="doc" layout="book" /></li>
+              }
+            </ul>
+          } @else if (type() === 'files') {
+            <!-- API 021: «الملفات» — a PDF to read/download, or a link to anywhere. -->
+            <ul class="ldoc-files" role="list">
+              @for (doc of docs(); track doc.id) {
+                <li><app-library-doc [doc]="doc" layout="file" /></li>
+              }
+            </ul>
           } @else if (type() === 'audios' || type() === 'podcasts') {
             <div class="audio-list">
               @for (item of items(); track item.id) {
@@ -92,7 +107,7 @@ const LIMIT = 24;
             </div>
           }
 
-          @if (!loadError() && total() > items().length) {
+          @if (!loadError() && total() > shownCount()) {
             <div class="load-more-wrap">
               <button class="btn btn-ghost" type="button" [disabled]="loading()" (click)="loadMore()">{{ dict().viewAll }}</button>
             </div>
@@ -156,6 +171,25 @@ const LIMIT = 24;
       }
     </app-dialog>
   `,
+  styles: `
+    .ldoc-books,
+    .ldoc-files {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: grid;
+      gap: 18px;
+    }
+    .ldoc-books { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    @media (min-width: 760px) {
+      .ldoc-books { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+    @media (min-width: 1280px) {
+      .ldoc-books { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    }
+    .ldoc-books > li { display: grid; }
+    .ldoc-files { gap: 14px; }
+  `,
 })
 export class LibraryListComponent {
   private readonly route = inject(ActivatedRoute);
@@ -189,6 +223,9 @@ export class LibraryListComponent {
   readonly loading = signal(true);
   readonly loadError = signal<string | null>(null);
   readonly items = signal<LibraryItem[]>([]);
+  /** «الكتب» / «الملفات» (API 021) — a different endpoint and shape from the media items. */
+  readonly docs = signal<LibraryDocument[]>([]);
+  readonly shownCount = computed(() => (isLibraryDocumentSlug(this.type()) ? this.docs().length : this.items().length));
   readonly total = signal(0);
   private page = 1;
 
@@ -236,6 +273,10 @@ export class LibraryListComponent {
   }
 
   private fetchPage(type: LibrarySlug, lang: string, page: number, append: boolean): void {
+    if (isLibraryDocumentSlug(type)) {
+      this.fetchDocs(type, lang, page, append);
+      return;
+    }
     this.loading.set(true);
     if (!append) this.loadError.set(null);
     this.api
@@ -271,6 +312,41 @@ export class LibraryListComponent {
           this.loading.set(false);
           if (!append) {
             this.items.set([]);
+            this.total.set(0);
+          }
+          this.loadError.set(err.uiMessage ?? this.dict().libPage[type].empty);
+        },
+      });
+  }
+
+  /** Same flow as fetchPage (superseded-response guard, facet union), against GET /library-documents/:type. */
+  private fetchDocs(type: LibrarySlug, lang: string, page: number, append: boolean): void {
+    this.loading.set(true);
+    if (!append) this.loadError.set(null);
+    this.api
+      .get<Paginated<LibraryDocument>>(`/library-documents/${type}`, { limit: LIMIT, page, itemLang: lang === 'all' ? undefined : lang })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (res) => {
+          if (type !== this.type() || lang !== this.activeLang()) return;
+          this.docs.update((current) => (append ? [...current, ...res.data] : res.data));
+          this.total.set(res.total);
+          this.page = page;
+          this.loading.set(false);
+          this.loadError.set(null);
+          this.facetCodesByType.update((byType) => {
+            const next = new Map(byType);
+            const updated = new Set(next.get(type) ?? LibraryListComponent.EMPTY_CODES);
+            for (const doc of res.data) if (doc.languageCode) updated.add(doc.languageCode);
+            next.set(type, updated);
+            return next;
+          });
+        },
+        error: (err: ApiError) => {
+          if (type !== this.type() || lang !== this.activeLang()) return;
+          this.loading.set(false);
+          if (!append) {
+            this.docs.set([]);
             this.total.set(0);
           }
           this.loadError.set(err.uiMessage ?? this.dict().libPage[type].empty);

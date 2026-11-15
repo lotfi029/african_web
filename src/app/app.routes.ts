@@ -99,6 +99,17 @@ export const routes: Routes = [
         resolve: { result: beneficiaryPostResolver },
         loadComponent: () => import('./features/beneficiaries/beneficiary-post.component').then((m) => m.BeneficiaryPostComponent),
       },
+      // «من نحن»: the about page (it used to be only the home #about
+      // section) and the vision (API 022's `vision` about items). Both read
+      // the /home payload resolved on the parent route.
+      {
+        path: 'about',
+        loadComponent: () => import('./features/about/about.component').then((m) => m.AboutPageComponent),
+      },
+      {
+        path: 'about/vision',
+        loadComponent: () => import('./features/about/vision.component').then((m) => m.VisionComponent),
+      },
       // 018: the organisational structure, under «من نحن».
       {
         path: 'about/org-structure',

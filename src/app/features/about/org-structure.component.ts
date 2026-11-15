@@ -22,7 +22,7 @@ import type { OrgStructureResult } from './org-structure.resolver';
       <div class="wrap">
         <nav class="crumbs">
           <a [routerLink]="['/', locale()]">{{ dict().nav.home }}</a><span>/</span>
-          <a [routerLink]="['/', locale()]" fragment="about">{{ dict().nav.about }}</a><span>/</span>
+          <a [routerLink]="['/', locale(), 'about']">{{ dict().nav.about }}</a><span>/</span>
           <span>{{ dict().orgPage.title }}</span>
         </nav>
         <h1>{{ dict().orgPage.title }}</h1>

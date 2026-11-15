@@ -516,6 +516,8 @@ const STATIC_ROUTES = [
   'library/videos',
   'library/podcasts',
   'library/images',
+  'library/books',
+  'library/files',
   // Doc 52 §1.4: the assembly hub; §1.5: the eight document pages.
   'governance/general-assembly',
   'governance/assembly-members',
@@ -536,6 +538,8 @@ const STATIC_ROUTES = [
   // Doc 46 F1–F3.
   'governance/licensing',
   // 018.
+  'about',
+  'about/vision',
   'about/org-structure',
   'contact',
   'donate',

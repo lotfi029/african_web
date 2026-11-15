@@ -8,7 +8,10 @@ import { InlineEditorComponent } from '../kernel/inline-editor.component';
 import type { ColumnDef, FieldDef } from '../kernel/collection-config';
 import { publicPageHref } from '../kernel/public-page-link';
 
-const EMPTY: Partial<AdminProduct> = { titleAr: '', titleEn: '', summaryAr: '', summaryEn: '', priceSar: '', imageAssetId: null, isPublished: false };
+const EMPTY: Partial<AdminProduct> = { titleAr: '', titleEn: '', summaryAr: '', summaryEn: '', linkUrl: '', imageAssetId: null, isPublished: false };
+
+/** Mirrors the API's linkUrl rule (products DTO): an http(s) URL or a site path with a single leading "/". */
+const LINK_RE = /^(https?:\/\/\S+|\/(?!\/)\S*)$/i;
 
 @Component({
   selector: 'app-admin-products',
@@ -25,7 +28,7 @@ const EMPTY: Partial<AdminProduct> = { titleAr: '', titleEn: '', summaryAr: '', 
         <a class="btn btn-ghost sm" [href]="publicHref()" target="_blank" rel="noopener">{{ dict().admin.open }} →</a>
       </div>
     </div>
-    <app-inline-editor collection="products" [fields]="fields()" [draftInput]="editing()" [isNew]="isNew()" (saved)="onSaved()" (cancelled)="editing.set(null)" />
+    <app-inline-editor collection="products" [fields]="fields()" [draftInput]="editing()" [isNew]="isNew()" [validate]="validate" (saved)="onSaved()" (cancelled)="editing.set(null)" />
     <div class="panel">
       <app-collection-table collection="products" [rows]="rows()" [total]="total()" [columns]="columns()" [publishable]="true" [sortable]="true" (edit)="onEdit($event)" (changed)="load()" />
     </div>
@@ -47,7 +50,7 @@ export class AdminProductsComponent {
     const a = this.dict().admin;
     return [
       { label: a.fTitleAr, value: (r) => r.titleAr, isPrimary: true },
-      { label: a.fPrice, value: (r) => r.priceSar ?? '—', mono: true },
+      { label: a.wf.fLink, value: (r) => r.linkUrl || '—', mono: true },
     ];
   });
 
@@ -56,13 +59,18 @@ export class AdminProductsComponent {
     return [
       { name: 'titleAr', label: a.fTitleAr, kind: 'text', required: true, maxLength: 191 },
       { name: 'titleEn', label: a.fTitleEn, kind: 'text', dir: 'ltr', maxLength: 191 },
-      { name: 'priceSar', label: a.fPrice, kind: 'text', dir: 'ltr', hint: a.fPrice },
+      { name: 'linkUrl', label: a.wf.fLink, kind: 'text', dir: 'ltr', hint: a.wf.fLinkHint, full: true, maxLength: 2048 },
       { name: 'imageAssetId', label: a.fThumb, kind: 'asset', assetKind: 'image' },
       { name: 'summaryAr', label: a.fSumAr, kind: 'textarea' },
       { name: 'summaryEn', label: a.fSumEn, kind: 'textarea', dir: 'ltr' },
       { name: 'isPublished', label: a.pub, kind: 'checkbox' },
     ];
   });
+
+  readonly validate = (d: Record<string, unknown>) => {
+    const link = String(d['linkUrl'] ?? '').trim();
+    return link && !LINK_RE.test(link) ? { field: 'linkUrl', message: this.dict().admin.wf.badLink } : null;
+  };
 
   constructor() {
     this.load();
