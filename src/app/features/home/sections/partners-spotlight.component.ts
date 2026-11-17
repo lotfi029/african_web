@@ -11,7 +11,9 @@ export const SPOTLIGHT_PICKER_MAX = 9;
 
 /**
  * W7 — the home partners section's third style, design C ("featured
- * partner", docs/darafrica-design-implementation-plan.md §6). One large
+ * partner"); restyled in the library & partners redesign (landing option C:
+ * a light card, a larger logo plate and a website button) — see
+ * docs/darafrica-design-implementation-plan.md §6 for the original. One large
  * card shows a partner — logo on a light plate, «شريك i من n», the name,
  * the brief and a link to the partner's page — and changes every 5 s, with
  * a progress bar and a grid of logos to pick from. Ported from the
@@ -32,36 +34,38 @@ export const SPOTLIGHT_PICKER_MAX = 9;
   // Unscoped, like the belt's: the rules reach the <img> inside app-img.
   encapsulation: ViewEncapsulation.None,
   styles: `
-.pspot{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:28px;align-items:stretch}
-@media(max-width:859.98px){.pspot{grid-template-columns:minmax(0,1fr)}}
-.pspot.solo{grid-template-columns:minmax(0,1fr)}
-/* The featured card: dark teal in both themes, like the footer. */
-.pspot-feat{position:relative;border-radius:22px;background:var(--teal-900);color:#E3EAE8;padding:28px 28px 40px;display:grid;grid-template-columns:150px minmax(0,1fr);gap:24px;align-items:center;overflow:hidden;min-height:250px}
-@media(max-width:599.98px){.pspot-feat{grid-template-columns:minmax(0,1fr);padding:22px 20px 36px}}
-.pspot-feat::after{content:"";position:absolute;inset:auto -60px -80px auto;width:240px;height:240px;border-radius:30px;border:28px solid rgba(186,168,126,.12);transform:rotate(18deg);pointer-events:none}
-.pspot-plate{height:150px;width:150px;border-radius:18px;background:var(--logo-plate);display:grid;place-items:center;overflow:hidden;padding:16px}
-.pspot-plate app-img,.pspot-plate img,.pspot-mini .pspot-plate app-img,.pspot-mini .pspot-plate img{width:100%;height:100%;object-fit:contain}
-.pspot-swap{position:relative;z-index:1;min-width:0;animation:pspot-in .5s var(--ease)}
-.pspot-k{font-size:.76rem;color:var(--sand)}
-.pspot-feat h3{color:#fff;font-size:1.35rem;margin:4px 0 0}
-.pspot-feat p{margin:8px 0 14px;color:#BCC8C5;font-size:.92rem;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
-.pspot-go{display:inline-flex;gap:8px;color:#fff;text-decoration:none;font-weight:600;border-bottom:1px solid var(--sand);padding-bottom:2px}
-.pspot-go:hover{color:var(--sand)}
-.pspot-prog{position:absolute;inset-inline:28px;bottom:16px;display:flex;gap:6px;z-index:1}
-.pspot-prog button{flex:1;height:4px;border:0;border-radius:4px;background:rgba(255,255,255,.18);cursor:pointer;padding:0;position:relative;overflow:hidden}
+/* Library & partners redesign — landing option C: a light featured card
+   (logo plate, «شريك i من n», name, brief, partner page + website), a
+   progress bar, and one row of logo tiles to pick from. */
+.pspot{display:flex;flex-direction:column;gap:16px}
+.pspot-feat{position:relative;display:flex;gap:32px;align-items:center;flex-wrap:wrap;background:var(--surface);border:1px solid var(--line);border-radius:24px;padding:28px 28px 36px;overflow:hidden;box-shadow:var(--sh-1)}
+.pspot-plate{flex:0 0 260px;height:180px;border-radius:18px;background:var(--logo-plate);border:1px solid var(--line-2);display:grid;place-items:center;overflow:hidden;padding:22px 26px}
+.pspot-plate app-img,.pspot-plate img{display:block;width:100%;height:100%;object-fit:contain}
+.pspot-swap{flex:1 1 320px;min-width:0;display:flex;flex-direction:column;gap:8px;animation:pspot-in .5s var(--ease)}
+.pspot-k{font-size:.8rem;font-weight:600;color:var(--sand-text)}
+.pspot-feat h3{margin:0;font-size:1.5rem;color:var(--heading)}
+.pspot-feat p{margin:0;color:var(--text-2);line-height:1.85;max-width:60ch;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.pspot-acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px}
+.pspot-prog{position:absolute;inset-inline:28px;bottom:14px;display:flex;gap:6px}
+.pspot-prog button{flex:1;height:4px;border:0;border-radius:4px;background:var(--line);cursor:pointer;padding:0;position:relative;overflow:hidden}
 /* A taller hit area than the 4px bar shows. */
 .pspot-prog button::before{content:"";position:absolute;inset:-10px 0}
 .pspot-prog button.cur::after{content:"";position:absolute;inset:0;background:var(--sand);transform-origin:var(--pspot-origin,right);animation:pspot-fill 5s linear forwards}
 html[dir=ltr] .pspot-prog{--pspot-origin:left}
 .pspot.is-paused .pspot-prog button.cur::after{animation-play-state:paused}
-.pspot.is-still .pspot-prog button.cur::after{animation:none}
-.pspot-mini{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;align-content:start;margin:0;padding:0;list-style:none}
-.pspot-mini button{width:100%;border:1px solid var(--line);background:var(--surface);border-radius:14px;padding:10px;cursor:pointer;display:flex;flex-direction:column;gap:6px;align-items:center;font:inherit;transition:border-color .25s,transform .25s var(--ease)}
-.pspot-mini button:hover{transform:translateY(-3px)}
-.pspot-mini button[aria-current="true"]{border-color:var(--accent);background:var(--accent-bg)}
-.pspot-mini .pspot-plate{height:64px;width:100%;border-radius:var(--r);padding:8px}
+.pspot.is-still .pspot-prog button.cur::after{animation:none;transform:none}
+.pspot-mini{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px;margin:0;padding:0;list-style:none}
+.pspot-mini button{width:100%;min-height:84px;border:1px solid var(--line);background:var(--surface);border-radius:14px;padding:10px 8px 8px;cursor:pointer;display:flex;flex-direction:column;gap:6px;align-items:center;font:inherit;transition:border-color .25s,transform .25s var(--ease)}
+.pspot-mini button:hover{transform:translateY(-2px);border-color:var(--accent-line)}
+.pspot-mini button[aria-current="true"]{border:2px solid var(--accent);padding:9px 7px 7px}
+.pspot-mini .pspot-plate{flex:none;width:100%;height:44px;border:0;border-radius:8px;padding:4px 8px}
 .pspot-mini span.pspot-nm{font-size:.76rem;color:var(--text-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
-@media(max-width:599.98px){.pspot-mini{display:flex;overflow-x:auto;scroll-snap-type:x proximity;padding-bottom:4px}.pspot-mini li{flex:0 0 120px;scroll-snap-align:start}}
+@media(max-width:599.98px){
+  .pspot-feat{padding:20px 18px 32px;gap:18px}
+  .pspot-feat > .pspot-plate{flex-basis:100%;height:150px}
+  .pspot-mini{display:flex;overflow-x:auto;scroll-snap-type:x proximity;padding-bottom:4px}
+  .pspot-mini li{flex:0 0 112px;scroll-snap-align:start}
+}
 @keyframes pspot-fill{from{transform:scaleX(0)}to{transform:scaleX(1)}}
 @keyframes pspot-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){.pspot-swap{animation:none}.pspot-mini button,.pspot-mini button:hover{transition:none;transform:none}}
@@ -80,7 +84,7 @@ html[dir=ltr] .pspot-prog{--pspot-origin:left}
       >
         <div class="pspot-feat" role="region" aria-roledescription="carousel" [attr.aria-label]="dict().home.partT" [attr.aria-live]="userPicked() ? 'polite' : 'off'">
           <span class="pspot-plate">
-            <app-img [publicId]="p.logoAsset?.publicId" [alt]="p.name" [width]="p.logoAsset?.widthPx ?? null" [height]="p.logoAsset?.heightPx ?? null" sizes="150px" kind="logo" />
+            <app-img [publicId]="p.logoAsset?.publicId" [alt]="p.name" [width]="p.logoAsset?.widthPx ?? null" [height]="p.logoAsset?.heightPx ?? null" sizes="260px" kind="logo" />
           </span>
           <!-- Keyed on the partner so the text fades in again on each change. -->
           @for (shown of [p]; track shown.id) {
@@ -92,7 +96,12 @@ html[dir=ltr] .pspot-prog{--pspot-origin:left}
               @if (shown.brief) {
                 <p>{{ shown.brief }}</p>
               }
-              <a class="pspot-go" [routerLink]="['/', locale(), 'partners', shown.slug]">{{ dict().partners.page }} <span aria-hidden="true">{{ locale() === 'ar' ? '←' : '→' }}</span></a>
+              <div class="pspot-acts">
+                <a class="btn btn-primary" [routerLink]="['/', locale(), 'partners', shown.slug]">{{ dict().partners.page }} <span aria-hidden="true">{{ locale() === 'ar' ? '←' : '→' }}</span></a>
+                @if (shown.url) {
+                  <a class="btn btn-ghost" [href]="shown.url" target="_blank" rel="noopener noreferrer">{{ dict().partners.visit }} <span aria-hidden="true">↗</span><span class="sr">{{ dict().partners.opensNew }}</span></a>
+                }
+              </div>
             </div>
           }
           @if (partners().length > 1) {

@@ -6,66 +6,38 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { LibraryListComponent } from './library-list.component';
 import { SeoService } from '../../core/seo.service';
-import type { Language, LibraryItem, Paginated } from '../../core/api-types.public';
+import type { Language, LibraryDocument, LibraryFeedRow, LibraryItem, Paginated } from '../../core/api-types.public';
 
 const LANGUAGES: Language[] = [
-  { id: '1', code: 'ha', name: 'Hausa (ar)', nativeName: 'Hausa', direction: 'ltr', url: null, sortOrder: 1, libraryCounts: { audio: 1, video: 1, podcast: 0, image: 0 } },
-  { id: '2', code: 'am', name: 'Amharic (ar)', nativeName: 'አማርኛ', direction: 'ltr', url: null, sortOrder: 2, libraryCounts: { audio: 1, video: 1, podcast: 0, image: 0 } },
-  { id: '3', code: 'en', name: 'English (ar)', nativeName: 'English', direction: 'ltr', url: null, sortOrder: 3, libraryCounts: { audio: 1, video: 1, podcast: 0, image: 0 } },
+  { id: '1', code: 'ha', name: 'Hausa (ar)', nativeName: 'Hausa', direction: 'ltr', url: null, sortOrder: 1, libraryCounts: { audio: 2, video: 1, podcast: 0, image: 0, book: 1, file: 0 } },
+  { id: '2', code: 'am', name: 'Amharic (ar)', nativeName: 'አማርኛ', direction: 'ltr', url: null, sortOrder: 2, libraryCounts: { audio: 0, video: 0, podcast: 0, image: 0, book: 2, file: 0 } },
+  { id: '3', code: 'so', name: 'Somali (ar)', nativeName: 'Soomaali', direction: 'ltr', url: null, sortOrder: 3, libraryCounts: { audio: 0, video: 0, podcast: 0, image: 0 } },
 ];
 
-// Plan D12/B2/B3: two behaviours with no visual signature of their own —
-// each only shows up as "the wrong pills" or "the wrong list under the
-// right pill" after a specific navigation sequence, not as a static
-// screenshot.
-
-function libraryItem(id: string, languageCode: string): LibraryItem {
+function item(id: string, languageCode = 'ha'): LibraryItem {
   return {
-    id,
-    type: 'audio',
-    slug: id,
-    title: id,
-    nativeTitle: null,
-    description: null,
-    languageCode,
-    presenter: null,
-    series: null,
-    episodeNo: null,
-    durationSeconds: null,
-    publishedOn: null,
-    coverAsset: null,
-    sourceType: 'upload',
-    sourceUrl: null,
-    embedUrl: null,
-    isAvailable: true,
+    id, type: 'audio', slug: id, title: id, nativeTitle: null, description: null, languageCode, presenter: null, series: null, episodeNo: null,
+    durationSeconds: 600, publishedOn: null, coverAsset: null, sourceType: 'soundcloud', sourceUrl: null, embedUrl: null, isAvailable: true,
   };
 }
-
-function page(items: LibraryItem[], total = items.length): Paginated<LibraryItem> {
-  return { data: items, total, page: 1, limit: 24 };
+function doc(id: string): LibraryDocument {
+  return { id, type: 'book', slug: id, title: id, description: null, author: null, languageCode: 'am', coverAsset: null, fileAsset: null, externalUrl: 'https://example.org', url: 'https://example.org', isExternal: true, sortOrder: 0 };
 }
+const page = <T>(data: T[], total = data.length): Paginated<T> => ({ data, total, page: 1, limit: 24 });
 
-describe('LibraryListComponent', () => {
+describe('LibraryListComponent (library redesign, option D)', () => {
   let paramMap$: BehaviorSubject<ReturnType<typeof convertToParamMap>>;
   let queryParamMap$: BehaviorSubject<ReturnType<typeof convertToParamMap>>;
-  // Plan L5: the component now also reads route.data for the shared /home
-  // resolver payload (side-nav counts) the same way governance.component.ts
-  // already does — a route mock with no data$ at all, as this one used to
-  // be, no longer reflects what app.routes.ts actually provides on the
-  // parent :lang route (resolve: { home: homeResolver }, inherited via
-  // paramsInheritanceStrategy: 'always').
-  let data$: BehaviorSubject<Record<string, unknown>>;
   let httpMock: HttpTestingController;
 
-  function setType(type: string) {
+  const go = (type: string, query: Record<string, string> = {}) => {
     paramMap$.next(convertToParamMap({ type }));
-  }
+    queryParamMap$.next(convertToParamMap(query));
+  };
 
   beforeEach(() => {
-    paramMap$ = new BehaviorSubject(convertToParamMap({ type: 'audios' }));
+    paramMap$ = new BehaviorSubject(convertToParamMap({ type: 'all' }));
     queryParamMap$ = new BehaviorSubject(convertToParamMap({}));
-    data$ = new BehaviorSubject<Record<string, unknown>>({ home: null });
-
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
@@ -74,115 +46,104 @@ describe('LibraryListComponent', () => {
         { provide: SeoService, useValue: { set: () => {} } },
         {
           provide: ActivatedRoute,
-          useValue: { paramMap: paramMap$, queryParamMap: queryParamMap$, data: data$, snapshot: { paramMap: convertToParamMap({}) } },
+          useValue: { paramMap: paramMap$, queryParamMap: queryParamMap$, data: new BehaviorSubject({ home: null }), snapshot: { paramMap: convertToParamMap({}) } },
         },
       ],
     });
     httpMock = TestBed.inject(HttpTestingController);
   });
 
-  afterEach(() => {
-    httpMock.verify();
-  });
+  afterEach(() => httpMock.verify());
 
-  // Also flushes /languages, which the component fetches unconditionally.
-  function flushLanguages() {
-    const req = httpMock.match((r) => r.url === '/api/v1/languages')[0];
-    req?.flush(LANGUAGES);
+  function create() {
+    const fixture = TestBed.createComponent(LibraryListComponent);
+    fixture.detectChanges();
+    httpMock.match((r) => r.url === '/api/v1/languages')[0]?.flush(LANGUAGES);
+    return fixture;
   }
 
-  it('scopes the language facet per type, and restores it when switching back (plan B2)', () => {
-    const fixture = TestBed.createComponent(LibraryListComponent);
+  it('reads "all" from the cross-type feed, newest first', () => {
+    const fixture = create();
+    const req = httpMock.expectOne((r) => r.url === '/api/v1/library/all');
+    expect(req.request.params.get('sort')).toBe('newest');
+    req.flush(page<LibraryFeedRow>([{ kind: 'item', ...item('a1') }, { kind: 'document', ...doc('b1') }]));
     fixture.detectChanges();
-    flushLanguages();
-
-    httpMock.expectOne((r) => r.url === '/api/v1/library/audios').flush(page([libraryItem('a1', 'ha'), libraryItem('a2', 'am')]));
-    fixture.detectChanges();
-    expect(fixture.componentInstance.langPills().map((p) => p.code).sort()).toEqual(['am', 'ha']);
-
-    // Switch to videos: audios' facet codes (ha, am) must not leak in —
-    // this is the exact H2 bug (a flat, unkeyed facet set) if it
-    // regresses.
-    setType('videos');
-    fixture.detectChanges();
-    httpMock.expectOne((r) => r.url === '/api/v1/library/videos').flush(page([libraryItem('v1', 'en')]));
-    fixture.detectChanges();
-    expect(fixture.componentInstance.langPills().map((p) => p.code)).toEqual(['en']);
-
-    // Switch back to audios: its own facet codes must have been kept,
-    // not wiped by the type change (the union is per-type, not cleared
-    // on every switch). Asserted before the resulting re-fetch below
-    // even resolves, since the cached facet set from the first audios
-    // fetch is what's supposed to survive independently of it.
-    setType('audios');
-    fixture.detectChanges();
-    expect(fixture.componentInstance.langPills().map((p) => p.code).sort()).toEqual(['am', 'ha']);
-
-    // The type change re-runs the fetch (constructor effect), but ApiService's
-    // 60 s browser memo answers it: switching back sends no second request.
-    httpMock.expectNone((r) => r.url === '/api/v1/library/audios');
+    expect(fixture.componentInstance.rows().map((r) => r.kind)).toEqual(['item', 'document']);
+    expect((fixture.nativeElement as HTMLElement).querySelectorAll('app-library-card').length).toBe(2);
   });
 
-  it('drops a superseded response instead of showing the wrong list under the right pill (plan B3/H3)', () => {
-    const fixture = TestBed.createComponent(LibraryListComponent);
+  it('reads books from the documents endpoint and tags them as documents, without a length filter', () => {
+    go('books', { dur: 'short' });
+    const fixture = create();
+    const req = httpMock.expectOne((r) => r.url === '/api/v1/library-documents/books');
+    expect(req.request.params.has('dur')).toBe(false);
+    expect(req.request.params.get('sort')).toBe('editor');
+    req.flush(page([doc('b1')]));
     fixture.detectChanges();
-    flushLanguages();
-
-    const firstReq = httpMock.expectOne((r) => r.url === '/api/v1/library/audios');
-
-    // Navigate away before the first request resolves — the component is
-    // reused (not destroyed) for this transition, matching how
-    // /library/:type actually behaves in the app.
-    setType('videos');
-    fixture.detectChanges();
-    const secondReq = httpMock.expectOne((r) => r.url === '/api/v1/library/videos');
-
-    // Respond to the newer request first, then let the stale one land
-    // after it — the out-of-order case the guard exists for.
-    secondReq.flush(page([libraryItem('v1', 'en')]));
-    fixture.detectChanges();
-    firstReq.flush(page([libraryItem('a1', 'ha'), libraryItem('a2', 'am')]));
-    fixture.detectChanges();
-
-    // The stale audios response must not have overwritten the videos
-    // list that's actually current.
-    expect(fixture.componentInstance.items().map((i) => i.id)).toEqual(['v1']);
+    expect(fixture.componentInstance.rows()[0].kind).toBe('document');
+    expect(fixture.componentInstance.timed()).toBe(false);
   });
-  // docs/42 §5: arriving from a language chip (?itemLang=ha) the heading
-  // names the language, a chip clears the filter, and the type links in the
-  // side nav keep the filter.
-  it('names the filtered language in the heading, with a chip that clears it', () => {
-    queryParamMap$.next(convertToParamMap({ itemLang: 'ha' }));
-    const fixture = TestBed.createComponent(LibraryListComponent);
-    fixture.detectChanges();
-    flushLanguages();
-    httpMock.expectOne((r) => r.url === '/api/v1/library/audios').flush(page([libraryItem('a1', 'ha')]));
-    fixture.detectChanges();
 
+  it('sends the URL filters to the API', () => {
+    go('audios', { itemLang: 'ha', q: 'دروس', sort: 'title', dur: 'long,short,bogus' });
+    create();
+    const req = httpMock.expectOne((r) => r.url === '/api/v1/library/audios');
+    expect(req.request.params.get('itemLang')).toBe('ha');
+    expect(req.request.params.get('q')).toBe('دروس');
+    expect(req.request.params.get('sort')).toBe('title');
+    expect(req.request.params.get('dur')).toBe('short,long');
+    req.flush(page([]));
+  });
+
+  it('does not search with fewer than 3 letters, and says so', () => {
+    go('all', { q: 'ab' });
+    const fixture = create();
+    const req = httpMock.expectOne((r) => r.url === '/api/v1/library/all');
+    expect(req.request.params.has('q')).toBe(false);
+    req.flush(page([]));
+    fixture.detectChanges();
+    expect(fixture.componentInstance.searchTooShort()).toBe(true);
+  });
+
+  it('drops a superseded response instead of showing the wrong list (plan B3/H3)', () => {
+    const fixture = create();
+    const first = httpMock.expectOne((r) => r.url === '/api/v1/library/all');
+    go('videos');
+    fixture.detectChanges();
+    const second = httpMock.expectOne((r) => r.url === '/api/v1/library/videos');
+    second.flush(page([{ ...item('v1'), type: 'video' as const }]));
+    first.flush(page<LibraryFeedRow>([{ kind: 'item', ...item('a1') }]));
+    fixture.detectChanges();
+    expect(fixture.componentInstance.rows().map((r) => r.id)).toEqual(['v1']);
+  });
+
+  it('names the filtered language and offers to clear it', () => {
+    go('all', { itemLang: 'am' });
+    const fixture = create();
+    httpMock.expectOne((r) => r.url === '/api/v1/library/all').flush(page([]));
+    fixture.detectChanges();
     const el = fixture.nativeElement as HTMLElement;
-    expect(el.querySelector('.ph h1')?.textContent).toContain('Hausa');
-    const chip = el.querySelector<HTMLButtonElement>('.ph .lib-lang-chip');
-    expect(chip).not.toBeNull();
-
+    expect(el.querySelector('h1')?.textContent).toContain('አማርኛ');
     const nav = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
-    chip!.click();
+    el.querySelector<HTMLButtonElement>('.lh-lang')!.click();
     expect(nav).toHaveBeenCalledWith([], expect.objectContaining({ queryParams: { itemLang: null }, queryParamsHandling: 'merge' }));
   });
 
-  it('shows the plain heading without a filter', () => {
-    const fixture = TestBed.createComponent(LibraryListComponent);
+  it('lists only languages with content in the section, books and files included', () => {
+    const fixture = create();
+    httpMock.expectOne((r) => r.url === '/api/v1/library/all').flush(page([]));
     fixture.detectChanges();
-    flushLanguages();
-    httpMock.expectOne((r) => r.url === '/api/v1/library/audios').flush(page([]));
-    fixture.detectChanges();
-    expect((fixture.nativeElement as HTMLElement).querySelector('.ph .lib-lang-chip')).toBeNull();
+    expect(fixture.componentInstance.languageOptions().map((l) => [l.code, l.count])).toEqual([
+      ['ha', 4],
+      ['am', 2],
+    ]);
   });
 
-  it('keeps ?itemLang= on the side-nav type links', () => {
-    const fixture = TestBed.createComponent(LibraryListComponent);
-    fixture.detectChanges();
-    flushLanguages();
-    httpMock.expectOne((r) => r.url === '/api/v1/library/audios').flush(page([]));
-    expect(fixture.componentInstance.sideNavEntries().every((e) => e.queryParamsHandling === 'preserve')).toBe(true);
+  it('redirects an unknown section to "all", keeping the filters', () => {
+    go('nonsense', { itemLang: 'ha' });
+    const nav = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    create();
+    expect(nav).toHaveBeenCalledWith(['/', 'ar', 'library', 'all'], expect.objectContaining({ queryParamsHandling: 'preserve', replaceUrl: true }));
+    httpMock.match(() => true).forEach((r) => r.flush(page([])));
   });
 });

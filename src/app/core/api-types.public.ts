@@ -37,10 +37,11 @@ export interface Language {
   direction: LangDirection;
   url: string | null;
   sortOrder: number;
-  /** Published library items per type (doc 41 §2), on both `/home`'s
+  /** Published library content per type (doc 41 §2), on both `/home`'s
    * `languages` and `/languages`. Drives where a language chip links
-   * (docs/42 §5, `targetFor()` in core/nav-data.ts). */
-  libraryCounts: Record<LibraryItemType, number>;
+   * (docs/42 §5, `targetFor()` in core/nav-data.ts). Books and files are
+   * counted since the library redesign; optional for an older API. */
+  libraryCounts: Record<LibraryItemType, number> & Partial<Record<LibraryDocumentType, number>>;
 }
 
 export interface SiteSettings {
@@ -130,11 +131,19 @@ export interface Product {
   sortOrder: number;
 }
 
+/** API migration 024: the partners page's groups, in display order. */
+export type PartnerType = 'implementation' | 'supporter' | 'award';
+export const PARTNER_TYPES: readonly PartnerType[] = ['implementation', 'supporter', 'award'];
+
 /** Doc 51 §3.4: a partner card — on /home and GET /partners. */
 export interface Partner {
   id: string;
   /** The detail page: /:lang/partners/:slug. */
   slug: string;
+  /** API migration 024: absent from an older API (read as 'supporter'). */
+  type?: PartnerType;
+  /** API migration 024: the year the partnership started. */
+  year?: number | null;
   name: string;
   brief: string | null;
   logoAsset: MediaAsset | null;
@@ -220,6 +229,17 @@ export interface LibraryItem {
   embedUrl: string | null;
   isAvailable: boolean;
 }
+
+/**
+ * Library redesign: one row of GET /library/all — a link item or a book/file,
+ * told apart by `kind`.
+ */
+export type LibraryFeedRow = ({ kind: 'item' } & LibraryItem) | ({ kind: 'document' } & LibraryDocument);
+
+/** Library redesign: the list sorts every library route accepts. */
+export type LibrarySort = 'editor' | 'newest' | 'title';
+/** Library redesign: duration buckets — < 15 min, 15–45 min, > 45 min. */
+export type DurationBucket = 'short' | 'medium' | 'long';
 
 /** API migration 021: the library's «الكتب» / «الملفات» (GET /library-documents/:type). */
 export type LibraryDocumentType = 'book' | 'file';

@@ -1,3 +1,6 @@
+import { PartnersListComponent } from './partners-list.component';
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { RESPONSE_INIT } from '@angular/core';
@@ -19,15 +22,30 @@ beforeEach(() => {
 
 // Doc 52 §3.2: the card links to the partner's own page, never its external site.
 describe('PartnerCardComponent', () => {
-  it('links the whole card internally', () => {
+  // Library & partners redesign (ta3lom style): two named links, never a link inside a link.
+  it('has a named profile link and a separate website link', () => {
     TestBed.configureTestingModule({ providers: [provideRouter([])] });
     const fixture = TestBed.createComponent(PartnerCardComponent);
-    fixture.componentRef.setInput('partner', P('1', { url: 'https://example.org', brief: 'نبذة' }));
+    fixture.componentRef.setInput('partner', P('1', { url: 'https://example.org', brief: 'نبذة', year: 2021 }));
     fixture.detectChanges();
-    const a = fixture.nativeElement.querySelector('a.pcard') as HTMLAnchorElement;
-    expect(a.getAttribute('href')).toBe('/ar/partners/partner-1');
-    expect(fixture.nativeElement.querySelector('a[href^="https://"]')).toBeNull();
-    expect(a.querySelector('.pcard-brief')?.textContent).toBe('نبذة');
+    const el = fixture.nativeElement as HTMLElement;
+    const links = Array.from(el.querySelectorAll('.pcard-links a')) as HTMLAnchorElement[];
+    expect(links.map((a) => a.getAttribute('href'))).toEqual(['/ar/partners/partner-1', 'https://example.org']);
+    expect(links[0].getAttribute('aria-label')).toContain(P('1').name);
+    expect(links[1].getAttribute('rel')).toBe('noopener noreferrer');
+    expect(el.querySelector('a a')).toBeNull();
+    expect(el.querySelector('.pcard-brief')?.textContent).toBe('نبذة');
+    expect(el.querySelector('.pcard-year')?.textContent).toBe('2021');
+  });
+
+  it('shows the initial when a partner has no logo, and no website link without a url', () => {
+    TestBed.configureTestingModule({ providers: [provideRouter([])] });
+    const fixture = TestBed.createComponent(PartnerCardComponent);
+    fixture.componentRef.setInput('partner', { ...P('2'), logoAsset: null, url: null });
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('.pcard-mono')?.textContent?.trim()).toBe(Array.from(P('2').name)[0]);
+    expect(el.querySelectorAll('.pcard-links a').length).toBe(1);
   });
 });
 
@@ -109,7 +127,7 @@ describe('home PartnersComponent spotlight', () => {
     expect(featured()).toBe('شريك 1');
     expect(el.querySelector('.pspot-k')?.textContent).toContain('شريك 1 من 4');
     expect(el.querySelector('.pspot-feat p')?.textContent).toBe('نبذة 1');
-    expect(el.querySelector('a.pspot-go')?.getAttribute('href')).toBe('/ar/partners/partner-1');
+    expect(el.querySelector('.pspot-acts a')?.getAttribute('href')).toBe('/ar/partners/partner-1');
     expect(el.querySelectorAll('.pspot-mini button')).toHaveLength(4);
     expect(el.querySelectorAll('.pspot-prog button')).toHaveLength(4);
     expect(el.querySelector('.pspot-feat')?.getAttribute('aria-roledescription')).toBe('carousel');
@@ -125,7 +143,7 @@ describe('home PartnersComponent spotlight', () => {
     expect(el.querySelectorAll('.pspot-mini button')[2].getAttribute('aria-current')).toBe('true');
     expect(el.querySelectorAll('.pspot-mini button')[0].getAttribute('aria-current')).toBe('false');
     expect(el.querySelector('.pspot-feat')?.getAttribute('aria-live')).toBe('polite');
-    expect(el.querySelector('a.pspot-go')?.getAttribute('href')).toBe('/ar/partners/partner-3');
+    expect(el.querySelector('.pspot-acts a')?.getAttribute('href')).toBe('/ar/partners/partner-3');
   });
 
   it('moves to the next partner every 5 s when motion is allowed, and pauses on hover', () => {
@@ -184,22 +202,24 @@ describe('PartnerDetailComponent', () => {
     return { el: fixture.nativeElement as HTMLElement, seoCalls, responseInit };
   }
 
-  it('renders the description, the external link (new window, noopener) and the neighbours', () => {
-    const { el, seoCalls } = render({ partner: DETAIL });
+  // Library & partners redesign: the ta3lom-style profile (header, body, aside).
+  it('renders the header, the description and the aside with type, year and website', () => {
+    const { el, seoCalls } = render({ partner: { ...DETAIL, type: 'award', year: 2023 } });
     expect(el.querySelector('h1')?.textContent).toBe('شريك 7');
     expect(el.querySelector('.prose p')?.textContent).toBe('وصف');
-    const visit = el.querySelector('a.partner-visit') as HTMLAnchorElement;
-    expect(visit.getAttribute('href')).toBe('https://example.org');
-    expect(visit.getAttribute('target')).toBe('_blank');
-    expect(visit.getAttribute('rel')).toBe('noopener noreferrer');
-    expect(el.querySelector('.bn-nav-prev')?.getAttribute('href')).toBe('/ar/partners/partner-6');
-    expect(el.querySelector('.bn-nav-next')).toBeNull();
+    const site = el.querySelector('a.pf-site') as HTMLAnchorElement;
+    expect(site.getAttribute('href')).toBe('https://example.org');
+    expect(site.getAttribute('target')).toBe('_blank');
+    expect(site.getAttribute('rel')).toBe('noopener noreferrer');
+    expect(el.querySelector('.pf-aside h2')?.textContent).toBe('جائزة أو اعتماد');
+    expect(el.querySelector('.pf-aside p')?.textContent).toContain('2023');
+    expect(el.querySelectorAll('h1').length).toBe(1);
     expect(seoCalls.at(-1)).toMatchObject({ path: '/partners/partner-7', robots: undefined });
   });
 
   it('has no visit button without a url, and is noindex in preview', () => {
     const { el, seoCalls } = render({ partner: { ...DETAIL, url: null } }, { preview: 'tok' });
-    expect(el.querySelector('a.partner-visit')).toBeNull();
+    expect(el.querySelector('a.pf-site')).toBeNull();
     expect(el.querySelector('.preview-note')).not.toBeNull();
     expect(seoCalls.at(-1)?.robots).toBe('noindex');
   });
@@ -212,5 +232,32 @@ describe('PartnerDetailComponent', () => {
     const err = render({ error: true });
     expect(err.el.querySelector('app-empty-state')).not.toBeNull();
     expect(err.responseInit.status).toBe(200);
+  });
+});
+
+// Library & partners redesign: the partners page lists partners by group, in the API's order.
+describe('PartnersListComponent', () => {
+  it('groups partners (implementation, supporters, awards) and ends with the "become a partner" band', () => {
+    TestBed.configureTestingModule({
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting(), { provide: SeoService, useValue: { set: () => {} } }],
+    });
+    const fixture = TestBed.createComponent(PartnersListComponent);
+    fixture.detectChanges();
+    const http = TestBed.inject(HttpTestingController);
+    http.expectOne((r) => r.url === '/api/v1/partners').flush({
+      intro: null,
+      data: [P('1', { type: 'implementation' }), P('2', { type: 'supporter' }), P('3', { type: 'supporter' }), P('4', { type: 'award' }), P('5')],
+      total: 5,
+      page: 1,
+      limit: 24,
+    });
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(Array.from(el.querySelectorAll('.pp-group h2')).map((h) => h.textContent)).toEqual(['شركاء التنفيذ', 'الداعمون والجهات الوقفية', 'الجوائز والاعتمادات']);
+    // A partner with no type (an older API) is listed with the supporters.
+    expect(fixture.componentInstance.groups().map((g) => g.items.map((p) => p.id))).toEqual([['1'], ['2', '3', '5'], ['4']]);
+    expect(el.querySelector('.pp-cta a')?.getAttribute('href')).toBe('/ar/contact');
+    expect(el.querySelectorAll('h1').length).toBe(1);
+    http.verify();
   });
 });

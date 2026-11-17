@@ -134,21 +134,31 @@ export function hubOf(slug: GovSlug): GovSlug | null {
 export const BODY_HUB_SLUGS: Record<string, 'assembly' | 'board'> = { 'general-assembly': 'assembly' };
 
 /**
- * Where a language chip (home strip, gate page, a Beneficiaries post's
- * language chip) leads: the first library type, in the library's own order
- * (audio → video → podcast → image), that has published items in that
- * language — or `null` when it has none yet (docs/42 §5). Shared so the
- * strip and the gate can never disagree about the same language.
- *
- * Tolerates a missing `libraryCounts` (an API older than doc 41 §2) by
- * treating it as "no items", which keeps today's behaviour on both pages.
+ * Library redesign: the library's route segments — `all` (every type in one
+ * list, the page a language chip opens) followed by the six types.
  */
-export function targetFor(lang: Pick<Language, 'libraryCounts'>): LibrarySlug | null {
-  const counts = lang.libraryCounts;
+export const LIBRARY_SECTIONS = ['all', ...LIBRARY_TYPES] as const;
+export type LibrarySection = (typeof LIBRARY_SECTIONS)[number];
+export function isLibrarySection(value: string | null | undefined): value is LibrarySection {
+  return (LIBRARY_SECTIONS as readonly string[]).includes(value ?? '');
+}
+
+/**
+ * Where a language chip (home strip, gate page, footer, a Beneficiaries
+ * post's language chip) leads: that language's whole library — `all`,
+ * filtered by `?itemLang=` — whenever it has anything published in any of
+ * the six types, books and files included; `null` (shown as "soon") when it
+ * has nothing yet. Shared so every chip agrees about the same language.
+ *
+ * Before the redesign this skipped books and files, and the API didn't count
+ * them either, so a language whose only content was a book read "soon".
+ * Tolerates a missing `libraryCounts` (an older API) as "nothing yet".
+ */
+export function targetFor(lang: Pick<Language, 'libraryCounts'>): LibrarySection | null {
+  const counts = lang.libraryCounts as Partial<Record<string, number>> | undefined;
   if (!counts) return null;
-  // Per-language counts cover the four media types only (GET /languages); books and files are never a chip's target.
-  const byType = counts as Partial<Record<string, number>>;
-  return LIBRARY_TYPES.find((slug) => !isLibraryDocumentSlug(slug) && (byType[LIBRARY_TYPE_BY_SLUG[slug]] ?? 0) > 0) ?? null;
+  const total = LIBRARY_TYPES.reduce((sum, slug) => sum + (counts[LIBRARY_TYPE_BY_SLUG[slug]] ?? 0), 0);
+  return total > 0 ? 'all' : null;
 }
 
 /**

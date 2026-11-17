@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, effect, inject, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { LocaleService } from '../../core/locale.service';
@@ -6,57 +6,67 @@ import { ApiService } from '../../core/api.service';
 import { SeoService } from '../../core/seo.service';
 import { EmptyStateComponent } from '../../shared/ui/empty-state/empty-state.component';
 import { PartnerCardComponent } from './partner-card.component';
-import type { Partner, PartnersPage } from '../../core/api-types.public';
+import { PARTNER_TYPES, type Partner, type PartnerType, type PartnersPage } from '../../core/api-types.public';
 
 const LIMIT = 24;
 
 /**
- * Doc 52 §3.2 — `/:lang/partners`: the page intro (site settings), then
- * every partner shown on the partners page as a card, 24 at a time with
- * "Load more" (the beneficiaries list's pattern).
+ * Library & partners redesign — `/:lang/partners`, as on ta3lom.sa/ar/partners:
+ * the page heading and intro (site settings), then the partners in their
+ * groups (implementation partners, supporters and endowments, awards — the
+ * API sends them group by group, each in the editor's order), each partner a
+ * centred card with its profile and website links, 24 at a time with "Load
+ * more", and a closing "Become a partner" band that leads to the contact page.
  */
 @Component({
   selector: 'app-partners-list',
   imports: [RouterLink, EmptyStateComponent, PartnerCardComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  // Design A (landing redesign): a dark page header and a three-column grid.
   styles: `
-.partners-intro{margin-bottom:28px}
-.ph.ph-dark{background:var(--teal-800);border-bottom:0;color:#fff;padding:44px 0 40px}
-.ph.ph-dark h1{color:#fff}
-.ph.ph-dark p{color:#D9E2E1;max-width:640px;line-height:1.8}
-.ph.ph-dark .crumbs,.ph.ph-dark .crumbs a{color:#C9D3D2}
-.ph.ph-dark .crumbs a:hover{color:#fff}
-@media(min-width:1100px){.pgrid.pgrid-3{grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}}
+.pp{padding-block:52px 72px}
+.pp h1{margin:0;font-size:clamp(2rem,4.6vw,3rem)}
+.pp-lede{margin:12px 0 0;color:var(--muted);font-size:1.08rem;max-width:60ch;line-height:1.85}
+.pp-intro{margin-top:18px}
+.pp-group{margin-top:48px}
+.pp-group h2{font-size:1.3rem;margin:0 0 20px}
+.pp-grid{list-style:none;margin:0;padding:0;display:grid;gap:20px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:640px){.pp-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(min-width:980px){.pp-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.pp-more{display:flex;flex-direction:column;align-items:center;gap:10px;margin-top:28px}
+.pp-cta{margin-top:56px;background:var(--tint);border-radius:20px;padding:40px 24px;text-align:center}
+.pp-cta h2{font-size:1.3rem;margin:0 0 10px}
+.pp-cta p{margin:0 auto 22px;color:var(--text-2);max-width:56ch;line-height:1.85}
   `,
   template: `
-    <div class="ph ph-dark">
-      <div class="wrap">
-        <nav class="crumbs"><a [routerLink]="['/', locale()]">{{ dict().nav.home }}</a><span>/</span><span>{{ dict().partners.title }}</span></nav>
-        <h1>{{ dict().partners.title }}</h1>
-        <p>{{ dict().partners.lede }}</p>
-      </div>
-    </div>
-    <div class="wrap wrap-pad">
+    <div class="wrap pp">
+      <nav class="crumbs" [attr.aria-label]="dict().partners.title"><a [routerLink]="['/', locale()]">{{ dict().nav.home }}</a><span aria-hidden="true">/</span><span>{{ dict().nav.partners }}</span></nav>
+      <h1>{{ dict().nav.partners }}</h1>
+      <p class="pp-lede">{{ dict().partners.lede }}</p>
       @if (intro(); as intro) {
-        <div class="prose partners-intro" [innerHTML]="intro"></div>
+        <div class="prose pp-intro" [innerHTML]="intro"></div>
       }
+
       @if (!items().length) {
         @if (loadError(); as message) {
           <app-empty-state [title]="message" />
         } @else if (loading()) {
-          <p>…</p>
+          <p aria-busy="true">…</p>
         } @else {
           <app-empty-state [title]="dict().partners.empty" />
         }
       } @else {
-        <div class="pgrid pgrid-3">
-          @for (p of items(); track p.id) {
-            <app-partner-card [partner]="p" />
-          }
-        </div>
+        @for (group of groups(); track group.type) {
+          <section class="pp-group" [attr.aria-labelledby]="'pg-' + group.type">
+            <h2 [id]="'pg-' + group.type">{{ dict().partners.groups[group.type] }}</h2>
+            <ul class="pp-grid" role="list">
+              @for (p of group.items; track p.id) {
+                <li><app-partner-card [partner]="p" /></li>
+              }
+            </ul>
+          </section>
+        }
         @if (total() > items().length || loadError()) {
-          <div class="load-more-wrap">
+          <div class="pp-more">
             @if (loadError(); as message) {
               <p role="alert">{{ message }}</p>
             }
@@ -66,6 +76,12 @@ const LIMIT = 24;
           </div>
         }
       }
+
+      <section class="pp-cta" aria-labelledby="pp-cta-t">
+        <h2 id="pp-cta-t">{{ dict().partners.ctaT }}</h2>
+        <p>{{ dict().partners.ctaP }}</p>
+        <a class="btn btn-primary" [routerLink]="['/', locale(), 'contact']">{{ dict().partners.ctaB }}</a>
+      </section>
     </div>
   `,
 })
@@ -83,6 +99,20 @@ export class PartnersListComponent {
   readonly items = signal<Partner[]>([]);
   readonly total = signal(0);
   readonly intro = signal<string | null>(null);
+
+  /**
+   * The loaded partners in their groups, in display order; a group with no
+   * partner yet is left out. A partner from an API older than migration 024
+   * has no type and is listed as a supporter.
+   */
+  readonly groups = computed(() => {
+    const byType = new Map<PartnerType, Partner[]>();
+    for (const p of this.items()) {
+      const type = p.type ?? 'supporter';
+      byType.set(type, [...(byType.get(type) ?? []), p]);
+    }
+    return PARTNER_TYPES.filter((t) => byType.has(t)).map((type) => ({ type, items: byType.get(type)! }));
+  });
   private page = 1;
   // Bumped per request: a reply for a superseded one (an older locale, or a
   // page asked for before a locale switch) is dropped, never merged in.

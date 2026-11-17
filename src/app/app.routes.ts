@@ -7,6 +7,7 @@ import { newsPostResolver } from './features/news/news-post.resolver';
 import { memberProfileResolver } from './features/governance/member-profile.resolver';
 import { bodyHubResolver } from './features/governance/body-hub.resolver';
 import { partnerResolver } from './features/partners/partner.resolver';
+import { libraryItemResolver } from './features/library/library-item.resolver';
 import { orgStructureResolver } from './features/about/org-structure.resolver';
 
 /**
@@ -80,6 +81,22 @@ export const routes: Routes = [
       {
         path: 'gate',
         loadComponent: () => import('./features/gateway/gate.component').then((m) => m.GateComponent),
+      },
+      // Library redesign: every entry has its own page; /library opens "all".
+      { path: 'library', pathMatch: 'full', redirectTo: 'library/all' },
+      {
+        path: 'library/item/:slug',
+        data: { entry: 'item' },
+        runGuardsAndResolvers: 'paramsOrQueryParamsChange',
+        resolve: { result: libraryItemResolver },
+        loadComponent: () => import('./features/library/library-item.component').then((m) => m.LibraryItemComponent),
+      },
+      {
+        path: 'library/doc/:slug',
+        data: { entry: 'doc' },
+        runGuardsAndResolvers: 'paramsOrQueryParamsChange',
+        resolve: { result: libraryItemResolver },
+        loadComponent: () => import('./features/library/library-item.component').then((m) => m.LibraryItemComponent),
       },
       {
         path: 'library/:type',

@@ -73,6 +73,8 @@
   /* Partner logos are other organisations' artwork, drawn for a light page:
      they keep a light plate in dark mode (docs/42 §4.5). */
   --logo-plate:var(--paper);
+  /* Library & partners redesign: the white logo chip on a soft partner card (ta3lom style). */
+  --logo-plate-strong:#FFFFFF;
   /* The logo's two colours (docs/42 §4.5) — the sprite inherits them. */
   --logo-ink:#304F50;
   --logo-sand:#BAA87E;
@@ -104,7 +106,7 @@
   --sh-2:0 2px 6px rgba(0,0,0,.3),0 14px 30px -16px rgba(0,0,0,.6);
   --sh-3:0 4px 12px rgba(0,0,0,.3),0 30px 60px -24px rgba(0,0,0,.7);
   --ring:0 0 0 4px rgba(140,196,189,.22);
-  --logo-ink:#E3EAE8; --logo-plate:#F2EFE7;
+  --logo-ink:#E3EAE8; --logo-plate:#F2EFE7; --logo-plate-strong:#F2EFE7;
   --art-ink:#8CC4BD;
   /* Org chart on a dark page: white text 6.82–7.23:1; connectors 3.88:1 on --bg. */
   --chart-neutral:#4C5D5B; --chart-sky:#2B6176; --chart-green:#2A6149; --chart-brand:#3D6161; --chart-line:#5E7976; --chart-shade:rgba(0,0,0,.4);
@@ -124,7 +126,7 @@
     --sh-2:0 2px 6px rgba(0,0,0,.3),0 14px 30px -16px rgba(0,0,0,.6);
     --sh-3:0 4px 12px rgba(0,0,0,.3),0 30px 60px -24px rgba(0,0,0,.7);
     --ring:0 0 0 4px rgba(140,196,189,.22);
-    --logo-ink:#E3EAE8; --logo-plate:#F2EFE7;
+    --logo-ink:#E3EAE8; --logo-plate:#F2EFE7; --logo-plate-strong:#F2EFE7;
   --art-ink:#8CC4BD;
     --chart-neutral:#4C5D5B; --chart-sky:#2B6176; --chart-green:#2A6149; --chart-brand:#3D6161; --chart-line:#5E7976; --chart-shade:rgba(0,0,0,.4);
   }

@@ -2,25 +2,25 @@ import { describe, expect, it } from 'vitest';
 import { ABOUT_NAV, DOCUMENT_CATEGORY_SLUGS, GOVERNANCE_NAV, LIBRARY_TYPES, LIBRARY_TYPE_BY_SLUG, MAIN_NAV, governanceItems, hubOf, isLibraryDocumentSlug, targetFor } from './nav-data';
 import type { Language } from './api-types.public';
 
-// docs/42 §5: a language chip opens that language's library, on the first
-// type that has items; a language with none has no library target.
+// Library redesign: a language chip opens that language's whole library
+// (`all`) when it has anything in any of the six types; otherwise "soon".
 describe('targetFor', () => {
-  const counts = (audio: number, video: number, podcast: number, image: number): Pick<Language, 'libraryCounts'> => ({
-    libraryCounts: { audio, video, podcast, image },
+  const counts = (c: Partial<Record<'audio' | 'video' | 'podcast' | 'image' | 'book' | 'file', number>>): Pick<Language, 'libraryCounts'> => ({
+    libraryCounts: { audio: 0, video: 0, podcast: 0, image: 0, ...c },
   });
 
-  it('picks audio first when it has items', () => {
-    expect(targetFor(counts(3, 2, 1, 1))).toBe('audios');
+  it('opens the whole library for a language with media items', () => {
+    expect(targetFor(counts({ audio: 3, video: 2 }))).toBe('all');
+    expect(targetFor(counts({ image: 1 }))).toBe('all');
   });
 
-  it('skips empty types, in library order', () => {
-    expect(targetFor(counts(0, 2, 1, 0))).toBe('videos');
-    expect(targetFor(counts(0, 0, 4, 0))).toBe('podcasts');
-    expect(targetFor(counts(0, 0, 0, 1))).toBe('images');
+  it('counts books and files too (they used to read "soon")', () => {
+    expect(targetFor(counts({ book: 1 }))).toBe('all');
+    expect(targetFor(counts({ file: 2 }))).toBe('all');
   });
 
-  it('returns null for a language with 0 items', () => {
-    expect(targetFor(counts(0, 0, 0, 0))).toBeNull();
+  it('returns null for a language with nothing published', () => {
+    expect(targetFor(counts({}))).toBeNull();
   });
 
   it('returns null when the API sends no libraryCounts', () => {
@@ -62,9 +62,8 @@ describe('library documents', () => {
     expect(isLibraryDocumentSlug('videos')).toBe(false);
   });
 
-  it('never sends a language chip to books or files', () => {
-    expect(targetFor({ libraryCounts: { audio: 0, video: 0, podcast: 0, image: 0 } })).toBeNull();
-    expect(targetFor({ libraryCounts: { audio: 0, video: 2, podcast: 0, image: 0 } })).toBe('videos');
+  it('sends a language chip with only books or files to that language\'s library', () => {
+    expect(targetFor({ libraryCounts: { audio: 0, video: 0, podcast: 0, image: 0, book: 3 } })).toBe('all');
   });
 });
 

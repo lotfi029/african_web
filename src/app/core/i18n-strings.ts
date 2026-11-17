@@ -67,6 +67,22 @@ export const T = {
       filterLang: 'اللغة', by: 'تقديم', ep: 'الحلقة', dur: 'المدة', proto: 'مشغّل توضيحي — في الموقع الفعلي يعمل الملف الحقيقي هنا.',
       latest: 'أحدث الإضافات', count: 'مادة', allLangs: 'كل اللغات', clearLang: 'إزالة تصفية اللغة',
     },
+    // Library redesign (option D): the library page, item pages and the player.
+    lib2: {
+      title: 'المكتبة', lede: 'صوتيات ومرئيات وبودكاست وصور وكتب وملفات — بلغات أفريقيا، في مكان واحد.', all: 'الكل',
+      search: 'ابحث بالعنوان أو المقدّم أو المؤلف…', searchLabel: 'ابحث في المكتبة', searchBtn: 'بحث', searchShort: 'اكتب ٣ أحرف على الأقل للبحث.',
+      tabs: 'أنواع المكتبة', filters: 'الفلاتر', showFilters: 'الفلاتر', hideFilters: 'إخفاء الفلاتر', lang: 'لغة المادة', allLangs: 'كل اللغات',
+      dur: 'المدة', durShort: 'أقل من ١٥ دقيقة', durMedium: '١٥–٤٥ دقيقة', durLong: 'أكثر من ٤٥ دقيقة', durNote: 'للصوتيات والمرئيات والبودكاست فقط.',
+      sort: 'ترتيب', sortEditor: 'ترتيب المحرّر', sortNewest: 'الأحدث', sortTitle: 'الأبجدي', clear: 'مسح الفلاتر',
+      results: '{n} نتيجة', shown: 'عُرض {a} من {n}', loadMore: 'تحميل المزيد', removeFilter: 'إزالة الفلتر: {name}',
+      empty: 'لا توجد نتائج تطابق اختيارك.', emptyAll: 'لا توجد مواد منشورة بعد.', error: 'تعذّر تحميل المكتبة.',
+      play: 'تشغيل {title}', pause: 'إيقاف {title}', nowPlaying: 'يُشغَّل الآن', closePlayer: 'إغلاق المشغّل', player: 'المشغّل', keepPlaying: 'يستمر التشغيل أثناء التصفّح',
+      listen: 'استماع', watch: 'مشاهدة', view: 'عرض', read: 'قراءة', open: 'فتح', download: 'تحميل',
+      by: 'تقديم', author: 'تأليف', ep: 'الحلقة {n}', more: 'المزيد بـ{lang}', moreType: 'المزيد من {type}',
+      copy: 'نسخ الرابط', copied: 'تم نسخ الرابط', openOn: 'فتح على {p}', published: 'نُشرت',
+      itemError: 'تعذّر تحميل المادة.', previewNote: 'معاينة — هذه المادة غير منشورة بعد.', noPlayer: 'لا يتوفر مشغّل لهذه المادة حاليًا.',
+      types: { audio: 'صوتي', video: 'مرئي', podcast: 'بودكاست', image: 'صورة', book: 'كتاب', file: 'ملف' },
+    },
     govPage: {
       lede: 'شفافية كاملة: من يدير الجمعية، وماذا قرر، وماذا ينفّذ.', rail: 'أقسام الحوكمة', membersL: 'قائمة الأعضاء بحسب التشكيل المعتمد.', meetingsL: 'الاجتماعات المنعقدة وقراراتها ومحاضرها.', plansL: 'الخطط التشغيلية المعتمدة من مجلس الإدارة.', reportsL: 'التقارير السنوية.', docsL: 'الوثائق والملفات المعتمدة، متاحة للتحميل.',
       noMembers: 'لم تتم إضافة أعضاء بعد.', noMeetings: 'لا توجد اجتماعات منشورة بعد.', noPlans: 'لم تتم إضافة خطط تشغيلية بعد.', noReports: 'لم تتم إضافة تقارير سنوية بعد.', noDocs: 'لا توجد وثائق منشورة بعد.', noArticles: 'لا توجد مقالات حالياً — سيتم إضافة محتوى جديد قريباً.',
@@ -96,6 +112,11 @@ export const T = {
       previewNote: 'معاينة — هذا الشريك غير منشور بعد.', opensNew: '(يفتح في نافذة جديدة)',
       // W7: the featured-partner (spotlight) home style.
       spotOf: 'شريك {i} من {n}', page: 'صفحة الشريك', pick: 'اختر شريكاً',
+      // Library & partners redesign: the ta3lom-style partners page and profile.
+      groups: { implementation: 'شركاء التنفيذ', supporter: 'الداعمون والجهات الوقفية', award: 'الجوائز والاعتمادات' },
+      types: { implementation: 'شريك تنفيذي', supporter: 'جهة داعمة أو وقفية', award: 'جائزة أو اعتماد' },
+      profile: 'الملف التعريفي', profileOf: 'الملف التعريفي لـ {name}', site: 'زيارة الموقع', siteOf: 'موقع {name}', year: 'السنة',
+      noBody: 'لا يوجد وصف منشور لهذا الشريك بعد.', ctaT: 'كن شريكًا معنا', ctaP: 'نرحّب بالجهات التي تشاركنا رسالة الدعوة والتعليم باللغات الأفريقية.', ctaB: 'تواصل معنا',
     },
     // Doc 50 §2: news as posts.
     news: {
@@ -247,6 +268,22 @@ export const T = {
       filterLang: 'Language', by: 'By', ep: 'Episode', dur: 'Duration', proto: 'Demo player — on the live site the real file plays here.',
       latest: 'Latest additions', count: 'items', allLangs: 'All languages', clearLang: 'Clear the language filter',
     },
+    // Library redesign (option D): the library page, item pages and the player.
+    lib2: {
+      title: 'Library', lede: 'Audio, video, podcasts, photos, books and files — in African languages, in one place.', all: 'All',
+      search: 'Search by title, presenter or author…', searchLabel: 'Search the library', searchBtn: 'Search', searchShort: 'Type at least 3 letters to search.',
+      tabs: 'Library sections', filters: 'Filters', showFilters: 'Filters', hideFilters: 'Hide filters', lang: 'Language', allLangs: 'All languages',
+      dur: 'Length', durShort: 'Under 15 min', durMedium: '15–45 min', durLong: 'Over 45 min', durNote: 'Audio, video and podcasts only.',
+      sort: 'Sort', sortEditor: "Editor's order", sortNewest: 'Newest', sortTitle: 'A–Z', clear: 'Clear filters',
+      results: '{n} results', shown: 'Showing {a} of {n}', loadMore: 'Load more', removeFilter: 'Remove filter: {name}',
+      empty: 'Nothing matches your filters.', emptyAll: 'Nothing has been published yet.', error: 'Could not load the library.',
+      play: 'Play {title}', pause: 'Pause {title}', nowPlaying: 'Now playing', closePlayer: 'Close the player', player: 'Player', keepPlaying: 'Keeps playing while you browse',
+      listen: 'Listen', watch: 'Watch', view: 'View', read: 'Read', open: 'Open', download: 'Download',
+      by: 'Presented by', author: 'By', ep: 'Episode {n}', more: 'More in {lang}', moreType: 'More {type}',
+      copy: 'Copy link', copied: 'Link copied', openOn: 'Open on {p}', published: 'Published',
+      itemError: 'Could not load this item.', previewNote: 'Preview — this item is not published yet.', noPlayer: 'No player is available for this item right now.',
+      types: { audio: 'Audio', video: 'Video', podcast: 'Podcast', image: 'Photo', book: 'Book', file: 'File' },
+    },
     govPage: {
       lede: 'Full transparency: who runs the association, what they decided, and what is being delivered.', rail: 'Governance sections', membersL: 'Members according to the approved formation.', meetingsL: 'Meetings held, their resolutions and minutes.', plansL: 'Operating plans approved by the board.', reportsL: 'Annual reports.', docsL: 'Approved documents and files, available to download.',
       noMembers: 'No members added yet.', noMeetings: 'No meetings published yet.', noPlans: 'No operational plans added yet.', noReports: 'No annual reports added yet.', noDocs: 'No published documents yet.', noArticles: 'No articles currently — new content will be added soon.',
@@ -274,6 +311,11 @@ export const T = {
       error: "Couldn't load the partners.", detailError: "Couldn't load this partner.", visit: "Visit the partner's website", prev: 'Previous partner', next: 'Next partner', back: 'All partners',
       previewNote: 'Preview — this partner is not published yet.', opensNew: '(opens in a new window)',
       spotOf: 'Partner {i} of {n}', page: 'Partner page', pick: 'Choose a partner',
+      // Library & partners redesign: the ta3lom-style partners page and profile.
+      groups: { implementation: 'Implementation partners', supporter: 'Supporters and endowments', award: 'Awards and accreditations' },
+      types: { implementation: 'Implementation partner', supporter: 'Supporter or endowment', award: 'Award or accreditation' },
+      profile: 'View profile', profileOf: 'Profile of {name}', site: 'Visit website', siteOf: 'Website of {name}', year: 'Year',
+      noBody: 'No description has been published for this partner yet.', ctaT: 'Become a partner', ctaP: 'We welcome organisations that share our mission of outreach and education in African languages.', ctaB: 'Contact us',
     },
     // Doc 50 §2: news as posts.
     news: {

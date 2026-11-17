@@ -19,10 +19,10 @@ describe('LanguageStripComponent', () => {
     return fixture.nativeElement;
   }
 
-  it('links a language to its filtered library on the first type with items', () => {
+  it('links a language to all of its library content (library redesign)', () => {
     const el = render([lang('ha', 2, 1), lang('am', 0, 3)]);
     const links = [...el.querySelectorAll<HTMLAnchorElement>('.langs a')].map((a) => a.getAttribute('href'));
-    expect(links).toEqual(['/ar/library/audios?itemLang=ha', '/ar/library/videos?itemLang=am']);
+    expect(links).toEqual(['/ar/library/all?itemLang=ha', '/ar/library/all?itemLang=am']);
   });
 
   it('shows a language with 0 items as "soon", not a link', () => {

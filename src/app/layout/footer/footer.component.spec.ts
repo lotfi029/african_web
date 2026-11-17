@@ -130,7 +130,7 @@ describe('FooterComponent layout (W5)', () => {
     const { el } = await render();
     const row = el.querySelector('.foot-bottom .foot-langs')!;
     expect(row.querySelector('.foot-langs-t')?.textContent).toContain('نعلّم باللغات');
-    expect(row.querySelector('a')?.getAttribute('href')).toBe('/ar/library/audios?itemLang=ha');
+    expect(row.querySelector('a')?.getAttribute('href')).toBe('/ar/library/all?itemLang=ha');
     expect(row.querySelector('.foot-lang-soon')?.textContent).toContain('Kiswahili');
   });
 

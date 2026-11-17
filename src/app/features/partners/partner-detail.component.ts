@@ -6,86 +6,88 @@ import { environment } from '../../../environments/environment';
 import { LocaleService } from '../../core/locale.service';
 import { SeoService } from '../../core/seo.service';
 import { EmptyStateComponent } from '../../shared/ui/empty-state/empty-state.component';
-import { IconComponent } from '../../shared/ui/icon/icon.component';
 import { ImgComponent } from '../../shared/ui/img/img.component';
 import { NotFoundComponent } from '../not-found/not-found.component';
 import type { PartnerDetail } from '../../core/api-types.public';
 import type { PartnerResult } from './partner.resolver';
 
 /**
- * Doc 52 §3.2 — `/:lang/partners/:slug`: breadcrumb, a large logo, the
- * name and brief, the description (the API's sanitised HTML), "Visit the
- * partner's website" when it has one, then the previous/next partner on the
- * partners page. A 404 renders <app-not-found> (real 404); any other
- * failure keeps a 200 with an error message. `?preview=` makes it noindex.
+ * Library & partners redesign — `/:lang/partners/:slug`, the partner's
+ * profile as on ta3lom.sa: a page header (breadcrumb, the name as the page's
+ * one <h1>, the brief as its lede), then the description (the API's
+ * sanitised HTML, through .prose) beside an aside with the logo on a light
+ * chip, the partner's group, the year and the website. A 404 renders
+ * <app-not-found> (real 404); any other failure keeps a 200 with an error
+ * message. `?preview=` makes it noindex.
  */
 @Component({
   selector: 'app-partner-detail',
-  imports: [RouterLink, EmptyStateComponent, IconComponent, ImgComponent, NotFoundComponent],
+  imports: [RouterLink, EmptyStateComponent, ImgComponent, NotFoundComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  // Unscoped, like components.css: the rules reach the <img> inside app-img.
   encapsulation: ViewEncapsulation.None,
-  // The partner page's logo plate and header row.
   styles: `
-.partner-head{display:grid;grid-template-columns:minmax(0,1fr);gap:20px;align-items:center;margin-bottom:28px}
-@media(min-width:640px){.partner-head{grid-template-columns:160px minmax(0,1fr)}}
-.partner-logo{width:160px;height:160px;padding:16px;background:var(--logo-plate);border-radius:var(--r2);display:grid;place-items:center;overflow:hidden;border:1px solid var(--line)}
-.partner-logo app-img,.partner-logo img,.partner-logo svg{display:block;width:100%;height:100%;object-fit:contain}
-.partner-page .lead{font-size:1.1rem;line-height:1.9;color:var(--text);margin:0 0 16px}
-.partner-visit{display:inline-flex;align-items:center;gap:8px}
-.partner-visit app-icon{width:16px;height:16px}
-.partner-page .prose{margin-bottom:28px}
+.pf-head{background:var(--surface-2);padding-block:52px 44px}
+.pf-head h1{margin:0;font-size:clamp(2rem,4.6vw,3.1rem);line-height:1.3}
+.pf-head p{margin:12px 0 0;color:var(--muted);font-size:1.05rem;line-height:1.85;max-width:70ch}
+.pf-body{padding-block:56px 72px}
+.pf-split{display:grid;grid-template-columns:minmax(0,1fr);gap:40px;align-items:start}
+@media(min-width:960px){.pf-split{grid-template-columns:minmax(0,1fr) 320px}.pf-aside{position:sticky;top:calc(var(--hdr-h) + 20px)}}
+.pf-aside{background:var(--surface-2);border-radius:20px;padding:26px}
+.pf-mark{width:120px;height:120px;border-radius:12px;background:var(--logo-plate-strong);display:grid;place-items:center;overflow:hidden;margin-bottom:16px;box-shadow:inset 0 0 0 1px var(--line-2)}
+.pf-mark app-img,.pf-mark img{display:block;width:100%;height:100%;object-fit:contain;padding:10px}
+.pf-mono{width:100%;height:100%;display:grid;place-items:center;background:var(--teal);color:#fff;font-size:2.5rem;font-weight:600}
+.pf-aside h2{font-size:1.02rem;font-weight:500;margin:0 0 8px}
+.pf-aside p{margin:0 0 10px;font-size:.92rem;color:var(--muted)}
+.pf-site{display:inline-flex;align-items:center;min-height:44px;font-weight:600}
+.pf-empty{color:var(--muted)}
   `,
   template: `
     @if (partner(); as p) {
-      <div class="ph">
+      <div class="pf-head">
         <div class="wrap">
-          <nav class="crumbs">
-            <a [routerLink]="['/', locale()]">{{ dict().nav.home }}</a><span>/</span>
-            <a [routerLink]="['/', locale(), 'partners']">{{ dict().partners.title }}</a><span>/</span>
-            <span>{{ p.name }}</span>
+          <nav class="crumbs" [attr.aria-label]="dict().partners.title">
+            <a [routerLink]="['/', locale()]">{{ dict().nav.home }}</a><span aria-hidden="true">/</span>
+            <a [routerLink]="['/', locale(), 'partners']">{{ dict().nav.partners }}</a><span aria-hidden="true">/</span>
+            <span aria-current="page">{{ p.name }}</span>
           </nav>
           <h1>{{ p.name }}</h1>
+          @if (p.brief) {
+            <p>{{ p.brief }}</p>
+          }
         </div>
       </div>
-      <article class="wrap wrap-pad partner-page">
-        @if (isPreview()) {
-          <p class="preview-note" role="note">{{ dict().partners.previewNote }}</p>
-        }
-        <div class="partner-head">
-          <span class="partner-logo">
-            <app-img [publicId]="p.logoAsset?.publicId" [alt]="p.logoAsset?.alt ?? p.name" [width]="p.logoAsset?.widthPx ?? null" [height]="p.logoAsset?.heightPx ?? null" sizes="160px" kind="logo" [priority]="true" />
-          </span>
-          <div>
-            @if (p.brief) {
-              <p class="lead">{{ p.brief }}</p>
-            }
-            @if (p.url) {
-              <a class="btn btn-primary partner-visit" [href]="p.url" target="_blank" rel="noopener noreferrer">
-                {{ dict().partners.visit }} <app-icon name="external" aria-hidden="true" /><span class="sr">{{ dict().partners.opensNew }}</span>
-              </a>
-            }
+      <section class="pf-body">
+        <div class="wrap">
+          @if (isPreview()) {
+            <p class="preview-note" role="note">{{ dict().partners.previewNote }}</p>
+          }
+          <div class="pf-split">
+            <div>
+              @if (p.body) {
+                <div class="prose" [innerHTML]="p.body"></div>
+              } @else {
+                <p class="pf-empty">{{ dict().partners.noBody }}</p>
+              }
+            </div>
+            <aside class="pf-aside">
+              <span class="pf-mark">
+                @if (p.logoAsset; as logo) {
+                  <app-img [publicId]="logo.publicId" [alt]="logo.alt ?? p.name" [width]="logo.widthPx ?? null" [height]="logo.heightPx ?? null" sizes="120px" kind="logo" [priority]="true" />
+                } @else {
+                  <span class="pf-mono" aria-hidden="true">{{ initial() }}</span>
+                }
+              </span>
+              <h2>{{ dict().partners.types[p.type ?? 'supporter'] }}</h2>
+              @if (p.year) {
+                <p>{{ dict().partners.year }}: <span dir="ltr">{{ p.year }}</span></p>
+              }
+              @if (p.url) {
+                <a class="pf-site" [href]="p.url" target="_blank" rel="noopener noreferrer">{{ dict().partners.site }}<span class="sr"> {{ dict().partners.opensNew }}</span></a>
+              }
+            </aside>
           </div>
         </div>
-        @if (p.body) {
-          <div class="prose" [innerHTML]="p.body"></div>
-        }
-        @if (p.prev || p.next) {
-          <nav class="bn-nav" [attr.aria-label]="dict().partners.title">
-            @if (p.prev; as prev) {
-              <a class="bn-nav-prev" [routerLink]="['/', locale(), 'partners', prev.slug]">
-                <span class="bn-nav-l">‹ {{ dict().partners.prev }}</span><span class="bn-nav-t">{{ prev.name }}</span>
-              </a>
-            }
-            @if (p.next; as next) {
-              <a class="bn-nav-next" [routerLink]="['/', locale(), 'partners', next.slug]">
-                <span class="bn-nav-l">{{ dict().partners.next }} ›</span><span class="bn-nav-t">{{ next.name }}</span>
-              </a>
-            }
-          </nav>
-        }
-        <p class="bn-back"><a [routerLink]="['/', locale(), 'partners']"><span class="arr" aria-hidden="true">←</span> {{ dict().partners.back }}</a></p>
-      </article>
+      </section>
     } @else if (notFound()) {
       <app-not-found />
     } @else if (failed()) {
@@ -115,6 +117,7 @@ export class PartnerDetailComponent {
     const r = this.result();
     return !!r && 'notFound' in r;
   });
+  readonly initial = computed(() => Array.from(this.partner()?.name.trim() ?? '')[0] ?? '');
   readonly failed = computed(() => {
     const r = this.result();
     return !!r && 'error' in r;

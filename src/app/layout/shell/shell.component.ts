@@ -4,12 +4,13 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, NavigationCancel, NavigationEnd, NavigationError, NavigationStart, Router, RouterOutlet } from '@angular/router';
 import { HeaderComponent } from '../header/header.component';
 import { FooterComponent } from '../footer/footer.component';
+import { MiniPlayerComponent } from '../mini-player/mini-player.component';
 import { LocaleService, dirFor, normalizeLocale } from '../../core/locale.service';
 import { PageLoadingService } from '../../core/page-loading.service';
 
 @Component({
   selector: 'app-shell',
-  imports: [RouterOutlet, HeaderComponent, FooterComponent],
+  imports: [RouterOutlet, HeaderComponent, FooterComponent, MiniPlayerComponent],
   template: `
     <div class="route-bar" [class.on]="navigating()" aria-hidden="true"></div>
     <a class="sr" href="#main" (click)="skipToMain($event)">{{ dict().nav.skip }}</a>
@@ -18,6 +19,8 @@ import { PageLoadingService } from '../../core/page-loading.service';
       <router-outlet />
     </main>
     <app-footer />
+    <!-- Library redesign: outside <main> and the router outlet, so playback survives navigation. -->
+    <app-mini-player />
   `,
 })
 export class ShellComponent {

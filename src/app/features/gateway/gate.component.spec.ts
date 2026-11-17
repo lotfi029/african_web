@@ -31,7 +31,7 @@ function render(languages: Language[]): HTMLElement {
 describe('GateComponent', () => {
   it('opens the library for a language with items', () => {
     const el = render([lang('ha', 2, null)]);
-    expect(el.querySelector('.gate > a')?.getAttribute('href')).toBe('/ar/library/videos?itemLang=ha');
+    expect(el.querySelector('.gate > a')?.getAttribute('href')).toBe('/ar/library/all?itemLang=ha');
   });
 
   it('keeps the external site for a language without items', () => {
@@ -48,7 +48,7 @@ describe('GateComponent', () => {
     const el = render([lang('ha', 1, 'https://ha.example.org')]);
     const cell = el.querySelector('.gate-cell')!;
     const [card, visit] = [...cell.querySelectorAll(':scope > a')];
-    expect(card.getAttribute('href')).toBe('/ar/library/videos?itemLang=ha');
+    expect(card.getAttribute('href')).toBe('/ar/library/all?itemLang=ha');
     expect(visit.getAttribute('href')).toBe('https://ha.example.org');
     expect(card.querySelector('a')).toBeNull();
   });
