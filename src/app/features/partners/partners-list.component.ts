@@ -27,13 +27,14 @@ const LIMIT = 24;
 .pp h1{margin:0;font-size:clamp(2rem,4.6vw,3rem)}
 .pp-lede{margin:12px 0 0;color:var(--muted);font-size:1.08rem;max-width:60ch;line-height:1.85}
 .pp-intro{margin-top:18px}
-.pp-group{margin-top:48px}
+.pp-group{margin-top:48px;padding-block:0}
 .pp-group h2{font-size:1.3rem;margin:0 0 20px}
 .pp-grid{list-style:none;margin:0;padding:0;display:grid;gap:20px;grid-template-columns:minmax(0,1fr)}
 @media(min-width:640px){.pp-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(min-width:980px){.pp-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .pp-more{display:flex;flex-direction:column;align-items:center;gap:10px;margin-top:28px}
 .pp-cta{margin-top:56px;background:var(--tint);border-radius:20px;padding:40px 24px;text-align:center}
+/* Both are <section>s: the site's global section padding would double the spacing. */
 .pp-cta h2{font-size:1.3rem;margin:0 0 10px}
 .pp-cta p{margin:0 auto 22px;color:var(--text-2);max-width:56ch;line-height:1.85}
   `,

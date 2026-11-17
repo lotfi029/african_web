@@ -21,7 +21,7 @@ import { LibraryPlayerService } from '../../core/library-player.service';
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     :host { position: sticky; bottom: 0; z-index: 40; display: block; }
-    .mp { background: var(--teal-900); color: #fff; border-top: 3px solid var(--sand); box-shadow: 0 -12px 30px -18px rgba(0, 0, 0, 0.5); }
+    .mp { padding: 0; background: var(--teal-900); color: #fff; border-top: 3px solid var(--sand); box-shadow: 0 -12px 30px -18px rgba(0, 0, 0, 0.5); }
     .mp-in { max-width: 1200px; margin: 0 auto; padding: 10px 16px; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
     .mp-tx { flex: 1 1 200px; min-width: 0; display: flex; flex-direction: column; }
     .mp-tx small { color: #bcc8c5; font-size: 0.78rem; }

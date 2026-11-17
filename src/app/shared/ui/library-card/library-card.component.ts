@@ -16,10 +16,10 @@ const KIND: Record<CardType, ImgKind> = { audio: 'audio', podcast: 'podcast', vi
 /**
  * Library redesign (option D): one card for every library type — cover,
  * language chip, title, the item's own-language title and who presented or
- * wrote it. The whole card opens the item's page; audio and podcast cards
- * also carry a play button that plays in the site-wide player without
- * leaving the list. The play button sits outside the link (no interactive
- * element inside an <a>); the link's ::after covers the card for the click.
+ * wrote it. The whole card is the link to the item's page (one large tap
+ * target); audio and podcast cards also carry a play button, a sibling of
+ * the link laid over the cover (never a button inside an <a>), that plays in
+ * the site-wide player without leaving the list.
  */
 @Component({
   selector: 'app-library-card',
@@ -27,26 +27,26 @@ const KIND: Record<CardType, ImgKind> = { audio: 'audio', podcast: 'podcast', vi
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     :host { display: block; }
-    .lc { position: relative; height: 100%; display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r2); overflow: hidden; box-shadow: var(--sh-1); transition: border-color 0.25s var(--ease), box-shadow 0.25s var(--ease), transform 0.25s var(--ease); }
+    .lc { position: relative; height: 100%; display: flex; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r2); overflow: hidden; box-shadow: var(--sh-1); transition: border-color 0.25s var(--ease), box-shadow 0.25s var(--ease), transform 0.25s var(--ease); }
     .lc:hover { border-color: var(--accent-line); box-shadow: var(--sh-2); transform: translateY(-3px); }
     .lc:focus-within { box-shadow: var(--sh-2), var(--ring); }
     .lc.on { border: 2px solid var(--accent); }
+    .lc-a { flex: 1; display: flex; flex-direction: column; color: inherit; text-decoration: none; border-radius: inherit; }
+    .lc-a:focus-visible { outline: none; }
     .lc-pic { position: relative; display: block; background: var(--tint); overflow: hidden; }
     .lc-pic app-img, .lc-pic img { display: block; width: 100%; height: 100%; object-fit: cover; }
     .lc-ic { position: absolute; inset: 0; display: grid; place-items: center; color: var(--accent); }
     .lc-ic app-icon { width: 40px; height: 40px; }
-    .lc-dur { position: absolute; top: 10px; inset-inline-end: 10px; background: rgba(27, 46, 46, 0.86); color: #fff; font-size: 0.75rem; border-radius: 6px; padding: 2px 7px; direction: ltr; }
-    .lc-play { position: absolute; z-index: 2; bottom: 10px; inset-inline-start: 10px; width: 48px; height: 48px; border-radius: 50%; border: 0; background: #fff; color: var(--teal-900); display: grid; place-items: center; cursor: pointer; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25); }
+    .lc-dur { position: absolute; top: 10px; inset-inline-end: 10px; background: rgba(27, 46, 46, 0.86); color: #fff; font-size: 0.75rem; border-radius: 6px; padding: 2px 7px; }
+    .lc-play { position: absolute; z-index: 2; top: 10px; inset-inline-start: 10px; width: 48px; height: 48px; border-radius: 50%; border: 0; background: #fff; color: var(--teal-900); display: grid; place-items: center; cursor: pointer; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25); }
     .lc-play app-icon { width: 18px; height: 18px; }
     .lc-play:focus-visible { outline: none; box-shadow: var(--ring); }
     .lc-bd { padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 5px; flex: 1; }
     .lc-tags { display: flex; gap: 6px; flex-wrap: wrap; }
     .lc-tag { font-size: 0.75rem; font-weight: 600; border-radius: 999px; padding: 2px 10px; color: var(--sand-text); background: var(--tint); }
     .lc-tag.type { color: var(--accent); background: var(--accent-bg); }
-    .lc-t { margin: 0; font-size: 1rem; line-height: 1.55; }
-    .lc-t a { color: var(--heading); text-decoration: none; }
-    .lc-t a::after { content: ''; position: absolute; inset: 0; z-index: 1; }
-    .lc-t a:focus-visible { outline: none; }
+    .lc-t { margin: 0; font-size: 1rem; line-height: 1.55; color: var(--heading); }
+    .lc-a:hover .lc-t { color: var(--accent); }
     .lc-nat { font-size: 0.86rem; color: var(--text-2); }
     .lc-by { font-size: 0.84rem; color: var(--muted); margin-top: auto; padding-top: 4px; }
     @media (prefers-reduced-motion: reduce) { .lc, .lc:hover { transition: none; transform: none; } }
@@ -54,40 +54,44 @@ const KIND: Record<CardType, ImgKind> = { audio: 'audio', podcast: 'podcast', vi
   template: `
     @let r = row();
     <article class="lc" [class.on]="playing()">
-      <div class="lc-pic" [style.aspect-ratio]="ratio()">
-        @if (r.coverAsset; as cover) {
-          <app-img [publicId]="cover.publicId" alt="" [width]="cover.widthPx" [height]="cover.heightPx" [kind]="kind()" sizes="(min-width: 1100px) 280px, (min-width: 640px) 45vw, 92vw" />
-        } @else if (r.kind === 'document' && r.fileAsset?.previewReady) {
-          <app-img [publicId]="r.fileAsset!.publicId" alt="" kind="pdf" sizes="(min-width: 1100px) 280px, 45vw" />
-        } @else {
-          <span class="lc-ic" aria-hidden="true"><app-icon [name]="icon()" /></span>
-        }
-        @if (duration(); as d) {
-          <span class="lc-dur">{{ d }}</span>
-        }
-        @if (playable(); as item) {
-          <button type="button" class="lc-play" [attr.aria-label]="playLabel()" [attr.aria-pressed]="playing()" (click)="player.toggle(item)">
-            <app-icon [name]="playing() ? 'pause' : 'play'" />
-          </button>
-        }
-      </div>
-      <div class="lc-bd">
-        <div class="lc-tags">
-          @if (showType()) {
-            <span class="lc-tag type">{{ typeLabel() }}</span>
+      <a class="lc-a" [routerLink]="link()">
+        <span class="lc-pic" [style.aspect-ratio]="ratio()">
+          @if (r.coverAsset; as cover) {
+            <app-img [publicId]="cover.publicId" alt="" [width]="cover.widthPx" [height]="cover.heightPx" [kind]="kind()" sizes="(min-width: 1100px) 280px, (min-width: 640px) 45vw, 92vw" />
+          } @else if (r.kind === 'document' && r.fileAsset?.previewReady) {
+            <app-img [publicId]="r.fileAsset!.publicId" alt="" kind="pdf" sizes="(min-width: 1100px) 280px, 45vw" />
+          } @else {
+            <span class="lc-ic" aria-hidden="true"><app-icon [name]="icon()" /></span>
           }
-          @if (languageLabel(); as lang) {
-            <span class="lc-tag">{{ lang }}</span>
+          @if (duration(); as d) {
+            <!-- LTR on an inner span: on the badge itself it would flip its own inset-inline-end into the play button. -->
+            <span class="lc-dur"><span dir="ltr">{{ d }}</span></span>
           }
-        </div>
-        <h3 class="lc-t"><a [routerLink]="link()">{{ r.title }}</a></h3>
-        @if (r.kind === 'item' && r.nativeTitle) {
-          <span class="lc-nat" [attr.dir]="nativeDir()">{{ r.nativeTitle }}</span>
-        }
-        @if (byline(); as by) {
-          <span class="lc-by">{{ by }}</span>
-        }
-      </div>
+        </span>
+        <span class="lc-bd">
+          <span class="lc-tags">
+            @if (showType()) {
+              <span class="lc-tag type">{{ typeLabel() }}</span>
+            }
+            @if (languageLabel(); as lang) {
+              <span class="lc-tag">{{ lang }}</span>
+            }
+          </span>
+          <h3 class="lc-t">{{ r.title }}</h3>
+          @if (r.kind === 'item' && r.nativeTitle) {
+            <span class="lc-nat" [attr.dir]="nativeDir()">{{ r.nativeTitle }}</span>
+          }
+          @if (byline(); as by) {
+            <span class="lc-by">{{ by }}</span>
+          }
+        </span>
+      </a>
+      <!-- A sibling of the link, never inside it: plays in the site-wide player. -->
+      @if (playable(); as item) {
+        <button type="button" class="lc-play" [attr.aria-label]="playLabel()" [attr.aria-pressed]="playing()" (click)="player.toggle(item)">
+          <app-icon [name]="playing() ? 'pause' : 'play'" />
+        </button>
+      }
     </article>
   `,
 })

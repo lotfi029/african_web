@@ -95,6 +95,13 @@ const PUBLIC_ROUTES = [
   '/ar/library/videos',
   '/ar/library/podcasts',
   '/ar/library/images',
+  // Library redesign: the cross-type section (also what a language chip
+  // opens), books and files, and one English "all".
+  '/ar/library/all',
+  '/ar/library/all?itemLang=am',
+  '/en/library/all',
+  '/ar/library/books',
+  '/ar/library/files',
   '/ar/governance/assembly-members',
   '/ar/governance/board-members',
   '/ar/governance/assembly-meetings',
@@ -163,6 +170,25 @@ async function newsPostRoutes() {
     if (!res.ok) return [];
     const slug = (await res.json())?.data?.[0]?.slug;
     return slug ? [`/ar/news/${slug}`, `/en/news/${slug}`, '/ar/news/__no-such-post__'] : [];
+  } catch {
+    return [];
+  }
+}
+
+// Library redesign: the first entry of the cross-type feed and the first
+// book/file, each on its own page, plus an unknown item (a 404).
+async function libraryEntryRoutes() {
+  try {
+    const res = await fetch(new URL('/api/v1/library/all?limit=48', BASE_URL), { signal: AbortSignal.timeout(5000) });
+    if (!res.ok) return [];
+    const rows = (await res.json())?.data ?? [];
+    const item = rows.find((r) => r.kind === 'item');
+    const doc = rows.find((r) => r.kind === 'document');
+    return [
+      ...(item ? [`/ar/library/item/${item.slug}`, `/en/library/item/${item.slug}`] : []),
+      ...(doc ? [`/ar/library/doc/${doc.slug}`] : []),
+      '/ar/library/item/no-such-item',
+    ];
   } catch {
     return [];
   }
@@ -237,6 +263,9 @@ const ADMIN_ROUTES = [
   '/admin/library/videos',
   '/admin/library/podcasts',
   '/admin/library/images',
+  // Library redesign: one screen for all six types (books and files too).
+  '/admin/library/books',
+  '/admin/library/files',
   '/admin/governance/members',
   '/admin/governance/meetings',
   // Doc 52 §1.6: the assembly screen, one document screen per category
@@ -257,6 +286,8 @@ const ADMIN_ROUTES = [
   { path: '/admin/news', label: 'news-editor', open: '.adm-h .btn-primary', waitFor: '.modal.open' },
   // Doc 52 §3.4: the partners dashboard's editor (its three panels are on /admin/partners above).
   { path: '/admin/partners', label: 'partners-editor', open: '.adm-h .btn-primary', waitFor: '.modal.open' },
+  // Library redesign: the paste-first wizard, opened on "Add item".
+  { path: '/admin/library/videos', label: 'library-wizard', open: '.adm-h .btn-primary', waitFor: '.modal.open .lw' },
 ];
 
 // isMobile+hasTouch is a Chromium-only context option (device emulation),
@@ -1196,6 +1227,17 @@ async function main() {
     const partners = await partnerRoutes();
     if (partners.length) publicRoutes.splice(publicRoutes.indexOf('/ar/__no-such-page__'), 0, ...partners);
     else console.warn('⚠ no published partner found through the API — partner page skipped');
+    const entries = await libraryEntryRoutes();
+    if (entries.length > 1) publicRoutes.splice(publicRoutes.indexOf('/ar/__no-such-page__'), 0, ...entries);
+    else console.warn('⚠ no published library entry found through the API — item pages skipped');
+  }
+  // ROUTE_MATCH=<regex>: check only the routes it matches (e.g. the pages a change touched).
+  if (process.env.ROUTE_MATCH) {
+    const re = new RegExp(process.env.ROUTE_MATCH);
+    const keep = publicRoutes.filter((r) => re.test(r));
+    publicRoutes.length = 0;
+    publicRoutes.push(...keep);
+    console.log(`ROUTE_MATCH: ${keep.length} public route(s)`);
   }
 
   // `reducedMotion: 'reduce'` (review item 8): otherwise scroll-reveal
@@ -1232,7 +1274,9 @@ async function main() {
     // asked about first).
     if (runAdmin) {
       console.log(`\nAdmin routes against ${BASE_URL} (ADMIN_STATE=${ADMIN_STATE})`);
-      await runArea('admin', ADMIN_ROUTES, { storageState: ADMIN_STATE });
+      const re = process.env.ROUTE_MATCH ? new RegExp(process.env.ROUTE_MATCH) : null;
+      const adminRoutes = re ? ADMIN_ROUTES.filter((r) => re.test(typeof r === 'string' ? r : r.path)) : ADMIN_ROUTES;
+      await runArea('admin', adminRoutes, { storageState: ADMIN_STATE });
     }
     if (runPublic) {
       console.log(`\nPublic routes against ${BASE_URL}`);

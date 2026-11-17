@@ -37,12 +37,12 @@ const PAGE_SIZE = 25;
   styles: `
     .lh-tabs { display: flex; gap: 4px; overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 6px; margin-bottom: 12px; }
     .lh-tabs a { padding: 10px 14px; border-radius: 10px; text-decoration: none; white-space: nowrap; color: var(--text-2); font-size: 0.92rem; min-height: 44px; display: inline-flex; align-items: center; }
-    .lh-tabs a.on { background: var(--accent); color: var(--on-accent); font-weight: 700; }
+    .lh-tabs a.on { background: var(--accent-bg); color: var(--accent); font-weight: 700; box-shadow: inset 0 0 0 1px var(--accent-line); }
     .lh-bar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 12px; }
     .lh-chip { min-height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--text-2); font: inherit; font-size: 0.85rem; cursor: pointer; }
     .lh-chip.on { background: var(--teal-900); border-color: var(--teal-900); color: #fff; }
     .lh-chip.broken.on { background: var(--danger-fg); border-color: var(--danger-fg); }
-    .lh-search { margin-inline-start: auto; min-height: 40px; border: 1px solid var(--line); border-radius: 10px; padding: 0 12px; font: inherit; font-size: 0.9rem; min-width: 220px; background: var(--surface); color: var(--text); }
+    .lh-search { margin-inline-start: auto; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; padding: 0 12px; font: inherit; font-size: 1rem; min-width: 220px; background: var(--surface); color: var(--text); }
     .lh-pager { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-top: 12px; font-size: 0.85rem; color: var(--muted); }
     .lh-pager div { display: flex; gap: 6px; }
     @media (max-width: 599.98px) { .lh-search { min-width: 0; flex: 1 1 100%; margin-inline-start: 0; } }

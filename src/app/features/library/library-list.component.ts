@@ -49,7 +49,8 @@ const keyOf = (q: Query) => JSON.stringify(q);
   imports: [RouterLink, EmptyStateComponent, LibraryCardComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
-    .lh { background: var(--teal-900); color: #fff; }
+    /* .lh and .lr are <section>s: the site's global section padding is reset here. */
+    .lh { background: var(--teal-900); color: #fff; padding: 0; }
     .lh-in { max-width: 1200px; margin: 0 auto; padding: 34px 20px 0; }
     .lh .crumbs, .lh .crumbs a { color: #c9d3d2; }
     .lh .crumbs a:hover { color: #fff; }
@@ -57,8 +58,8 @@ const keyOf = (q: Query) => JSON.stringify(q);
     .lh-top > div { flex: 1 1 340px; }
     .lh h1 { color: #fff; margin: 0 0 6px; font-size: clamp(1.8rem, 4vw, 2.3rem); }
     .lh p { margin: 0; color: #d9e2e1; line-height: 1.8; max-width: 620px; }
-    .lh-lang { display: inline-flex; align-items: center; gap: 6px; margin-top: 10px; min-height: 36px; padding: 0 6px 0 14px; border-radius: 999px; border: 0; background: rgba(255, 255, 255, 0.12); color: #fff; font: inherit; font-size: 0.9rem; cursor: pointer; }
-    .lh-lang span { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: rgba(255, 255, 255, 0.16); }
+    .lh-lang { display: inline-flex; align-items: center; gap: 6px; margin-top: 10px; min-height: 44px; padding: 0 6px 0 14px; border-radius: 999px; border: 0; background: rgba(255, 255, 255, 0.12); color: #fff; font: inherit; font-size: 0.9rem; cursor: pointer; }
+    .lh-lang span { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: rgba(255, 255, 255, 0.16); }
     .lh-search { flex: 1 1 400px; max-width: 560px; display: flex; gap: 8px; }
     .lh-search input { flex: 1; min-width: 0; height: 52px; border: 0; border-radius: 14px; padding: 0 16px; font: inherit; font-size: 1rem; background: #fff; color: #1e2a29; }
     .lh-search input:focus-visible { outline: 3px solid var(--sand); outline-offset: 2px; }
@@ -82,7 +83,7 @@ const keyOf = (q: Query) => JSON.stringify(q);
     .lf-note { font-size: 0.8rem; color: var(--muted); margin: 2px 0 0; }
     .lf select { height: 44px; border: 1px solid var(--line); border-radius: 10px; padding: 0 10px; font: inherit; background: var(--surface); color: var(--text); }
     .lf-clear { min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface-2); color: var(--text-2); font: inherit; cursor: pointer; }
-    .lr { flex: 999 1 560px; min-width: 0; }
+    .lr { flex: 999 1 560px; min-width: 0; padding: 0; }
     .lr-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; font-size: 0.92rem; color: var(--text-2); }
     .lr-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 4px 0 12px; border-radius: 999px; background: var(--accent-bg); color: var(--accent); font-weight: 600; font-size: 0.85rem; }
     .lr-chip button { width: 26px; height: 26px; border: 0; border-radius: 50%; background: var(--surface); color: var(--accent); cursor: pointer; font: inherit; }
