@@ -20,7 +20,7 @@ import { AdminMembersComponent } from '../governance/members.component';
 import { AdminMeetingsComponent } from '../governance/meetings.component';
 import { AdminBodyComponent } from '../governance/body.component';
 import { AdminDocumentsScreenComponent } from '../governance/documents-screen.component';
-import { AdminLibraryScreenComponent } from '../library/library-screen.component';
+import { DOC_KEYS, ITEM_KEYS } from '../library/library-admin';
 import { AdminLicencesComponent } from '../licences/licences.component';
 import { AdminBeneficiariesComponent } from '../beneficiaries/beneficiaries.component';
 import { AdminGateComponent } from '../settings/gate.component';
@@ -42,7 +42,6 @@ const SCREENS: [string, Type<unknown>][] = [
   ['meetings', AdminMeetingsComponent],
   ['bodies', AdminBodyComponent],
   ['documents', AdminDocumentsScreenComponent],
-  ['library', AdminLibraryScreenComponent],
   ['licences', AdminLicencesComponent],
   ['beneficiaries', AdminBeneficiariesComponent],
   ['languages', AdminGateComponent],
@@ -81,6 +80,17 @@ describe('contract manifest covers every kernel form field', () => {
     const sent = fields.filter((f) => f.kind !== 'readonly').map((f) => f.name);
     expect(sent.length).toBeGreaterThan(0);
     const missing = sent.filter((name) => !KERNEL_WRITE_FIELDS[collection].includes(name));
+    expect(missing, `add to KERNEL_WRITE_FIELDS['${collection}'] in scripts/contract-manifest.mjs`).toEqual([]);
+  });
+});
+
+// Library redesign: the wizard sends a fixed set of keys per collection (not kernel FieldDefs).
+describe('contract manifest covers the library wizard', () => {
+  it.each([
+    ['library', ITEM_KEYS],
+    ['library-documents', DOC_KEYS],
+  ] as const)('%s', (collection, keys) => {
+    const missing = keys.filter((k) => !KERNEL_WRITE_FIELDS[collection].includes(k));
     expect(missing, `add to KERNEL_WRITE_FIELDS['${collection}'] in scripts/contract-manifest.mjs`).toEqual([]);
   });
 });

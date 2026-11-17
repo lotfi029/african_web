@@ -39,6 +39,9 @@ import { ChannelIconComponent } from '../../../shared/ui/channel-icon/channel-ic
          collection screen (this one component). Above both the >=760px
          table and the stacked cards, since it applies to whichever one is
          actually visible. -->
+    <!-- Off when the screen filters on the server (library redesign): this
+         bar only filters the rows already loaded. -->
+    @if (toolbar()) {
     <div class="adm-list-toolbar">
       <input
         type="search"
@@ -57,7 +60,8 @@ import { ChannelIconComponent } from '../../../shared/ui/channel-icon/channel-ic
       }
       <span class="adm-list-count">{{ countLabel() }}</span>
     </div>
-    @if (truncationNote(); as note) {
+    }
+    @if (toolbar() && truncationNote(); as note) {
       <p class="adm-list-note">{{ note }}</p>
     }
     @if (sortable() && filterActive()) {
@@ -245,6 +249,8 @@ export class CollectionTableComponent<T extends KernelRow> {
    * just gets a plain count with no truncation note (correct for every
    * collection nowhere near 100 rows, which is most of them today). */
   readonly total = input<number | undefined>(undefined);
+  /** Show the search/status/count bar. A screen that filters and pages on the server turns it off. */
+  readonly toolbar = input(true);
   /** Doc 46 F4: extra row buttons before Edit. None by default. */
   readonly rowActions = input<RowActionDef<T>[]>([]);
   /** Doc 46 F4: returns why a row can't be deleted (Delete is then

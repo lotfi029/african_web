@@ -5,6 +5,7 @@ import { LocaleService } from '../../../core/locale.service';
 import { AdminApiService } from '../../../core/admin-api.service';
 import { AdminAuthService } from '../../../core/admin-auth.service';
 import type { AdminPartner, AdminSiteSettings, PagedResult } from '../../../core/api-types.admin';
+import { PARTNER_TYPES } from '../../../core/api-types.public';
 import type { ApiError } from '../../../core/interceptors/error.interceptor';
 import { messageFor } from '../../../core/error-messages';
 import { ToastService } from '../../../shared/ui/toast/toast.service';
@@ -15,6 +16,7 @@ import { AssetLookupService } from '../kernel/asset-lookup.service';
 import { MdFieldComponent } from '../kernel/md-field.component';
 import { mintPreviewToken, partnerPreviewHref } from '../kernel/preview-link';
 import { publicPageHref } from '../kernel/public-page-link';
+import { LogoCheckPanelComponent } from './logo-check-panel.component';
 
 /** Doc 51 §3.2: the API's limits, checked before saving. */
 export const PARTNER_BRIEF_MAX = 600;
@@ -27,8 +29,19 @@ const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
  * must be http(s), an edited slug must keep the API's shape, and a published partner shown on the landing page needs
  * a logo (doc 51 D5; the API answers 409 PUBLISH_BLOCKED otherwise).
  */
-export function validatePartner(d: Record<string, unknown>, msg: { badUrl: string; badSlug: string; needLogo: string }): ValidationResult {
+export function validatePartner(
+  d: Record<string, unknown>,
+  msg: { badUrl: string; badSlug: string; needLogo: string; badYear?: string; logoRules?: string },
+  logoBlocked = false,
+): ValidationResult {
   if ('slug' in d && !SLUG_RE.test(String(d['slug'] ?? '').trim())) return { field: 'slug', message: msg.badSlug };
+  // API 024: an optional year, 1900–2100.
+  const year = d['year'];
+  if (year !== null && year !== undefined && year !== '' && (!Number.isInteger(Number(year)) || Number(year) < 1900 || Number(year) > 2100)) {
+    return { field: 'year', message: msg.badYear ?? msg.badUrl };
+  }
+  // The logo panel found a hard rule failing (the API refuses the same logo).
+  if (logoBlocked && d['logoAssetId']) return { field: 'logoAssetId', message: msg.logoRules ?? msg.needLogo };
   const url = String(d['url'] ?? '').trim();
   if (url && !HTTP_URL_RE.test(url)) return { field: 'url', message: msg.badUrl };
   if (d['isPublished'] && d['showOnHome'] && !d['logoAssetId']) return { field: 'logoAssetId', message: msg.needLogo };
@@ -50,7 +63,7 @@ export function moveId(ids: string[], index: number, dir: -1 | 1): string[] {
 }
 
 const EMPTY: Partial<AdminPartner> = {
-  nameAr: '', nameEn: '', briefAr: '', briefEn: '', bodyAr: '', bodyEn: '', logoAssetId: null, url: '',
+  nameAr: '', nameEn: '', type: 'supporter', year: null, briefAr: '', briefEn: '', bodyAr: '', bodyEn: '', logoAssetId: null, url: '',
   isPublished: true, showOnHome: false, showOnPage: true,
 };
 
@@ -71,7 +84,7 @@ type SectionSettings = Required<Pick<AdminSiteSettings, 'partnersHomeLimit' | 'p
  */
 @Component({
   selector: 'app-admin-partners',
-  imports: [FormsModule, CollectionTableComponent, InlineEditorComponent, MdFieldComponent],
+  imports: [FormsModule, CollectionTableComponent, InlineEditorComponent, MdFieldComponent, LogoCheckPanelComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="adm-h">
@@ -94,7 +107,13 @@ type SectionSettings = Required<Pick<AdminSiteSettings, 'partnersHomeLimit' | 'p
       (previewClick)="preview(editing() ?? {})"
       (saved)="onSaved()"
       (cancelled)="editing.set(null)"
-    />
+      (draftChange)="liveDraft.set($event)"
+    >
+      <!-- Library & partners redesign: the chosen logo's checks, fixes and previews. -->
+      <div adm-editor-extra class="full">
+        <app-logo-check-panel [assetId]="liveLogo()" (fixed)="onLogoFixed($event)" (blocked)="logoBlocked.set($event)" />
+      </div>
+    </app-inline-editor>
 
     <div class="panel">
       <h3>{{ t().allT }} <span class="pill ok">{{ rows().length }}</span></h3>
@@ -190,6 +209,7 @@ export class AdminPartnersComponent {
     const t = this.t();
     return [
       { label: a.fNameAr, value: (r) => r.nameAr, isPrimary: true, secondary: (r) => r.nameEn },
+      { label: a.logo.fType, value: (r) => this.dict().partners.groups[r.type ?? 'supporter'] },
       { label: t.colSlug, value: (r) => r.slug, mono: true },
       { label: t.colHome, value: (r) => (r.showOnHome ? '✓' : '—'), mono: true },
       { label: t.colPage, value: (r) => (r.showOnPage ? '✓' : '—'), mono: true },
@@ -215,11 +235,15 @@ export class AdminPartnersComponent {
   readonly fields = computed<FieldDef[]>(() => {
     const a = this.dict().admin;
     const t = this.t();
+    const lg = a.logo;
     const slug: FieldDef[] = this.isNew() ? [] : [{ group: t.grpBasic, name: 'slug', label: t.fSlug, kind: 'text', dir: 'ltr', hint: t.slugHint, maxLength: 191 }];
     return [
       { group: t.grpBasic, name: 'nameAr', label: a.fNameAr, kind: 'text', required: true, maxLength: 191 },
       { group: t.grpBasic, name: 'nameEn', label: a.fNameEn, kind: 'text', dir: 'ltr', hint: this.isNew() ? t.slugHint : undefined, maxLength: 191 },
       ...slug,
+      // API 024: the partners page group and the year the partnership started.
+      { group: t.grpBasic, name: 'type', label: lg.fType, kind: 'select', options: PARTNER_TYPES.map((v) => ({ value: v, label: this.dict().partners.groups[v] })) },
+      { group: t.grpBasic, name: 'year', label: lg.fYear, kind: 'number', hint: lg.fYearHint, dir: 'ltr' },
       { group: t.grpBasic, name: 'logoAssetId', label: a.fLogo, kind: 'asset', assetKind: 'image' },
       { group: t.grpBasic, name: 'url', label: a.fUrl, kind: 'text', dir: 'ltr', placeholder: 'https://', maxLength: 255 },
       { group: t.grpBrief, name: 'briefAr', label: a.fBriefAr, kind: 'textarea', maxLength: PARTNER_BRIEF_MAX, enforceMax: true },
@@ -232,7 +256,29 @@ export class AdminPartnersComponent {
     ];
   });
 
-  readonly validate = (d: Record<string, unknown>): ValidationResult => validatePartner(d, this.t());
+  readonly validate = (d: Record<string, unknown>): ValidationResult =>
+    validatePartner(d, { ...this.t(), badYear: this.dict().admin.logo.badYear, logoRules: this.dict().admin.logo.mustFix }, this.logoBlocked());
+
+  /** The editor's live draft (draftChange), so the logo panel follows the logo being picked. */
+  readonly liveDraft = signal<Record<string, unknown>>({});
+  readonly liveLogo = computed(() => (this.editing() ? ((this.liveDraft()['logoAssetId'] as string | null | undefined) ?? null) : null));
+  readonly logoBlocked = signal(false);
+
+  /**
+   * A fixed copy of the logo was made: switch the form to it. The editor keeps
+   * fields the admin touched when handed a new draft (inline-editor.component.ts),
+   * so an existing partner is first re-based on the live draft, then given the
+   * new logo on the next tick; a new partner's draft is simply replaced.
+   */
+  onLogoFixed(assetId: string): void {
+    const latest = { ...this.liveDraft() };
+    if (latest['id']) {
+      this.editing.set(latest);
+      setTimeout(() => this.editing.set({ ...latest, logoAssetId: assetId }));
+    } else {
+      this.editing.set({ ...latest, logoAssetId: assetId });
+    }
+  }
 
   constructor() {
     this.load();

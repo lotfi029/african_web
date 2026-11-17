@@ -207,6 +207,8 @@ export interface AdminLibraryItem {
   sourceType: string | null;
   embedUrl: string | null;
   coverAssetId: string | null;
+  /** Cleared by the nightly link check when the provider link stops working. */
+  isAvailable?: boolean;
   /** API 023: the home page's main card for its section. */
   isFeatured?: boolean;
   isPublished: boolean;
@@ -317,6 +319,9 @@ export interface AdminPartner {
   briefEn: string | null;
   logoAssetId: string | null;
   url: string | null;
+  /** API migration 024: the partners page group, and the year the partnership started. */
+  type?: 'implementation' | 'supporter' | 'award';
+  year?: number | null;
   /** Doc 51 §3: the detail page slug (generated on create), its description and placement. */
   slug: string;
   bodyAr: string | null;
@@ -689,4 +694,29 @@ export interface AdminOverview {
   /** Doc 51 §1.4: every document (drafts included) per category slug. Optional: absent before API PR E. */
   documentsByCategory?: Record<string, number>;
   recentActivity: AdminOverviewActivity[];
+}
+
+/** Library redesign: `POST admin/library/resolve` — a pasted link, resolved before saving. */
+export interface AdminResolvedLink {
+  sourceType: 'youtube' | 'soundcloud' | 'spotify' | 'upload' | 'link';
+  providerRef: string | null;
+  embedUrl: string | null;
+  title: string | null;
+  artworkUrl: string | null;
+  durationSeconds: number | null;
+  /** An existing item with the same provider link. */
+  duplicateOf: { id: string; slug: string; titleAr: string } | null;
+}
+
+/** Library & partners redesign: `GET admin/media/:id/logo-check` (API logo-check.ts). */
+export type LogoCheckKey = 'format' | 'size' | 'dimensions' | 'ratio' | 'background' | 'margin' | 'photo' | 'contrast';
+export interface LogoCheck {
+  key: LogoCheckKey;
+  status: 'ok' | 'warn' | 'fail';
+  values: Record<string, number | string | boolean>;
+}
+export interface LogoReport {
+  checks: LogoCheck[];
+  canSave: boolean;
+  fixes: { trim: boolean; removeBackground: boolean };
 }

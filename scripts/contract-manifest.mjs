@@ -28,7 +28,9 @@ export const NEWS_ITEM_KEYS = ['id', 'slug', 'title', 'excerpt', 'body', 'coverA
 export const PRODUCT_KEYS = ['id', 'slug', 'title', 'summary', 'priceSar', 'imageAsset', 'sortOrder'];
 // Doc 51 §3.4 (API PR G): slug + hasBody; sortOrder is deprecated (kept one
 // release), so it is tolerated but no longer required.
-export const PARTNER_KEYS = ['id', 'slug', 'name', 'brief', 'logoAsset', 'url', 'hasBody'];
+// API 024 (library & partners redesign): type (the page's group) and year.
+// The web reads both as optional, so it also runs against an older API.
+export const PARTNER_KEYS = ['id', 'slug', 'type', 'year', 'name', 'brief', 'logoAsset', 'url', 'hasBody'];
 export const PARTNER_DETAIL_KEYS = [...PARTNER_KEYS, 'body', 'prev', 'next'];
 export const PARTNER_REF_KEYS = ['slug', 'name'];
 export const PARTNERS_PAGE_KEYS = ['data', 'total', 'page', 'limit', 'intro'];
@@ -135,7 +137,8 @@ export const KERNEL_WRITE_FIELDS = {
   // 018: the org chart's positions (admin/org-chart screen).
   'org-positions': ['nameAr', 'nameEn', 'parentId', 'tone', 'showHolders', 'isPublished'],
   news: ['titleAr', 'titleEn', 'publishedOn', 'coverAssetId', 'excerptAr', 'excerptEn', 'bodyAr', 'bodyEn', 'isFeatured', 'isPublished'],
-  partners: ['nameAr', 'nameEn', 'slug', 'logoAssetId', 'url', 'briefAr', 'briefEn', 'bodyAr', 'bodyEn', 'isPublished', 'showOnHome', 'showOnPage'],
+  // API 024: the partners page group and the partnership's year.
+  partners: ['nameAr', 'nameEn', 'slug', 'type', 'year', 'logoAssetId', 'url', 'briefAr', 'briefEn', 'bodyAr', 'bodyEn', 'isPublished', 'showOnHome', 'showOnPage'],
   // API 020: «مجالات عملنا» — the price is no longer edited, the card's link is.
   products: ['titleAr', 'titleEn', 'linkUrl', 'imageAssetId', 'summaryAr', 'summaryEn', 'isFeatured', 'isPublished'],
   // API 021: the library's books and files (admin/library-documents).
@@ -164,6 +167,9 @@ export const ROUTES = [
   { method: 'GET', path: '/languages' },
   { method: 'GET', path: '/library/{type}' },
   { method: 'GET', path: '/library-documents/{type}' },
+  // Library redesign: item pages (link items, and books/files).
+  { method: 'GET', path: '/library/items/{slug}' },
+  { method: 'GET', path: '/library-documents/items/{slug}' },
   { method: 'GET', path: '/news' },
   { method: 'GET', path: '/news/{slug}', response: NEWS_DETAIL_KEYS },
   { method: 'GET', path: '/beneficiaries' },
@@ -241,9 +247,14 @@ export const ROUTES = [
   { method: 'GET', path: '/admin/media/integrity' },
   { method: 'PATCH', path: '/admin/media/{id}', body: ['altAr', 'altEn'] },
   { method: 'DELETE', path: '/admin/media/{id}' },
+  // Library & partners redesign: partner logo checks and fixes.
+  { method: 'GET', path: '/admin/media/{id}/logo-check' },
+  { method: 'POST', path: '/admin/media/{id}/logo-fix' },
   // admin: bespoke writes
   { method: 'POST', path: '/admin/library/{id}/refresh-cover' },
   { method: 'GET', path: '/admin/library/{id}' },
+  // Library redesign: the wizard checks a pasted link before saving.
+  { method: 'POST', path: '/admin/library/resolve', body: ['url'] },
   { method: 'POST', path: '/admin/partners/home-order', body: ['ids'] },
   { method: 'PATCH', path: '/admin/licences/{id}/primary' },
   { method: 'GET', path: '/admin/doc-categories' },

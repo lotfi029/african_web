@@ -5,6 +5,7 @@ import { ActivatedRoute, NavigationCancel, NavigationEnd, NavigationError, Navig
 import { HeaderComponent } from '../header/header.component';
 import { FooterComponent } from '../footer/footer.component';
 import { MiniPlayerComponent } from '../mini-player/mini-player.component';
+import { LibraryPlayerService } from '../../core/library-player.service';
 import { LocaleService, dirFor, normalizeLocale } from '../../core/locale.service';
 import { PageLoadingService } from '../../core/page-loading.service';
 
@@ -19,8 +20,11 @@ import { PageLoadingService } from '../../core/page-loading.service';
       <router-outlet />
     </main>
     <app-footer />
-    <!-- Library redesign: outside <main> and the router outlet, so playback survives navigation. -->
-    <app-mini-player />
+    <!-- Library redesign: outside <main> and the router outlet, so playback
+         survives navigation; loaded only once something is played. -->
+    @defer (when player.item()) {
+      <app-mini-player />
+    }
   `,
 })
 export class ShellComponent {
@@ -33,6 +37,7 @@ export class ShellComponent {
   // `this.localeSvc` directly since this class predates any template
   // needing `dict()`.
   readonly dict = this.localeSvc.dict;
+  readonly player = inject(LibraryPlayerService);
 
   /** A navigation (resolvers waiting on the API) or a page's own load has been pending for >150ms. */
   readonly navigating = signal(false);

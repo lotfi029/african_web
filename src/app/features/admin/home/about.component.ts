@@ -102,7 +102,7 @@ export class AdminAboutComponent {
 
   // `kind` is fixed per panel/row, never a user-editable field — folded
   // into the body here rather than as a FieldDef (same reasoning as
-  // library-screen.component.ts's `type`).
+  // library-hub.component.ts's `type`).
   transformFor(draft: Record<string, unknown> | null): (body: Record<string, unknown>) => Record<string, unknown> {
     const kind = draft?.['kind'];
     return (body) => ({ ...body, kind });
