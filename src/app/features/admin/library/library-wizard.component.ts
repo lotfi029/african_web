@@ -23,6 +23,8 @@ type SaveMode = 'publish' | 'draft' | 'keep';
 const HTTP_RE = /^https?:\/\/\S+$/i;
 /** Mirrors the API's externalUrl rule: an http(s) URL or a site path with a single leading "/". */
 const LINK_RE = /^(https?:\/\/\S+|\/(?!\/)\S*)$/i;
+/** Mirrors the API's refusal of a pasted /files/<id>: no row owns that upload, so visitors would get 404. */
+const OWN_FILE_RE = /^\/files\//i;
 
 /**
  * Library redesign, admin option B — the paste-first wizard behind "Add item"
@@ -134,7 +136,7 @@ const LINK_RE = /^(https?:\/\/\S+|\/(?!\/)\S*)$/i;
               <label for="lw-ext">{{ w().orLink }}</label>
               <input id="lw-ext" dir="ltr" [value]="str('externalUrl')" (input)="set('externalUrl', $any($event.target).value)" placeholder="https://" />
               @if (str('externalUrl') && !extValid()) {
-                <p class="lw-msg bad" role="alert">{{ a().wf.badLink }}</p>
+                <p class="lw-msg bad" role="alert">{{ extIsOwnFile() ? w().ownFile : a().wf.badLink }}</p>
               }
             </div>
           }
@@ -492,8 +494,9 @@ export class LibraryWizardComponent {
 
   readonly extValid = computed(() => {
     const v = this.str('externalUrl');
-    return !v || LINK_RE.test(v);
+    return !v || (LINK_RE.test(v) && !OWN_FILE_RE.test(v));
   });
+  readonly extIsOwnFile = computed(() => OWN_FILE_RE.test(this.str('externalUrl')));
 
   onPicked(id: string | null): void {
     const p = this.picker();

@@ -1019,6 +1019,10 @@ a.ncard:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
 @media(hover:hover) and (min-width:1000px){a.ncard:hover{transform:translateY(-4px);box-shadow:var(--sh-2);border-color:transparent}}
 .ncard .pic{display:block;aspect-ratio:16/9;background:var(--tint);overflow:hidden}
 .ncard .pic app-img,.ncard .pic img,.ncard .pic svg{display:block;width:100%;height:100%;object-fit:cover}
+/* Library card (shared/ui/library-card): the <img> and placeholder <svg> live inside <app-img>, out of the card's scoped styles. Without this the image drew at its own pixel size, so a phone (400w variant) and a desktop (800w) cropped the same cover differently. */
+.lc-pic app-img img,.lc-pic app-img app-thumb-fallback,.lc-pic app-img svg{display:block;width:100%;height:100%;object-fit:cover}
+/* Same for the cover/preview on a library document's page (features/library/library-item). */
+.li-doc-pic app-img img,.li-doc-pic app-img app-thumb-fallback,.li-doc-pic app-img svg{display:block;width:100%;height:100%;object-fit:cover}
 .ncard .bd{display:flex;flex-direction:column;gap:8px;padding:18px 20px 22px}
 .ncard time{font-size:.85rem;color:var(--muted)}
 .ncard h3{margin:0;font-size:1.12rem;line-height:1.5;color:var(--heading);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}

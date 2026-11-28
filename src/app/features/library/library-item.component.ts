@@ -45,12 +45,17 @@ const AUDIO_FRAME: Record<string, number> = { soundcloud: 166, spotify: 232 };
     .li-stage { border-radius: var(--r3); overflow: hidden; background: var(--teal-900); }
     .li-stage.video { aspect-ratio: 16 / 9; }
     .li-stage iframe { width: 100%; height: 100%; border: 0; display: block; }
-    .li-stage.audio { background: transparent; }
+    /* Heights are classes, not [style.height.px]: the CSP is nonce-only for
+       styles, so a server-rendered style="…" attribute is dropped until hydration. */
+    .li-stage.audio { background: transparent; height: 166px; }
+    .li-stage.audio.tall { height: 232px; }
     .li-stage.photo { background: var(--tint); }
     .li-stage.photo app-img, .li-stage.photo img { display: block; width: 100%; height: auto; max-height: 78vh; object-fit: contain; }
     .li-doc { display: flex; gap: 22px; align-items: flex-start; flex-wrap: wrap; }
     .li-doc-pic { flex: 0 0 200px; aspect-ratio: 3 / 4; border-radius: var(--r2); overflow: hidden; background: var(--tint); display: grid; place-items: center; color: var(--accent); }
-    .li-doc-pic app-img, .li-doc-pic img { width: 100%; height: 100%; object-fit: cover; }
+    /* Pinned to the frame: its height comes from aspect-ratio, which a height:100% child can't resolve against. */
+    .li-doc-pic { position: relative; }
+    .li-doc-pic > app-img { position: absolute; inset: 0; display: block; }
     .li-doc-pic app-icon { width: 48px; height: 48px; }
     .li-note { padding: 18px; border-radius: var(--r2); background: var(--tint); color: var(--text-2); margin: 0; }
     .li-tags { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
@@ -63,6 +68,7 @@ const AUDIO_FRAME: Record<string, number> = { soundcloud: 166, spotify: 232 };
     .li-desc { margin: 0; line-height: 1.9; color: var(--text-2); max-width: 72ch; white-space: pre-line; }
     .li-actions { display: flex; gap: 10px; flex-wrap: wrap; }
     .li-actions app-icon { width: 16px; height: 16px; }
+    .li-doc .li-actions { align-self: center; }
   `,
   template: `
     @if (row(); as r) {
@@ -83,7 +89,7 @@ const AUDIO_FRAME: Record<string, number> = { soundcloud: 166, spotify: 232 };
                   <app-img [publicId]="r.coverAsset?.publicId" [alt]="r.coverAsset?.alt ?? r.title" [width]="r.coverAsset?.widthPx ?? null" [height]="r.coverAsset?.heightPx ?? null" sizes="(min-width: 1100px) 800px, 100vw" kind="image" [priority]="true" />
                 </div>
               } @else if (embed(); as src) {
-                <div class="li-stage" [class.video]="isVideoFrame()" [class.audio]="!isVideoFrame()" [style.height.px]="isVideoFrame() ? null : audioHeight()">
+                <div class="li-stage" [class.video]="isVideoFrame()" [class.audio]="!isVideoFrame()" [class.tall]="!isVideoFrame() && audioHeight() > 166">
                   <iframe [src]="src" [title]="r.title" referrerpolicy="strict-origin-when-cross-origin" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen loading="lazy"></iframe>
                 </div>
               } @else {
@@ -95,12 +101,12 @@ const AUDIO_FRAME: Record<string, number> = { soundcloud: 166, spotify: 232 };
                   @if (r.coverAsset; as cover) {
                     <app-img [publicId]="cover.publicId" [alt]="cover.alt ?? r.title" [width]="cover.widthPx" [height]="cover.heightPx" sizes="200px" [priority]="true" />
                   } @else if (r.fileAsset?.previewReady) {
-                    <app-img [publicId]="r.fileAsset!.publicId" alt="" kind="pdf" sizes="200px" />
+                    <app-img [publicId]="r.fileAsset!.publicId" alt="" kind="pdf" [width]="r.fileAsset!.widthPx" [height]="r.fileAsset!.heightPx" sizes="200px" [priority]="true" />
                   } @else {
                     <app-icon [name]="r.type === 'book' ? 'book' : 'file'" aria-hidden="true" />
                   }
                 </div>
-                <div class="li-actions" style="align-self: center">
+                <div class="li-actions">
                   @if (r.fileAsset; as f) {
                     <a class="btn btn-primary" [href]="'/files/' + f.publicId + '?inline=1'" target="_blank" rel="noopener">{{ dict().lib2.read }}<span class="sr"> {{ dict().libPage.newTab }}</span></a>
                     <a class="btn btn-ghost" [href]="'/files/' + f.publicId + '?download=1&name=' + encode(r.title)" download><app-icon name="download" /> {{ dict().lib2.download }}</a>
@@ -284,13 +290,42 @@ export class LibraryItemComponent {
     return encodeURIComponent(value);
   }
 
+  /**
+   * Click-only, so always in the browser. The page's own origin, not
+   * environment.siteOrigin: in development that is http://localhost:4200,
+   * which another device (a phone on the same network) cannot open.
+   * navigator.clipboard exists only on secure origins, so plain-http (a
+   * phone testing over the LAN) falls back to a selected textarea.
+   */
   copyLink(): void {
     const r = this.row();
-    if (!r || typeof navigator === 'undefined' || !navigator.clipboard) return;
-    const url = `${environment.siteOrigin}/${this.locale()}/library/${r.kind === 'item' ? 'item' : 'doc'}/${r.slug}`;
-    navigator.clipboard.writeText(url).then(() => {
+    if (!r || typeof document === 'undefined') return;
+    const url = `${location.origin}/${this.locale()}/library/${r.kind === 'item' ? 'item' : 'doc'}/${r.slug}`;
+    const done = () => {
       this.copied.set(true);
       setTimeout(() => this.copied.set(false), 2500);
-    });
+    };
+    if (navigator.clipboard?.writeText) {
+      navigator.clipboard.writeText(url).then(done, () => this.copyFallback(url) && done());
+    } else if (this.copyFallback(url)) {
+      done();
+    }
+  }
+
+  private copyFallback(text: string): boolean {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.className = 'sr';
+    document.body.appendChild(ta);
+    ta.select();
+    let ok = false;
+    try {
+      ok = document.execCommand('copy');
+    } catch {
+      ok = false;
+    }
+    ta.remove();
+    return ok;
   }
 }
