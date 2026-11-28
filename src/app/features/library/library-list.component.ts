@@ -93,6 +93,12 @@ const keyOf = (q: Query) => JSON.stringify(q);
     .lr-skel { height: 280px; border-radius: var(--r2); background: var(--tint); animation: lr-pulse 1.4s ease-in-out infinite; }
     @keyframes lr-pulse { 50% { opacity: 0.55; } }
     @media (prefers-reduced-motion: reduce) { .lr-skel { animation: none; } }
+    /* Phones: always two columns. With minmax(170px/220px) a 360–375px screen
+       (335px of content) fitted only one, so each card filled the screen and
+       the library looked nothing like it does on desktop. */
+    @media (max-width: 599.98px) {
+      .lr-grid, .lr-grid.books { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    }
     @media (max-width: 899.98px) {
       .lf-toggle { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--text); font: inherit; cursor: pointer; }
       .lf { max-width: none; flex-basis: 100%; }

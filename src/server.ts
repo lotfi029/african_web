@@ -366,7 +366,10 @@ function hasFreshResolution(path: string): boolean {
 const LOCALE_PREFIXED = /^\/(ar|en)(\/.+)$/;
 // The detail pages whose slug can be renamed — the only 404s worth asking
 // the API about (renamedDetailRedirect, in the SSR handler).
-const RENAMEABLE_DETAIL = /^\/(ar|en)\/(beneficiaries|news|library\/items|products)\/[^/]+\/?$/;
+// Library pages are `library/item/:slug` and `library/doc/:slug`
+// (app.routes.ts); this used to say `library/items`, which no page uses, so a
+// renamed library entry's old link always 404'd.
+const RENAMEABLE_DETAIL = /^\/(ar|en)\/(beneficiaries|news|library\/(?:item|doc)|products)\/[^/]+\/?$/;
 
 function withLocale(locale: string, toPath: string): string {
   return /^\/(ar|en)(\/|$)/.test(toPath) ? toPath : `/${locale}${toPath}`;
