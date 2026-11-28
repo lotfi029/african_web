@@ -3,6 +3,8 @@ import { inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { EMPTY, catchError, throwError } from 'rxjs';
 import { AdminAuthService } from './admin-auth.service';
+import { AdminReauthService } from './admin-reauth.service';
+import { UnsavedWorkService } from './unsaved-work.service';
 
 /**
  * Plan B1: `adminAuthGuard` only checks auth at route entry — if a tab's
@@ -23,6 +25,14 @@ import { AdminAuthService } from './admin-auth.service';
  * loop), and `me` (the guard already handles that 401 directly via
  * `refreshMe()`'s own error path, before this interceptor would add
  * anything).
+ *
+ * Review W2: the redirect destroyed whatever the editor had typed — the
+ * 401 is usually discovered by exactly the save that would have kept it.
+ * So when a form holds an unsaved draft (`UnsavedWorkService`), nothing
+ * navigates: the error goes back to the screen (its save fails, the form
+ * stays open and dirty) and the re-sign-in dialog opens over it. Local
+ * auth state is left alone in that case — clearing it would reshape the
+ * shell under the dialog, and signing in again replaces it anyway.
  */
 const EXEMPT_PARTS = ['/auth/login', '/auth/forgot', '/auth/accept', '/auth/reset', '/auth/password'];
 
@@ -38,10 +48,16 @@ export const adminSessionExpiredInterceptor: HttpInterceptorFn = (req, next) => 
 
   const auth = inject(AdminAuthService);
   const router = inject(Router);
+  const unsaved = inject(UnsavedWorkService);
+  const reauth = inject(AdminReauthService);
 
   return next(req).pipe(
     catchError((err: HttpErrorResponse) => {
       if (err.status === 401) {
+        if (unsaved.any()) {
+          reauth.open('login');
+          return throwError(() => err);
+        }
         auth.clearLocalOn401();
         void router.navigateByUrl(`/admin/login?redirect=${encodeURIComponent(router.url)}`);
       }
@@ -49,6 +65,12 @@ export const adminSessionExpiredInterceptor: HttpInterceptorFn = (req, next) => 
       // swallow the error so the screen that asked shows no toast.
       if (err.status === 403 && (err.error as { code?: string } | null)?.code === 'PASSWORD_CHANGE_REQUIRED') {
         auth.markPasswordChangeRequired();
+        // Review W2: not with a draft open — the save fails visibly
+        // instead, and the dialog sends the change to a new tab.
+        if (unsaved.any()) {
+          reauth.open('password');
+          return throwError(() => err);
+        }
         if (!router.url.startsWith('/admin/account/password')) {
           void router.navigate(['/admin/account/password'], { queryParams: { redirect: router.url } });
         }

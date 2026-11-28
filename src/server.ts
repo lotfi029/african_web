@@ -16,6 +16,8 @@ import { MEMBER_PAGE_OF } from './app/core/member';
 import { LEGACY_REDIRECTS, UNCONFIRMED_LEGACY_KEYS } from './redirect-map';
 import { type CachedPage, SsrPageCache, ssrCacheKey } from './ssr-cache';
 import { SSR_DEGRADED_HEADER } from './app/core/ssr-degraded';
+import { pinSsrRequestToLoopback } from './ssr-loopback';
+import { isSafeRedirectTarget } from './redirect-target';
 
 const browserDistFolder = join(import.meta.dirname, '../browser');
 // The backend both proxies below forward to. A build-time constant from
@@ -83,15 +85,18 @@ const PORT = Number(process.env['PORT']) || 4000;
 const IS_STANDALONE_SERVER = environment.production && (isMainModule(import.meta.url) || isMainThread);
 
 const app = express();
-// Hostinger's LiteSpeed proxy sets exactly these four on every request.
-// Without this option Angular strips them (logging a warning per header
-// per request) and builds the request URL from the proxy-to-Node hop
-// instead of the visitor's https://africadawah.org. Listed explicitly rather
-// than `true` so a client-supplied `Forwarded` or `X-Forwarded-Prefix`,
-// which the proxy doesn't set, stays ignored. X-Forwarded-Host is still
-// checked against angular.json's allowedHosts.
+// Review W1: only X-Forwarded-For. Trusting X-Forwarded-Host/-Proto/-Port
+// (as this did for Hostinger's LiteSpeed) made @angular/ssr build the
+// render URL from them ahead of the Host header — so behind Caddy, which
+// sends X-Forwarded-Host and -Proto by default, the loopback Host rewrite
+// in the SSR handler below did nothing and every SSR API call went out to
+// https://africadawah.org and back in. The standalone server drops those
+// headers before rendering (pinSsrRequestToLoopback); nothing rendered
+// needs the public origin, which is environment.siteOrigin. Listing
+// X-Forwarded-For keeps Angular from logging a warning for it on every
+// request.
 const angularApp = new AngularNodeAppEngine({
-  trustProxyHeaders: ['x-forwarded-for', 'x-forwarded-host', 'x-forwarded-port', 'x-forwarded-proto'],
+  trustProxyHeaders: ['x-forwarded-for'],
 });
 
 // Behind Nginx/any TLS-terminating reverse proxy in production: without
@@ -386,13 +391,8 @@ async function renamedDetailRedirect(rawPath: string): Promise<{ statusCode: num
   return { statusCode: resolved.statusCode, location: withLocale(prefixed[1], resolved.toPath) };
 }
 
-// The backend is trusted, but a redirect target sourced from a database
-// row — rather than this file's own hardcoded LEGACY_REDIRECTS literal —
-// is one bad insert away from being an open redirect. Applies only to
-// layers 2/3; LEGACY_REDIRECTS' own targets never pass through this.
-function isSafeRedirectTarget(toPath: string): boolean {
-  return toPath.startsWith('/') && !toPath.startsWith('//');
-}
+// isSafeRedirectTarget (src/redirect-target.ts, review W4) applies only to
+// layers 2/3; LEGACY_REDIRECTS' own targets never pass through it.
 
 async function resolveFromApi(path: string): Promise<CachedRedirect | null> {
   try {
@@ -794,8 +794,15 @@ app.use((req, res, next) => {
   // read_network_requests after hydration shows zero /api/v1/* calls.
   // app.config.server.ts's HTTP_TRANSFER_CACHE_ORIGIN_MAP is kept as a
   // defensive no-op in case that internal ordering ever changes.
+  //
+  // Review W1: the Host header alone is not enough — @angular/ssr prefers
+  // X-Forwarded-Host/-Proto/-Port over it, and the edge proxy sends them,
+  // so those are dropped too (see src/ssr-loopback.ts). This handler is
+  // the last middleware, so nothing after it reads them; req.protocol and
+  // req.ip were not needed by anything above it either (the CSP has no
+  // host-specific source, and every redirect above is a relative path).
   if (IS_STANDALONE_SERVER) {
-    req.headers.host = `127.0.0.1:${PORT}`;
+    pinSsrRequestToLoopback(req.headers, PORT);
   }
   // Perf pass 1.7: one render, cached for 60s per URL (src/ssr-cache.ts).
   // The page is stored as rendered, nonce placeholder included; everything
