@@ -17,6 +17,7 @@ import { LEGACY_REDIRECTS, UNCONFIRMED_LEGACY_KEYS } from './redirect-map';
 import { type CachedPage, SsrPageCache, ssrCacheKey } from './ssr-cache';
 import { SSR_DEGRADED_HEADER } from './app/core/ssr-degraded';
 import { pinSsrRequestToLoopback } from './ssr-loopback';
+import { isSafeRedirectTarget } from './redirect-target';
 
 const browserDistFolder = join(import.meta.dirname, '../browser');
 // The backend both proxies below forward to. A build-time constant from
@@ -390,13 +391,8 @@ async function renamedDetailRedirect(rawPath: string): Promise<{ statusCode: num
   return { statusCode: resolved.statusCode, location: withLocale(prefixed[1], resolved.toPath) };
 }
 
-// The backend is trusted, but a redirect target sourced from a database
-// row — rather than this file's own hardcoded LEGACY_REDIRECTS literal —
-// is one bad insert away from being an open redirect. Applies only to
-// layers 2/3; LEGACY_REDIRECTS' own targets never pass through this.
-function isSafeRedirectTarget(toPath: string): boolean {
-  return toPath.startsWith('/') && !toPath.startsWith('//');
-}
+// isSafeRedirectTarget (src/redirect-target.ts, review W4) applies only to
+// layers 2/3; LEGACY_REDIRECTS' own targets never pass through it.
 
 async function resolveFromApi(path: string): Promise<CachedRedirect | null> {
   try {
