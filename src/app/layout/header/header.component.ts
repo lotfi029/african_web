@@ -1,9 +1,10 @@
 import { CommonModule, DOCUMENT, isPlatformBrowser } from '@angular/common';
-import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, PLATFORM_ID, afterNextRender, effect, inject, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, PLATFORM_ID, afterNextRender, computed, effect, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { filter } from 'rxjs';
 import { LocaleService, dirFor } from '../../core/locale.service';
+import { storeHref } from '../../core/store-link';
 import { ABOUT_NAV, LIBRARY_TYPES, GOVERNANCE_NAV, MAIN_NAV, type MainNavEntry } from '../../core/nav-data';
 import { IconComponent } from '../../shared/ui/icon/icon.component';
 import { LogoComponent } from '../../shared/ui/logo/logo.component';
@@ -111,9 +112,10 @@ export function sectionOf(url: string): DropdownName | null {
           <!-- docs/42 §4.4: the theme toggle, next to EN/عربي. -->
           <app-theme-toggle />
           <button class="lang" type="button" (click)="switchLocale()">{{ locale() === 'ar' ? 'EN' : 'عربي' }}</button>
-          <!-- Doc 50 §7.2 slot, now the donate button (was the store): next to
-               the language button; text from 1280, icon-only (with aria-label) below. -->
-          <a class="btn btn-ghost sm store-btn donate-btn" [routerLink]="['/', locale(), 'donate']" routerLinkActive="on" [attr.aria-label]="dict().nav.donate">
+          <!-- Doc 50 §7.2 slot, the donate button: next to the language button;
+               text from 1280, icon-only (with aria-label) below. It leaves for
+               the donation store (core/store-link.ts), in the same tab. -->
+          <a class="btn btn-ghost sm store-btn donate-btn" [href]="storeHref()" [attr.aria-label]="dict().nav.donate">
             <app-icon name="heart" aria-hidden="true" /><span class="lbl">{{ dict().nav.donate }}</span>
           </a>
           <button
@@ -180,7 +182,7 @@ export function sectionOf(url: string): DropdownName | null {
             </details>
           }
         }
-        <a class="mnav-store mnav-donate" [routerLink]="['/', locale(), 'donate']">{{ dict().nav.donate }}<app-icon name="heart" aria-hidden="true" /></a>
+        <a class="mnav-store mnav-donate" [href]="storeHref()">{{ dict().nav.donate }}<app-icon name="heart" aria-hidden="true" /></a>
         <a class="mnav-cta" [routerLink]="['/', locale(), 'gate']">{{ dict().nav.gate }}</a>
         <app-theme-toggle class="mnav-thm" variant="row" />
       </nav>
@@ -197,6 +199,8 @@ export class HeaderComponent {
   readonly governanceNav = GOVERNANCE_NAV;
   readonly locale = this.localeSvc.locale;
   readonly dict = this.localeSvc.dict;
+  /** Both donate buttons (header and phone panel) open the donation store's home page. */
+  readonly storeHref = computed(() => storeHref(this.locale()));
   readonly mobileOpen = signal(false);
   readonly scrolled = signal(false);
   private readonly burger = viewChild<ElementRef<HTMLButtonElement>>('burger');

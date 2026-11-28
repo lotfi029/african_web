@@ -33,19 +33,21 @@ describe('HeaderComponent (doc 50 §7)', () => {
     expect(phone).toEqual(desktop);
   });
 
-  it('puts the donate button (formerly the store) between the language button and the burger', () => {
+  it('puts the donate button between the language button and the burger, leading to the donation store', () => {
     const acts = Array.from(render().querySelector('.acts')!.children);
     const donate = acts.findIndex((c) => c.classList.contains('donate-btn'));
     expect(acts[donate - 1].classList.contains('lang')).toBe(true);
     expect(acts[donate + 1].classList.contains('burger')).toBe(true);
-    expect(acts[donate].getAttribute('href')).toBe('/ar/donate');
+    expect(acts[donate].getAttribute('href')).toBe('https://store.africadawah.org/ar/');
+    expect(acts[donate].getAttribute('target')).toBeNull();
     expect(acts[donate].getAttribute('aria-label')).toBe('تبرع');
   });
 
-  it('lists donate once in the phone panel, no store link, and keeps the gate CTA', () => {
+  it('lists donate once in the phone panel, leading to the donation store, and keeps the gate CTA', () => {
     const el = render();
-    expect(el.querySelector('.mnav .mnav-donate')?.getAttribute('href')).toBe('/ar/donate');
-    expect(el.querySelectorAll('.mnav a[href="/ar/donate"]')).toHaveLength(1);
+    expect(el.querySelector('.mnav .mnav-donate')?.getAttribute('href')).toBe('https://store.africadawah.org/ar/');
+    expect(el.querySelectorAll('.mnav a[href^="https://store.africadawah.org"]')).toHaveLength(1);
+    expect(el.querySelector('.mnav a[href="/ar/donate"]')).toBeNull();
     expect(el.querySelector('.mnav a[href="/ar/store"]')).toBeNull();
     expect(el.querySelector('.mnav .mnav-cta')?.getAttribute('href')).toBe('/ar/gate');
   });

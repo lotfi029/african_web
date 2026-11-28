@@ -17,4 +17,5 @@ export const environment = {
   production: true,
   apiUrl: 'https://api.africadawah.org',
   siteOrigin: 'https://africadawah.org',
+  storeOrigin: 'https://store.africadawah.org',
 };

@@ -18,6 +18,7 @@ import { type CachedPage, SsrPageCache, ssrCacheKey } from './ssr-cache';
 import { SSR_DEGRADED_HEADER } from './app/core/ssr-degraded';
 import { pinSsrRequestToLoopback } from './ssr-loopback';
 import { isSafeRedirectTarget } from './redirect-target';
+import { storeHref } from './app/core/store-link';
 
 const browserDistFolder = join(import.meta.dirname, '../browser');
 // The backend both proxies below forward to. A build-time constant from
@@ -427,6 +428,15 @@ void warmRedirectCache();
 // first visitor, corrected only for the next) is worth the extra request
 // on every otherwise-unmatched path.
 const REDIRECT_LAZY_LOOKUP = process.env['REDIRECT_LAZY_LOOKUP'] === '1';
+
+// Doc 50 §7.3: `/:lang/store` used to be an in-app "coming soon" page. The
+// donation store is now its own site (core/store-link.ts), so the old path
+// sends visitors there, in the same locale, instead of to an empty page.
+app.use((req, res, next) => {
+  const m = /^\/(ar|en)\/store\/?$/.exec(req.path);
+  if (!m) return next();
+  return res.redirect(301, storeHref(m[1] as 'ar' | 'en'));
+});
 
 // A single middleware, not per-route `app.get()` patterns: Express (with
 // this app's default routing config) does not URL-decode `req.path` before
