@@ -45,7 +45,7 @@ function renderDocs(layout: 'by_year' | 'by_order', documents: GovDocument[]) {
       provideRouter([]),
       { provide: SeoService, useValue: { set: () => undefined } },
       { provide: ApiService, useValue: { get: () => of(response), fileUrl: (id: string, v: string) => `/files/${id}/${v}` } },
-      { provide: ActivatedRoute, useValue: { paramMap: of(convertToParamMap({ sub: 'regulations' })), data: of({ home: null }) } },
+      { provide: ActivatedRoute, useValue: { paramMap: of(convertToParamMap({ sub: 'regulations' })), queryParamMap: of(convertToParamMap({})), data: of({ home: null }) } },
     ],
   });
   const fixture = TestBed.createComponent(GovernanceComponent);

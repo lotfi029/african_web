@@ -11,6 +11,7 @@ import { PageLoadingService } from '../../core/page-loading.service';
 import { MEMBER_BODY_SLUGS, MEETING_BODY_SLUGS, DOCUMENT_CATEGORY_SLUGS, hubOf, type GovSlug } from '../../core/nav-data';
 import { governanceSideNav } from './governance-nav';
 import { EmptyStateComponent } from '../../shared/ui/empty-state/empty-state.component';
+import { NotFoundComponent } from '../not-found/not-found.component';
 import { SideNavComponent, type SideNavEntry } from '../../shared/ui/side-nav/side-nav.component';
 import { ImgComponent } from '../../shared/ui/img/img.component';
 import { IconComponent } from '../../shared/ui/icon/icon.component';
@@ -85,9 +86,14 @@ export function latestDocumentYear(documents: GovDocument[]): number | null {
 
 @Component({
   selector: 'app-governance',
-  imports: [EmptyStateComponent, SideNavComponent, ImgComponent, IconComponent, RouterLink, NgTemplateOutlet, MemberCardComponent, MeetingRowComponent],
+  imports: [EmptyStateComponent, NotFoundComponent, SideNavComponent, ImgComponent, IconComponent, RouterLink, NgTemplateOutlet, MemberCardComponent, MeetingRowComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
+    @if (loaded().kind === 'not-found') {
+      <!-- Review W3: an unknown sub-page or a missing meeting is the real
+           not-found page, which sets the SSR response to 404. -->
+      <app-not-found />
+    } @else {
     <div class="ph">
       <div class="wrap">
         <nav class="crumbs">
@@ -274,9 +280,6 @@ export function latestDocumentYear(documents: GovDocument[]): number | null {
                 <app-empty-state [title]="dict().govPage.noArticles" />
               </div>
             }
-            @case ('not-found') {
-              <app-empty-state [title]="dict().notFound" />
-            }
             @case ('error') {
               <app-empty-state [title]="asError(loaded())" />
             }
@@ -287,6 +290,7 @@ export function latestDocumentYear(documents: GovDocument[]): number | null {
         </div>
       </div>
     </div>
+    }
   `,
 })
 export class GovernanceComponent {
@@ -315,6 +319,8 @@ export class GovernanceComponent {
     initialValue: 'governance' as GovSlug,
   });
   readonly meetingId = toSignal(this.route.paramMap.pipe(map((p) => p.get('id'))), { initialValue: null as string | null });
+  /** Review W3: forwarded to GET /governance/meetings/:id (FR-G-05), like the other detail pages; makes the page noindex. */
+  readonly preview = toSignal(this.route.queryParamMap.pipe(map((q) => q.get('preview'))), { initialValue: null as string | null });
 
   readonly loaded = signal<Loaded>({ kind: 'loading' });
 
@@ -360,11 +366,12 @@ export class GovernanceComponent {
     effect(() => {
       const sub = this.sub();
       const id = this.meetingId();
+      const preview = this.preview();
       untracked(() => {
         // A search typed on one category shouldn't carry over to the next.
         if (sub !== this.querySub) this.query.set('');
         this.querySub = sub;
-        this.load(sub, id);
+        this.load(sub, id, preview);
       });
     });
     // Leaving governance mid-load must not leave the shell's bar running.
@@ -381,7 +388,7 @@ export class GovernanceComponent {
     this.pageLoading.busy.set(value);
   }
 
-  private load(sub: GovSlug, meetingId: string | null): void {
+  private load(sub: GovSlug, meetingId: string | null, preview: string | null = null): void {
     // Keep the previous page on screen (dimmed) while the next one loads,
     // instead of blanking to "…" — the blank flash made every rail/menu
     // click feel like the page broke. First load and error states still
@@ -424,7 +431,7 @@ export class GovernanceComponent {
         // previously had none of its own at all, only ever inheriting
         // whatever the list page last set.
         this.api
-          .get<MeetingDetailResponse>(`/governance/meetings/${meetingId}`)
+          .get<MeetingDetailResponse>(`/governance/meetings/${encodeURIComponent(meetingId)}`, { preview: preview ?? undefined })
           .pipe(takeUntilDestroyed(this.destroyRef))
           .subscribe({
             next: (data) => {
@@ -436,11 +443,16 @@ export class GovernanceComponent {
                 description: data.meeting.summary ?? dict.govPage.lede,
                 path: `/governance/${sub}/${meetingId}`,
                 locale: this.locale(),
+                robots: preview ? 'noindex' : undefined,
               });
             },
             error: (err: ApiError) => {
               if (sub !== this.sub() || meetingId !== this.meetingId()) return;
-              this.setLoadError(err);
+              // Review W3: no such meeting (or an unpublished one without a
+              // valid preview token, or an id that isn't one at all) is a
+              // real 404; any other failure stays a 200 error state.
+              if (err.status === 404 || err.status === 400) this.done({ kind: 'not-found' });
+              else this.setLoadError(err);
             },
           });
       } else {
