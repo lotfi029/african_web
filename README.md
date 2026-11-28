@@ -18,7 +18,7 @@ Angular pair:
 | `environment.ts` | `ng serve`, `npm run watch`, `ng test` | the default |
 | `environment.production.ts` | `ng build` (production is its default configuration) | swapped in |
 
-Three keys, and both files must declare all three — a file replacement is
+Four keys, and both files must declare all four — a file replacement is
 not type-checked across the swap:
 
 - **`production`** — `src/server.ts` reads this as `IS_STANDALONE_SERVER`,
@@ -28,6 +28,9 @@ not type-checked across the swap:
   `src/server.ts` proxies `/api` and `/files` to.
 - **`siteOrigin`** — the canonical public origin, for `core/seo.service.ts`
   (canonical + hreflang tags) and for `sitemap.xml` / `robots.txt`.
+- **`storeOrigin`** — `https://store.africadawah.org`, the donation store.
+  Every donate button leaves for it (`core/store-link.ts`), and
+  `/:lang/store` redirects there (`src/server.ts`).
 
 This replaced `src/site-config.ts` + `src/site-config.dev.ts`, which worked
 the other way round: production was the default and *development* was the

@@ -172,11 +172,8 @@ export const routes: Routes = [
         resolve: { result: newsPostResolver },
         loadComponent: () => import('./features/news/news-detail.component').then((m) => m.NewsDetailComponent),
       },
-      {
-        // Doc 50 §7.3.
-        path: 'store',
-        loadComponent: () => import('./features/store/store.component').then((m) => m.StoreComponent),
-      },
+      // Doc 50 §7.3: `/:lang/store` was a placeholder; it is now the real
+      // store on its own site. src/server.ts redirects it there.
       // Doc 50 §3.3: member profiles, before governance/:sub/:id (which would
       // otherwise read the id as a meeting id).
       {

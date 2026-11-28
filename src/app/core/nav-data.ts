@@ -210,6 +210,3 @@ export const ABOUT_NAV: readonly { key: 'about' | 'vision' | 'org' | 'licences';
   { key: 'org', path: ['about', 'org-structure'] },
   { key: 'licences', path: ['governance', 'licensing'] },
 ];
-
-/** Doc 50 §7.3: the store's route segment, after `/:lang`. */
-export const STORE_PATH = 'store';

@@ -15,7 +15,6 @@ export const T = {
     },
     theme: { dark: 'الوضع الداكن', label: 'المظهر', light: 'فاتح', darkMode: 'داكن', system: 'تلقائي (حسب الجهاز)' },
     nav: { home: 'الرئيسية', donate: 'تبرع', library: 'المكتبة', governance: 'الحوكمة', about: 'من نحن', contact: 'تواصل معنا', gate: 'اختر لغتك', beneficiaries: 'المستفيدون', partners: 'الشركاء', admin: 'لوحة التحكم', menu: 'القائمة', skip: 'تخطَّ إلى المحتوى', store: 'المتجر', news: 'الأخبار' },
-    store: { title: 'المتجر', emptyT: 'المتجر قيد الإعداد', emptyP: 'سيتوفر قريبًا', backHome: 'العودة إلى الرئيسية' },
     lib: { audios: 'الصوتيات', videos: 'المرئيات', podcasts: 'البودكاست', images: 'الصور', books: 'الكتب', files: 'الملفات' },
     gov: { 'assembly-members': 'أعضاء الجمعية العمومية', licensing: 'التراخيص', 'board-members': 'أعضاء مجلس الإدارة', 'assembly-meetings': 'اجتماعات الجمعية العمومية', 'board-meetings': 'اجتماعات مجلس الإدارة', plans: 'الخطة التشغيلية', reports: 'التقارير السنوية', policies: 'السياسات', governance: 'حوكمة', 'general-assembly': 'الجمعية العمومية', 'strategic-plans': 'الخطة الاستراتيجية', 'financial-reports': 'التقارير المالية', regulations: 'اللوائح', committees: 'اللجان' },
     govGroups: { members: 'الأعضاء', meetings: 'الاجتماعات', docs: 'الوثائق', gov: 'الحوكمة', bodies: 'الهيئات' },
@@ -35,7 +34,7 @@ export const T = {
       title: 'الهيكل التنظيمي', lede: 'الهيكل الإداري للجمعية: كل جهة تتبعها الجهات التي ترفع إليها.', empty: 'يُنشر الهيكل التنظيمي قريبًا.',
       caption: 'الهيكل التنظيمي: كل جهة تتبعها الجهات التي ترفع إليها.', under: 'تحت {name}',
     },
-    donatePage: { title: 'تبرع الآن', lede: 'ادعم برامج الجمعية بتبرعك.', howT: 'طريقة التبرع', askT: 'لأي استفسار عن التبرع', askLink: 'تواصل معنا' },
+    donatePage: { title: 'تبرع الآن', lede: 'ادعم برامج الجمعية بتبرعك.', howT: 'طريقة التبرع', askT: 'لأي استفسار عن التبرع', askLink: 'تواصل معنا', storeCta: 'تبرع عبر متجر التبرعات' },
     donate: 'تبرع الآن', more: 'اقرأ المزيد', all: 'الكل', dl: 'تحميل', back: 'العودة', send: 'إرسال الرسالة', watch: 'شاهد الفيديو', view: 'عرض', viewAll: 'عرض الكل', close: 'إغلاق',
     home: {
       tag: 'جمعية أهلية غير ربحية', langSoon: 'قريبًا', statsT: 'أرقام وإحصائيات', newsT: 'آخر الأخبار', newsEmpty: 'لا توجد أخبار حالياً', newsEmptyP: 'ستُنشر أخبار الجمعية وإعلاناتها هنا فور إضافتها.',
@@ -246,7 +245,6 @@ export const T = {
     },
     theme: { dark: 'Dark mode', label: 'Theme', light: 'Light', darkMode: 'Dark', system: 'Automatic (device)' },
     nav: { home: 'Home', donate: 'Donate', library: 'Library', governance: 'Governance', about: 'About us', contact: 'Contact', gate: 'Choose your language', beneficiaries: 'Beneficiaries', partners: 'Partners', admin: 'Admin', menu: 'Menu', skip: 'Skip to content', store: 'Store', news: 'News' },
-    store: { title: 'Store', emptyT: 'The store is being prepared', emptyP: 'Coming soon', backHome: 'Back to home' },
     lib: { audios: 'Audio', videos: 'Video', podcasts: 'Podcast', images: 'Photos', books: 'Books', files: 'Files' },
     gov: { 'assembly-members': 'General assembly members', licensing: 'Licences', 'board-members': 'Board members', 'assembly-meetings': 'General assembly meetings', 'board-meetings': 'Board meetings', plans: 'Operating plan', reports: 'Annual reports', policies: 'Policies', governance: 'Governance', 'general-assembly': 'General assembly', 'strategic-plans': 'Strategic plan', 'financial-reports': 'Financial reports', regulations: 'Regulations', committees: 'Committees' },
     govGroups: { members: 'Members', meetings: 'Meetings', docs: 'Documents', gov: 'Governance', bodies: 'Governing bodies' },
@@ -266,7 +264,7 @@ export const T = {
       title: 'Organisational structure', lede: "The association's structure: each body is followed by the bodies that report to it.", empty: 'The organisational structure will be published soon.',
       caption: 'Organisation chart: each body is followed by the bodies that report to it.', under: 'Under {name}',
     },
-    donatePage: { title: 'Donate', lede: "Support the association's programs with your donation.", howT: 'How to donate', askT: 'Any question about donating', askLink: 'Contact us' },
+    donatePage: { title: 'Donate', lede: "Support the association's programs with your donation.", howT: 'How to donate', askT: 'Any question about donating', askLink: 'Contact us', storeCta: 'Donate through our donations store' },
     donate: 'Donate', more: 'Read more', all: 'All', dl: 'Download', back: 'Back', send: 'Send message', watch: 'Watch the video', view: 'View', viewAll: 'View all', close: 'Close',
     home: {
       tag: 'Non-profit association', langSoon: 'Coming soon', statsT: 'Numbers & statistics', newsT: 'Latest news', newsEmpty: 'No news available', newsEmptyP: 'Association news and announcements will appear here as soon as they are added.',

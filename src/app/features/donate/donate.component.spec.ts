@@ -30,14 +30,20 @@ describe('DonateComponent', () => {
     expect(render('  ').querySelector('.donate-how')).toBeNull();
   });
 
-  it('never shows products, prices or a donate-amount button', () => {
+  it('never shows products, prices or an amount button', () => {
     const el = render('<p>x</p>');
     expect(el.querySelector('.prod, .price, app-work-field-grid')).toBeNull();
   });
 
-  it('is the page head only with nothing to show', () => {
+  it('is the page head and the store button only with no note', () => {
     const el = render(null);
     expect(el.querySelector('.ph h1')?.textContent).toContain('تبرع الآن');
     expect(el.querySelector('.donate-body')).toBeNull();
+  });
+
+  it('sends the donor to the donation store in the page locale', () => {
+    const cta = render(null).querySelector('.ph a.donate-store');
+    expect(cta?.getAttribute('href')).toBe('https://store.africadawah.org/ar/');
+    expect(cta?.textContent?.trim()).toBe('تبرع عبر متجر التبرعات');
   });
 });

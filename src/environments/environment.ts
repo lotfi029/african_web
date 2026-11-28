@@ -45,4 +45,12 @@ export const environment = {
    * the page you are actually looking at.
    */
   siteOrigin: 'http://localhost:4200',
+
+  /**
+   * The donation store (a separate site, lotfi029/african_store_web). Every
+   * donate button on this site leaves for it — see `core/store-link.ts`.
+   * There is no local copy of the store to point a dev build at, so this is
+   * the live store in every environment.
+   */
+  storeOrigin: 'https://store.africadawah.org',
 };

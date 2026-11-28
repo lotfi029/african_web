@@ -4,14 +4,17 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { map } from 'rxjs';
 import { LocaleService } from '../../core/locale.service';
 import { SeoService } from '../../core/seo.service';
+import { storeHref } from '../../core/store-link';
 import type { HomePayload } from '../../core/api-types.public';
 
 /**
- * Doc 46 F3: `/:lang/donate` — ta3lom.sa's page head, the admin-written
- * "how to donate" note (sanitised HTML from the API) and a contact line.
+ * Doc 46 F3: `/:lang/donate` — ta3lom.sa's page head, a button to the
+ * donation store (where donations are actually made, core/store-link.ts),
+ * the admin-written "how to donate" note (sanitised HTML from the API) and
+ * a contact line. The header's donate buttons go to the store directly;
+ * this page stays for links and bookmarks to /donate and for the note.
  * The donation products grid is gone: the home section it shared became
- * «مجالات عملنا» (work fields), which carry links, not amounts. With no
- * note it is the page head only, as on ta3lom.sa.
+ * «مجالات عملنا» (work fields), which carry links, not amounts.
  */
 @Component({
   selector: 'app-donate',
@@ -25,6 +28,7 @@ import type { HomePayload } from '../../core/api-types.public';
         </nav>
         <h1>{{ d().title }}</h1>
         <p>{{ d().lede }}</p>
+        <a class="btn btn-primary donate-store" [href]="storeHref()">{{ d().storeCta }}</a>
       </div>
     </div>
     @if (note()) {
@@ -42,6 +46,10 @@ import type { HomePayload } from '../../core/api-types.public';
     }
   `,
   styles: `
+    .donate-store {
+      margin-block-start: 20px;
+      min-height: 44px;
+    }
     .donate-body {
       display: grid;
       gap: 40px;
@@ -71,6 +79,7 @@ export class DonateComponent {
   readonly dict = this.localeSvc.dict;
   readonly locale = this.localeSvc.locale;
   readonly d = computed(() => this.dict().donatePage);
+  readonly storeHref = computed(() => storeHref(this.locale()));
 
   private readonly home = toSignal(this.route.data.pipe(map((d) => d['home'] as HomePayload | null)));
   /** Already sanitised HTML from the API (rendered from the admin's Markdown). */
