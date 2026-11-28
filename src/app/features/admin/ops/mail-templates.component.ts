@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
+import { registerUnsavedWork } from '../../../core/unsaved-work.service';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { LocaleService } from '../../../core/locale.service';
@@ -139,6 +140,8 @@ export class AdminMailTemplatesComponent {
   bodyEn = '';
 
   constructor() {
+    // Review W2: a 401/403 on save re-prompts in place instead of navigating away from this draft.
+    registerUnsavedWork(() => this.templateDirty());
     this.load();
   }
 
@@ -157,6 +160,19 @@ export class AdminMailTemplatesComponent {
     this.bodyEn = tpl.bodyEn ?? '';
     this.previewResult.set(null);
     this.editing.set(tpl);
+  }
+
+  /** Review W2: the open template differs from what was loaded. */
+  templateDirty(): boolean {
+    const tpl = this.editing();
+    if (!tpl) return false;
+    return (
+      this.enabled !== tpl.isEnabled ||
+      this.subjectAr !== tpl.subjectAr ||
+      this.subjectEn !== (tpl.subjectEn ?? '') ||
+      this.bodyAr !== tpl.bodyAr ||
+      this.bodyEn !== (tpl.bodyEn ?? '')
+    );
   }
 
   save(tpl: AdminMailTemplate): void {

@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, HostListener, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
+import { registerUnsavedWork } from '../../../core/unsaved-work.service';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { LocaleService } from '../../../core/locale.service';
@@ -280,6 +281,8 @@ export class InlineEditorComponent {
   readonly pickingKindFilter = computed(() => this.fields().find((f) => f.name === this.pickingField())?.assetKind);
 
   constructor() {
+    // Review W2: a 401/403 on save re-prompts in place instead of navigating away from this draft.
+    registerUnsavedWork(() => this.dirty());
     // Only resets `draft` on a real (non-null) input — leaving the last
     // draft in place while `draftInput()` is null (dialog closing/closed)
     // avoids the form visibly clearing itself mid-close-transition, since

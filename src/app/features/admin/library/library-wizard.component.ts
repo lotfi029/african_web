@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
+import { registerUnsavedWork } from '../../../core/unsaved-work.service';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { LocaleService } from '../../../core/locale.service';
 import { AdminApiService } from '../../../core/admin-api.service';
@@ -344,6 +345,8 @@ export class LibraryWizardComponent {
   readonly providerName = computed(() => PROVIDER_NAMES[this.resolved()?.sourceType ?? ''] ?? '');
 
   constructor() {
+    // Review W2: a 401/403 on save re-prompts in place instead of navigating away from this draft.
+    registerUnsavedWork(() => this.dirty());
     this.assets.ensureLoaded();
     // (Re)start whenever the dialog opens.
     effect(() => {

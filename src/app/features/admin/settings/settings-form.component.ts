@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { registerUnsavedWork } from '../../../core/unsaved-work.service';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
 import { map } from 'rxjs';
@@ -262,6 +263,8 @@ export class AdminSettingsFormComponent {
   });
 
   constructor() {
+    // Review W2: a 401/403 on save re-prompts in place instead of navigating away from this draft.
+    registerUnsavedWork(() => this.dirty());
     this.load();
     this.api
       .list<PagedResult<AdminLicence>>('licences', { limit: 100 })

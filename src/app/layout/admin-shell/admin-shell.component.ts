@@ -12,6 +12,7 @@ import { HeaderComponent } from '../header/header.component';
 import { buildAdminNav } from '../../features/admin/admin-nav-data';
 import { AdminOverviewStore } from '../../features/admin/admin-overview.store';
 import { ApiVersionService } from '../../core/api-version.service';
+import { ReauthDialogComponent } from '../../features/admin/kernel/reauth-dialog.component';
 
 /** localStorage key for the ≥1280px expanded/rail choice. */
 export const SIDE_MODE_KEY = 'adm-side-mode';
@@ -55,7 +56,7 @@ const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), selec
  */
 @Component({
   selector: 'app-admin-shell',
-  imports: [RouterOutlet, RouterLink, SideNavComponent, HeaderComponent, IconComponent, ThemeToggleComponent],
+  imports: [RouterOutlet, RouterLink, SideNavComponent, HeaderComponent, IconComponent, ThemeToggleComponent, ReauthDialogComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   encapsulation: ViewEncapsulation.None,
   // admin.css: the routed screens' shared vocabulary (also the guest
@@ -178,6 +179,8 @@ const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), selec
         </div>
       </div>
     </div>
+    <!-- Review W2: sign in again over an unsaved draft, instead of leaving it. -->
+    <app-reauth-dialog />
   `,
 })
 export class AdminShellComponent {

@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
+import { registerUnsavedWork } from '../../../core/unsaved-work.service';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { LocaleService } from '../../../core/locale.service';
@@ -162,6 +163,8 @@ export class AdminMailSettingsComponent {
   testTo = '';
 
   constructor() {
+    // Review W2: a 401/403 on save re-prompts in place instead of navigating away from this draft.
+    registerUnsavedWork(() => this.dirty());
     this.load();
   }
 
