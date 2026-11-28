@@ -1021,6 +1021,13 @@ a.ncard:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
 .ncard .pic app-img,.ncard .pic img,.ncard .pic svg{display:block;width:100%;height:100%;object-fit:cover}
 /* Library card (shared/ui/library-card): the <img> and placeholder <svg> live inside <app-img>, out of the card's scoped styles. Without this the image drew at its own pixel size, so a phone (400w variant) and a desktop (800w) cropped the same cover differently. */
 .lc-pic app-img img,.lc-pic app-img app-thumb-fallback,.lc-pic app-img svg{display:block;width:100%;height:100%;object-fit:cover}
+/* Work-field cards (shared/ui/work-field-grid), option A: the picture is shown whole (contain) over a blurred copy of itself (cover). Here, not in the component, because the <img> belongs to <app-img>. Before this the <img> kept its intrinsic height (e.g. 565x2816) and the card showed a stretched top slice. */
+.wf-pic app-img img,.wf-pic app-img svg,.wf-pic app-img app-thumb-fallback{display:block;width:100%;height:100%}
+.wf-pic .wf-bg img{object-fit:cover}
+.wf-pic .wf-main img{object-fit:contain;transition:transform .6s var(--ease)}
+.wf-pic.has-img .wf-main img{filter:drop-shadow(0 6px 18px rgba(0,0,0,.18))}
+@media(hover:hover) and (pointer:fine){.wf-card.is-link:hover .wf-pic .wf-main img{transform:scale(1.03)}}
+@media(prefers-reduced-motion:reduce){.wf-pic .wf-main img{transition:none}.wf-card.is-link:hover .wf-pic .wf-main img{transform:none}}
 /* Same for the cover/preview on a library document's page (features/library/library-item). */
 .li-doc-pic app-img img,.li-doc-pic app-img app-thumb-fallback,.li-doc-pic app-img svg{display:block;width:100%;height:100%;object-fit:cover}
 .ncard .bd{display:flex;flex-direction:column;gap:8px;padding:18px 20px 22px}

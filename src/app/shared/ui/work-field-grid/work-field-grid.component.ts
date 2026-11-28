@@ -46,8 +46,15 @@ interface WorkFieldCard {
     </ul>
 
     <ng-template #body let-p let-link="link" let-n="n">
-      <div class="wf-pic">
-        <app-img [publicId]="p.imageAsset?.publicId" [alt]="p.imageAsset?.alt ?? ''" [width]="p.imageAsset?.widthPx ?? null" [height]="p.imageAsset?.heightPx ?? null" sizes="(min-width: 1000px) 560px, 100vw" />
+      <!-- Option A (Nov 2026): the whole picture is always shown (contain),
+           whatever its shape; the space around it is a blurred, faded copy of
+           the same picture (the small thumb variant), so a tall or square
+           image never leaves empty bars. -->
+      <div class="wf-pic" [class.has-img]="!!p.imageAsset?.publicId">
+        @if (p.imageAsset?.publicId; as id) {
+          <app-img class="wf-bg" [publicId]="id" alt="" sizes="200px" aria-hidden="true" />
+        }
+        <app-img class="wf-main" [publicId]="p.imageAsset?.publicId" [alt]="p.imageAsset?.alt ?? ''" [width]="p.imageAsset?.widthPx ?? null" [height]="p.imageAsset?.heightPx ?? null" sizes="(min-width: 1000px) 560px, 100vw" />
       </div>
       <div class="wf-bd">
         <span class="wf-n" aria-hidden="true">{{ num(n) }}</span>
@@ -103,20 +110,26 @@ interface WorkFieldCard {
       border-color: var(--accent);
     }
     .wf-card.is-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+    /* The frame: 4:3 when stacked (phones); beside the text it fills the
+       row's height, with a floor so a short summary still gets a real picture.
+       The <img>/<svg> inside <app-img> are sized in styles/components.css
+       (.wf-pic …): emulated encapsulation keeps this file's rules off them. */
     .wf-pic {
-      aspect-ratio: 16 / 10;
-      min-height: 100%;
+      position: relative;
+      aspect-ratio: 4 / 3;
       background: var(--tint);
       overflow: hidden;
+      isolation: isolate;
     }
-    .wf-pic :is(img, svg) {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      display: block;
-      transition: transform 0.6s var(--ease);
+    @media (min-width: 760px) {
+      .wf-pic { aspect-ratio: auto; min-height: 300px; height: 100%; }
+      li.is-main .wf-pic { min-height: 360px; }
     }
-    .wf-card.is-link:hover .wf-pic img { transform: scale(1.04); }
+    .wf-pic > app-img { position: absolute; inset: 0; display: block; }
+    /* The blurred backdrop: scaled past the frame so the blur has no pale edge. */
+    .wf-pic > app-img.wf-bg { z-index: -1; filter: blur(22px) saturate(1.15); opacity: 0.55; transform: scale(1.2); }
+    /* The picture itself sits a little inside the frame. */
+    .wf-pic.has-img > app-img.wf-main { inset: 14px; }
     .wf-bd {
       flex: 1;
       padding: 22px 26px 24px;
@@ -145,7 +158,7 @@ interface WorkFieldCard {
     .wf-card.is-link:hover .wf-arrow { transform: translateX(var(--wf-shift, 4px)); }
     :host-context([dir='rtl']) .wf-card { --wf-shift: -4px; }
     @media (prefers-reduced-motion: reduce) {
-      .wf-card, .wf-pic img, .wf-arrow { transition: none; }
+      .wf-card, .wf-arrow { transition: none; }
       .wf-card.is-link:hover { transform: none; }
     }
   `,
