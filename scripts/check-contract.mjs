@@ -22,13 +22,17 @@
  * *detector*, not only a drift *alarm*.
  */
 
-// Kept in step with `apiUrl` in src/environments/environment.ts by hand —
-// this is plain Node ESM and cannot import the TypeScript environment.
+// The public site, not the API host: since the VPS move (africa_api's
+// deploy/vps/README.md) the API has no public host of its own, and
+// `api.africadawah.org` was retired. The SSR server on africadawah.org proxies
+// `/api/...` to the private API, the same path the browser uses, so this
+// checks the contract exactly as visitors see it. Override with API_ORIGIN to
+// check a local API (e.g. http://localhost:3900).
 // `||`, not `??`: CI passes this through as an empty string when the
 // repository variable is unset, and an empty origin is never meaningful.
 import { readFile } from 'node:fs/promises';
 
-const API_ORIGIN = process.env.API_ORIGIN || 'https://api.africadawah.org';
+const API_ORIGIN = process.env.API_ORIGIN || 'https://africadawah.org';
 const BASE = `${API_ORIGIN}/api/v1`;
 
 // Plan B0: extends this script to the admin surface. Never hardcode real
@@ -164,11 +168,20 @@ async function getJsonAllowingStatus(path, allowedStatuses) {
 // just because one endpoint is down — main() used to be a single
 // try-free sequence under one outer `.catch()`, so the first thrown
 // `getJson` aborted the entire run silently past that point.
+// Node's fetch reports every network failure as a bare "fetch failed" and
+// keeps the real reason (ENOTFOUND, ECONNREFUSED, a certificate error) on
+// `err.cause`. Without it, a retired hostname looked exactly like an outage.
+function describeError(err) {
+  const cause = err?.cause;
+  const detail = cause?.code || cause?.message;
+  return detail ? `${err.message} (${detail})` : err.message;
+}
+
 async function group(name, fn) {
   try {
     await fn();
   } catch (err) {
-    console.error(`✗ ${name}: errored — ${err.message}`);
+    console.error(`✗ ${name}: errored — ${describeError(err)}`);
     failures++;
   }
 }
@@ -686,6 +699,6 @@ async function main() {
 }
 
 main().catch((err) => {
-  console.error('Contract check errored:', err.message);
+  console.error('Contract check errored:', describeError(err));
   process.exitCode = 1;
 });
